@@ -1,3 +1,6 @@
+- spawn falling leaves effects under trees during autumn.
+
+
 ## 1. Engine Profile Analysis (`world-01` UAT)
 
 At 6,059 rendered frames and 6,337 world simulation ticks (approximately 101 seconds at 60 FPS, averaging 1.05 fixed-timestep substeps per world frame), `Engine.start` spends **73.54%** of wall time idle in `time.sleep` (12,077 calls, or 1.99 calls/frame from hybrid sleep-plus-spin pacing) and **25.27%** in active execution.
