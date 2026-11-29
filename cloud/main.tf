@@ -1,4 +1,6 @@
 terraform {
+    required_version                    = ">= 1.5.0"
+
     backend "s3" {
         bucket                          = "cumberland-cloud-terraform-state"
         key                             = "web/elara/terraform.tfstate"
