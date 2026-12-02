@@ -240,9 +240,11 @@ class Board:
         """Returns the monotonic static geometry version counter for the specified layer."""
         return self._cache.get_static_version(layer)
 
+
     def invalidate_statics(self, layer: Optional[str] = None) -> None:
         """Marks static collider indices dirty and increments the per-layer static version."""
         self._cache.invalidate_statics(layer)
+
 
     def obstacles(self, layer: Optional[str] = None, elevation: Optional[int] = None) -> List[Asset]:
         """Retrieves navigational obstacle candidates across one or all layers."""

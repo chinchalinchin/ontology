@@ -26,7 +26,7 @@ pytestmark = [
 # -----------------------------------------------------
 
 def test_shoreline_index_exact_match(mock_shoreline_index: ShorelineIndex):
-    assert mock_shoreline_index.resolve("temperate", "waterflow") == "temperate-banks"
+    assert mock_shoreline_index.resolve("temperate", "water") == "temperate-banks"
 
 
 def test_shoreline_index_substrate_fallback(
@@ -45,7 +45,7 @@ def test_shoreline_index_substrate_fallback(
 def test_shoreline_index_unmapped_returns_none(
     mock_shoreline_index: ShorelineIndex,
 ):
-    assert mock_shoreline_index.resolve("unregistered-tile", "waterflow") is None
+    assert mock_shoreline_index.resolve("unregistered-tile", "water") is None
     assert mock_shoreline_index.resolve("unregistered-tile", None) is None
 
 
@@ -55,5 +55,5 @@ def test_shoreline_index_from_properties(
     index = ShorelineIndex.from_properties(
         mock_properties_schema.geography.shorelines
     )
-    assert index.resolve("temperate", "waterflow") == "temperate-banks"
-    assert index.resolve("unregistered-tile", "waterflow") is None
+    assert index.resolve("temperate", "water") == "temperate-banks"
+    assert index.resolve("unregistered-tile", "water") is None
