@@ -2524,6 +2524,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#architectural-analysis-ii" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architectural Analysis II
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#goals" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2569,10 +2580,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#goal-clean-single-goal-intention-topology-automataintentionsmainyaml" class="md-nav__link">
+  <a href="#goal-clean-single-goal-intention-topology-self-loop-audit-automataintentionsmainyaml" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Goal: Clean Single-Goal Intention Topology (automata/intentions/main.yaml)
+        Goal: Clean Single-Goal Intention Topology &amp; Self-Loop Audit (automata/intentions/main.yaml)
       
     </span>
   </a>
@@ -3552,6 +3563,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#architectural-analysis-ii" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architectural Analysis II
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#goals" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3597,10 +3619,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#goal-clean-single-goal-intention-topology-automataintentionsmainyaml" class="md-nav__link">
+  <a href="#goal-clean-single-goal-intention-topology-self-loop-audit-automataintentionsmainyaml" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Goal: Clean Single-Goal Intention Topology (automata/intentions/main.yaml)
+        Goal: Clean Single-Goal Intention Topology &amp; Self-Loop Audit (automata/intentions/main.yaml)
       
     </span>
   </a>
@@ -3693,7 +3715,7 @@
 <tr>
 <td>Tactical Style Selection</td>
 <td><code>TransitionExecutor</code> + <code>TacticalSelector</code></td>
-<td>Multi-candidate evaluation over competing same-Goal loops weighted by <code>Psyche.motivation</code></td>
+<td>Exhaustive outer candidate evaluation over competing same-Goal loops weighted by <code>Psyche.motivation</code></td>
 </tr>
 </tbody>
 </table>
@@ -3703,18 +3725,23 @@
 <ul>
 <li><code>COMPLETE</code>: Objective satisfied; evicts active Goal (<code>TerminalOutcome</code>) so <code>Recall.remember</code> pops any suspended parent from <code>memory.stack</code>.</li>
 <li><code>LAYERED</code>: Cross-layer mismatch; retains specialized <code>DoorLocator</code> BFS routing over <code>memory.doors</code>.</li>
-<li><code>PREREQUISITE</code>: Same-layer compound Goal missing material, inventory, or relational preconditions (e.g., <code>Goals.PROPERTY</code> lacking build materials in <code>inventory.pack</code>). Evaluates candidate <code>MethodRule</code> entries, filters out excluded/unlocatable/inadmissible methods, selects the highest-utility method via <code>Psyche.motivation</code>, pushes the parent onto <code>memory.stack</code>, and installs the located child <code>Goal</code>.</li>
+<li><code>PREREQUISITE</code>: Same-layer compound Goal missing material, inventory, or relational preconditions (e.g., <code>Goals.PROPERTY</code> lacking build materials in <code>inventory.pack</code>). Its top-level ISL guard must be an <span class="arithmatex">\(O(1)\)</span> state check (no Board scans) so satisfied Goals incur zero <code>Locator</code> overhead. When triggered, <code>PrerequisiteOutcome</code> evaluates candidate <code>MethodRule</code> entries, filters out excluded/unlocatable/inadmissible methods, selects the highest-utility method via <code>Psyche.motivation</code>, pushes the parent onto <code>memory.stack</code>, and installs the located child <code>Goal</code>.</li>
 <li><code>LOST</code>: Unreachable or stalled Goal; executes <code>UNWIND</code> and records the failed method/asset against the unwound parent so subsequent ticks select an alternate method instead of oscillating.</li>
 </ul>
-<p><strong>3. Multi-Candidate Transition Evaluation</strong></p>
-<p>Replace <code>TransitionExecutor.evaluate(...) -&gt; Optional[str]</code> with candidate-set collection:</p>
+<p><strong>3. Multi-Candidate Transition Evaluation &amp; Performance Guardrails</strong></p>
 <ul>
-<li><code>TransitionExecutor.candidates(current_state, locals) -&gt; List[Transition]</code> evaluates <em>all</em> transitions declared for <code>current_state</code> (preserving short-circuit conjunction evaluation inside each transition) and returns every satisfied <code>Transition</code>.</li>
-<li><code>TransitionMechanics</code> filters the candidate list through <code>AnimationMap.action(sprite.state, board.equipment, intention=candidate.next)</code> to drop inadmissible equipment transitions <em>before</em> tactical scoring.</li>
-<li>When multiple admissible candidates remain for the same <code>Goal</code>, a deterministic/weighted <code>TacticalSelector</code> chooses the next <code>Intention</code> using <code>Transition.weights</code> keyed by <code>Motivations</code> (falling back to declaration order when unconfigured or when <code>psyche.motivation is None</code>).</li>
+<li><strong>Preserve inner short-circuiting:</strong> <code>Backend.evaluate(conditions, locals)</code> continues to short-circuit on the first falsy conjunct (mandatory for ISL null-safety and fast category rejection).</li>
+<li><strong>Exhaustive outer collection (<code>candidates</code>) scoped to <code>TransitionMechanics</code>:</strong></li>
+<li><code>TransitionExecutor.evaluate(...)</code> remains short-circuited for single-path automata (<code>PlotMechanics</code>, <code>SeasonMechanics</code>).</li>
+<li><code>TransitionExecutor.candidates(current_state, locals) -&gt; List[Transition]</code> evaluates all outgoing transitions from <code>current_state</code> and returns every satisfied <code>Transition</code>.</li>
+<li>In <code>TransitionMechanics.update</code>:</li>
+<li><strong>Idle-no-goal fast path:</strong> If <code>current_state == Intentions.IDLE and sprite.state.goal is None</code>, skip <code>candidates()</code> entirely (zero <code>eval()</code>/lambda calls for idle unengaged sprites).</li>
+<li><strong>Reuse <code>locals</code> dict per tick:</strong> Mutate <code>'sprite'</code> and <code>'assets'</code> keys in a single pre-allocated dict across the sprite loop instead of constructing a fresh dict per sprite per tick, and cache <code>board.states(layer)</code> per layer per tick.</li>
+<li><strong>Zero-allocation fast path on singleton matches:</strong> Filter candidates via <code>AnimationMap.action(..., intention=t.next)</code>; bypass <code>TacticalSelector</code> whenever <code>len(admissible) &lt;= 1</code>.</li>
+<li><strong>Explicit self-loop contract:</strong> Audit and remove short-circuit-only self-loops (<code>attack -&gt; attack</code>, <code>escape -&gt; escape</code>, <code>mine -&gt; mine</code>) where exit rules are already disjoint, ensuring <code>candidates()</code> only returns genuine state-change alternatives.</li>
 </ul>
 <p><strong>4. Epistemic Constraint (No Offline Lookahead)</strong></p>
-<p>Decomposition remains strictly <strong>online and epistemically bounded</strong>: method preconditions and <code>Locator</code> queries read solely from <code>sprite.state</code> (<code>inventory</code>, <code>memory</code>, <code>slots</code>) and same-layer <code>vision.radius</code> perceptions. Sprites never simulate omniscient <code>WorkingWS</code> rollouts over unobserved layers or hidden NPC inventories; reality mismatches trigger physical <code>LOST</code> resolution, <code>UNWIND</code>, and alternate-method selection.</p>
+<p>Decomposition remains strictly <strong>online and epistemically bounded</strong>: method preconditions and <code>Locator</code> queries read solely from <code>sprite.state</code> (<code>inventory</code>, <code>memory</code>, <code>slots</code>) and same-layer <code>vision.radius</code> perceptions.</p>
 <h5 id="architectural-analysis-i">Architectural Analysis I</h5>
 <p>Comparing Ontology's current cognitive stack against Classical Planning (STRIPS), GOAP, and HTN reveals three structural findings:</p>
 <ol>
@@ -3722,113 +3749,25 @@
 <li><strong>Cross-Goal Leakage Already Exists in <code>automata/intentions/main.yaml</code>:</strong></li>
 <li><code>mine</code> transitions to <code>build</code> while <code>sprite.goal.category == RESOURCE</code>, but <code>build</code> immediately aborts to <code>idle</code> unless <code>sprite.goal.category == PROPERTY</code>.</li>
 <li><code>barter</code> transitions to <code>threaten</code> while <code>sprite.goal.category == RESOURCE</code>, but <code>threaten</code> immediately aborts to <code>idle</code> unless <code>sprite.goal.category == TARGET</code>.</li>
-<li>
-<p>Because changing from "gather wood" to "build structure" or from "buy resource" to "rob merchant" changes the <em>target entity and Goal category</em>, these transitions belong to <code>GoalResolver</code> method decomposition rather than <code>TransitionMechanics</code>.</p>
-</li>
-<li>
-<p><strong>1-Step Transition Scoring Alone Is Insufficient:</strong> Returning the set of valid next Intentions from <code>TransitionExecutor</code> and applying decision criteria solves <em>tactical style branching</em> for a fixed Goal (e.g., choosing among <code>{hunt, mock, threaten}</code> for <code>Goals.TARGET</code>), but cannot decompose compound Goals into prerequisite subgoals. Splitting the upgrade cleanly across <code>GoalResolver</code> (multi-method HTN stack subsumption) and <code>TransitionExecutor</code> (multi-candidate Motivation-weighted selection) resolves both limitations without weakening Separation of Duties.</p>
-</li>
+<li>Because changing from "gather wood" to "build structure" or from "buy resource" to "rob merchant" changes the <em>target entity and Goal category</em>, these transitions belong to <code>GoalResolver</code> method decomposition rather than <code>TransitionMechanics</code>.</li>
+<li><strong>1-Step Transition Scoring Alone Is Insufficient:</strong> Returning the set of valid next Intentions from <code>TransitionExecutor</code> and applying decision criteria solves <em>tactical style branching</em> for a fixed Goal (e.g., choosing among <code>{hunt, mock, threaten}</code> for <code>Goals.TARGET</code>), but cannot decompose compound Goals into prerequisite subgoals. Splitting the upgrade cleanly across <code>GoalResolver</code> (multi-method HTN stack subsumption) and <code>TransitionExecutor</code> (multi-candidate Motivation-weighted selection) resolves both limitations without weakening Separation of Duties.</li>
+</ol>
+<h5 id="architectural-analysis-ii">Architectural Analysis II</h5>
+<p>Empirical profiling via <code>cProfile</code> / <code>gprof2dot</code> (<code>world-01</code> UAT, 6,337 ticks, 6,059 frames, <span class="arithmatex">\(N = 1\)</span> Sprite) establishes the performance context for Phase 06.06:</p>
+<ol>
+<li><strong>Exhaustive Outer Transition Evaluation Is Safe Within the Current Budget:</strong> <code>TransitionMechanics.update</code> falls below the 1.0% node / 0.5% edge reporting threshold (under 0.5% total wall time). Because steady-state navigation ticks already evaluate all outgoing transitions to <code>False</code>, switching to <code>candidates()</code> adds marginal cost only on transition ticks (roughly <span class="arithmatex">\(1.2\times\text{--}2.5\times\)</span> on a sub-0.5% baseline).</li>
+<li><strong>Scale-Sensitivity Requires Lightweight Guardrails:</strong> Because <code>world-01</code> profiles <span class="arithmatex">\(N = 1\)</span> Sprite, linear <span class="arithmatex">\(O(N)\)</span> costs in <code>TransitionMechanics</code> and <code>CognitionMechanics</code> must be kept lean ahead of multi-agent worlds (<span class="arithmatex">\(N \ge 20\)</span>). Preserving inner short-circuiting, skipping <code>candidates()</code> on goal-less <code>IDLE</code> ticks, reusing the <code>locals</code> dictionary, and enforcing <span class="arithmatex">\(O(1)\)</span> top-level <code>PREREQUISITE</code> guards ensure Phase 06.06 does not introduce a new bottleneck alongside <code>navigation:obstacles</code> (1.94% at <span class="arithmatex">\(N = 1\)</span>) or <code>crafts</code> hitbox queries (3.43%).</li>
+<li><strong>Engine Hotspots Outside Phase 06.06 Scope:</strong> The dominant active CPU costs (<code>CollisionMechanics</code> 6.05%, <code>Screen.interface</code> 3.90%, <code>Screen._assemble</code> 3.55%, <code>fields.update</code> 2.40%, <code>navigation:obstacles</code> 1.94%) are independent caching/batching issues that should be tracked in a dedicated optimization pass rather than conflated with Phase 06.06.</li>
 </ol>
 <h5 id="goals">Goals</h5>
 <h6 id="goal-generalized-multi-method-prerequisite-decomposition-goalresolver">Goal: Generalized Multi-Method Prerequisite Decomposition (<code>GoalResolver</code>)</h6>
-<p>Extend the declarative Goal schema (<code>app.models.configurations.automata.goals</code>) and <code>GoalEvaluator</code> so a Goal category can declare multiple named decomposition methods under <code>Outcomes.PREREQUISITE</code>, each binding a <code>Locator</code>, child <code>Goals</code> category, ISL preconditions, and <code>Motivations</code> affinity weights.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># src/data/configurations/automata/goals/main.yaml (illustrative excerpt)</span>
-<span class="nt">goals</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">property</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">complete</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">reflexes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
-<span class="w">      </span><span class="nt">responses</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="nv">forget</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sprite.goal.name in sprite.memory.property</span>
-<span class="w">    </span><span class="nt">layered</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">reflexes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
-<span class="w">      </span><span class="nt">responses</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="nv">push</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sprite.goal.layer</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sprite.layer != sprite.goal.layer</span>
-<span class="w">    </span><span class="nt">prerequisite</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">reflexes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
-<span class="w">      </span><span class="nt">responses</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="nv">push</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">not functions.has_materials(sprite, sprite.goal.name)</span>
-<span class="w">      </span><span class="nt">methods</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">harvest_resource</span>
-<span class="w">          </span><span class="nt">locator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">resource</span>
-<span class="w">          </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">resource</span>
-<span class="w">          </span><span class="nt">weights</span><span class="p">:</span>
-<span class="w">            </span><span class="nt">survival</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
-<span class="w">            </span><span class="nt">safety</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.9</span>
-<span class="w">            </span><span class="nt">profit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.4</span>
-<span class="w">          </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sprite.slots.equipment.tool is not None</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">trade_merchant</span>
-<span class="w">          </span><span class="nt">locator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">merchant</span>
-<span class="w">          </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">subject</span>
-<span class="w">          </span><span class="nt">weights</span><span class="p">:</span>
-<span class="w">            </span><span class="nt">profit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
-<span class="w">            </span><span class="nt">love</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.7</span>
-<span class="w">            </span><span class="nt">conquest</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1</span>
-<span class="w">          </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">len(sprite.inventory.pouch) &gt; 0</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raid_target</span>
-<span class="w">          </span><span class="nt">locator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rival</span>
-<span class="w">          </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">target</span>
-<span class="w">          </span><span class="nt">weights</span><span class="p">:</span>
-<span class="w">            </span><span class="nt">conquest</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
-<span class="w">            </span><span class="nt">revenge</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.9</span>
-<span class="w">            </span><span class="nt">rebellion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.8</span>
-<span class="w">          </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sprite.slots.equipment.weapon is not None</span>
-<span class="w">    </span><span class="nt">lost</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">reflexes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
-<span class="w">      </span><span class="nt">responses</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="nv">store</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">conditions</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sprite.trajectory.stalled</span>
-</code></pre></div>
-<p><code>PrerequisiteOutcome</code> iterates over compiled <code>MethodRule</code> entries, filters out methods whose <code>key</code> is in <code>context.excluded_methods</code> or whose ISL conditions fail, queries <code>context.locators.resolve(method.locator, sprite, board, excluded=context.excluded)</code>, ranks viable <code>(method, target_asset)</code> pairs by <code>MethodSelector</code> (using <code>sprite.state.psyche.motivation</code>, distance, and <code>AnimationMap</code> admissibility), pushes the parent <code>Goal</code> onto <code>memory.stack</code>, and installs the child <code>Goal</code>. If no method yields a reachable target, <code>PrerequisiteOutcome</code> demotes the parent via <code>Responses.STORE</code> (matching <code>LayeredOutcome</code> unreachable-portal semantics) so the Sprite does not spin in <code>Recall → Sync</code>.</p>
+<p>Extend the declarative Goal schema (<code>app.models.configurations.automata.goals</code>) and <code>GoalEvaluator</code> so a Goal category can declare multiple named decomposition methods under <code>Outcomes.PREREQUISITE</code>, each binding a <code>Locator</code>, child <code>Goals</code> category, ISL preconditions, and <code>Motivations</code> affinity weights. Top-level <code>PREREQUISITE</code> conditions must remain <span class="arithmatex">\(O(1)\)</span> state checks so <code>Locator</code> scans execute strictly on unsatisfied compound Goals.</p>
 <h6 id="goal-online-rollback-failed-method-exclusion-perception-unwindresponse">Goal: Online Rollback &amp; Failed-Method Exclusion (<code>Perception</code> + <code>UnwindResponse</code>)</h6>
-<p>Generalize <code>Perception._stalled_doors</code> into parent-scoped method/asset failure tracking so online backtracking cleanly tries alternative decomposition methods before abandoning a compound Goal.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Conceptual state tracked per sprite in Perception</span>
-<span class="c1"># Maps (sprite_name, parent_goal_key) -&gt; set of failed method keys</span>
-<span class="n">_failed_methods</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span>
-
-<span class="c1"># Active subgoal provenance so CognitionMechanics._resolve knows</span>
-<span class="c1"># which (parent_key, method_key) produced the failing child Goal</span>
-<span class="n">_active_method</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>
-</code></pre></div>
-<p>When a child <code>Goal</code> pushed by method <code>M</code> resolves <code>LOST</code>:</p>
-<ol>
-<li><code>UnwindResponse</code> pops the parent <code>Goal</code> from <code>memory.stack</code> into <code>memory.goals</code> (non-dormant if alternate methods remain; dormant if all methods are exhausted).</li>
-<li><code>Perception</code> records <code>M</code> in <code>_failed_methods[(sprite.name, parent.name)]</code> and clears <code>_active_method[sprite.name]</code>.</li>
-<li>On the next <code>IDLE</code> acquisition cycle, <code>Recall</code> resumes the parent, <code>PrerequisiteOutcome</code> excludes <code>M</code>, and the Sprite attempts the next highest-ranked method (e.g., falling back from <code>harvest_resource</code> to <code>trade_merchant</code>).</li>
-<li>Layer transitions or parent <code>COMPLETE</code> / <code>FORGET</code> evict the parent's <code>_failed_methods</code> entry.</li>
-</ol>
+<p>Generalize <code>Perception._stalled_doors</code> into parent-scoped method/asset failure tracking (<code>_failed_methods</code>, <code>_active_method</code>) so <code>LOST</code> child Goals unwind cleanly, exclude the failed method, and fall back to the next highest-ranked method before demoting the parent to <code>dormant = True</code>.</p>
 <h6 id="goal-multi-candidate-transition-selection-transitionexecutor-transitionmechanics">Goal: Multi-Candidate Transition Selection (<code>TransitionExecutor</code> + <code>TransitionMechanics</code>)</h6>
-<p>Upgrade <code>IntentionConfiguration</code>, <code>Transition</code>, and <code>TransitionExecutor</code> to support competing same-Goal intention loops scored by <code>Psyche.motivation</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">IntentionConfiguration</span><span class="p">(</span><span class="n">Configuration</span><span class="p">):</span>
-    <span class="nb">next</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">conditions</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
-    <span class="n">weights</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Enumerated</span><span class="p">[</span><span class="n">Motivations</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
-
-<span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">Transition</span><span class="p">:</span>
-    <span class="nb">next</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">conditions</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-    <span class="n">weights</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Motivations</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
-</code></pre></div>
-<ul>
-<li><code>TransitionExecutor.candidates(current_state, locals)</code> returns every <code>Transition</code> whose compiled conjunction evaluates to <code>True</code>.</li>
-<li><code>TransitionMechanics</code> filters candidates through <code>AnimationMap.action(sprite.state, board.equipment, intention=t.next) is not None</code>, ensuring inadmissible equipment never blocks a lower-priority admissible transition.</li>
-<li><code>TacticalSelector.select(candidates, sprite.state)</code> selects the candidate maximizing <code>t.weights.get(motivation, 0.0)</code> with declaration-order tie-breaking, guaranteeing deterministic behavior and full compatibility with un-weighted transitions.</li>
-</ul>
-<h6 id="goal-clean-single-goal-intention-topology-automataintentionsmainyaml">Goal: Clean Single-Goal Intention Topology (<code>automata/intentions/main.yaml</code>)</h6>
-<p>Audit and normalize <code>src/data/configurations/automata/intentions/main.yaml</code> so every Intention loop strictly preserves its Goal category invariant and has valid entry/exit edges:</p>
-<ul>
-<li>Remove broken cross-category transitions (<code>mine → build</code> on <code>RESOURCE</code>, <code>barter → threaten</code> on <code>RESOURCE</code>).</li>
-<li>Add proper <code>idle</code> entrypoints for <code>mine</code> (<code>Goals.RESOURCE</code>), <code>build</code> (<code>Goals.PROPERTY</code>), and <code>barter</code> (<code>Goals.SUBJECT</code> when trade-motivated), plus competing tactical entrypoints for <code>Goals.TARGET</code> (<code>idle → {hunt, threaten, mock}</code>) differentiated by <code>weights</code> over <code>Motivations</code>.</li>
-<li>Verify via static graph validation that every non-<code>idle</code> Intention has at least one reachable path from <code>idle</code> and a guaranteed exit path to <code>idle</code> on Goal clearance or category mismatch.</li>
-</ul>
+<p>Add <code>TransitionExecutor.candidates(current_state, locals) -&gt; List[Transition]</code> while keeping <code>evaluate()</code> intact for single-path automata (<code>plot</code>, <code>season</code>) and preserving inner conjunction short-circuiting in <code>Backend.evaluate</code>. Filter candidates through <code>AnimationMap.action</code> and dispatch multi-candidate sets through <code>TacticalSelector</code> using <code>Psyche.motivation</code> weights with declaration-order tie-breaking, short-circuiting <code>TacticalSelector</code> whenever at most one admissible transition exists.</p>
+<h6 id="goal-clean-single-goal-intention-topology-self-loop-audit-automataintentionsmainyaml">Goal: Clean Single-Goal Intention Topology &amp; Self-Loop Audit (<code>automata/intentions/main.yaml</code>)</h6>
+<p>Normalize <code>src/data/configurations/automata/intentions/main.yaml</code> so every Intention loop strictly preserves its Goal category invariant, removes cross-category bridges (<code>mine</code> to <code>build</code>, <code>barter</code> to <code>threaten</code>), eliminates short-circuit-dependent self-loops (<code>attack -&gt; attack</code>, <code>escape -&gt; escape</code>, <code>mine -&gt; mine</code>) in favor of disjoint exit guards, and exposes Motivation-weighted competing loops where applicable (e.g., <code>idle</code> to <code>{hunt, threaten, mock}</code> for <code>Goals.TARGET</code>).</p>
 <h5 id="tasks">Tasks</h5>
 <p><strong>1. Task: Extend Automata Configuration &amp; Executor Models</strong></p>
 <p><em>Objective</em>: Add typed <code>MethodConfiguration</code> / <code>MethodRule</code> support for <code>Outcomes.PREREQUISITE</code> and Motivation <code>weights</code> on <code>IntentionConfiguration</code> / <code>Transition</code>.</p>
@@ -3837,43 +3776,45 @@
 <li>[ ] Subtask: Define frozen <code>dataclass(slots=True)</code> <code>MethodConfiguration</code> (<code>key</code>, <code>locator</code>, <code>category</code>, <code>weights</code>, <code>conditions</code>) and add <code>methods: List[MethodConfiguration]</code> to <code>GoalConfiguration</code> in <code>src/app/models/configurations/automata/goals.py</code>.</li>
 <li>[ ] Subtask: Add <code>weights: Dict[Enumerated[Motivations], float]</code> to <code>IntentionConfiguration</code> in <code>src/app/models/configurations/automata/transitions.py</code>.</li>
 <li>[ ] Subtask: Update <code>OUTCOME_PRECEDENCE</code>, <code>GoalRule</code>, and <code>GoalTranslator.compile</code> in <code>src/app/services/automaton/executors/resolutions.py</code> to compile <code>MethodRule</code> tuples via the active <code>Backend</code> (<code>Compiler</code> / <code>Lambda</code>) with fail-fast validation.</li>
-<li>[ ] Subtask: Add <code>TransitionExecutor.candidates(current_state, locals) -&gt; List[Transition]</code> alongside <code>evaluate</code> in <code>src/app/services/automaton/executors/transitions.py</code>, preserving AST/Lambda backend parity.</li>
+<li>[ ] Subtask: Add <code>TransitionExecutor.candidates(current_state, locals) -&gt; List[Transition]</code> alongside short-circuiting <code>evaluate()</code> in <code>src/app/services/automaton/executors/transitions.py</code>, preserving inner conjunction short-circuiting and AST/Lambda backend parity.</li>
 </ul>
 <p><strong>2. Task: Implement Generalized Stack Subsumption &amp; Locators</strong></p>
-<p><em>Objective</em>: Enable <code>GoalResolver</code> to decompose compound Goals into prerequisite subgoals via pluggable <code>Locator</code> strategies and Motivation-weighted method ranking.</p>
+<p><em>Objective</em>: Enable <code>GoalResolver</code> to decompose compound Goals into prerequisite subgoals via pluggable <code>Locator</code> strategies and Motivation-weighted method ranking without per-tick scan overhead.</p>
 <ul>
 <li>[ ] Subtask: Implement <code>ResourceLocator</code> (nearest visible/remembered matching <code>AssetCategories.RESOURCES</code> on the current layer) and register it in <code>LocatorOperator.defaults()</code> in <code>src/app/game/logic/modules/cognition/goals/locators.py</code>.</li>
 <li>[ ] Subtask: Implement <code>MethodSelector</code> in <code>src/app/game/logic/modules/cognition/goals/</code> to score viable <code>(MethodRule, Asset)</code> candidates using <code>Psyche.motivation</code> weights, <code>AnimationMap</code> equipment admissibility, and distance tie-breaking.</li>
 <li>[ ] Subtask: Implement <code>PrerequisiteOutcome</code> in <code>src/app/game/logic/modules/cognition/goals/outcomes.py</code> and register it under <code>Outcomes.PREREQUISITE</code> in <code>OutcomeOperator.defaults()</code>, pushing the parent onto <code>memory.stack</code> on success and demoting via <code>Responses.STORE</code> when all methods fail.</li>
-<li>[ ] Subtask: Extend <code>ResolutionContext</code> in <code>src/app/game/logic/modules/cognition/goals/base.py</code> with <code>excluded_methods: FrozenSet[str]</code> and return/record selected method provenance for rollback tracking.</li>
+<li>[ ] Subtask: Extend <code>ResolutionContext</code> in <code>src/app/game/logic/modules/cognition/goals/base.py</code> with <code>excluded_methods: FrozenSet[str]</code> and record selected method provenance for rollback tracking.</li>
 </ul>
 <p><strong>3. Task: Implement Online Rollback &amp; Method-Failure Tracking</strong></p>
 <p><em>Objective</em>: Prevent infinite decomposition loops by recording failed methods on <code>LOST</code> child Goals and allowing <code>CognitionMechanics</code> to fall back to alternate methods before marking a parent Goal dormant.</p>
 <ul>
 <li>[ ] Subtask: Add parent-scoped failed-method tracking (<code>mark_failed_method</code>, <code>failed_methods</code>, <code>clear_failed_methods</code>) and active subgoal provenance to <code>Perception</code> in <code>src/app/game/logic/modules/cognition/perception.py</code>.</li>
 <li>[ ] Subtask: Update <code>CognitionMechanics._resolve</code> and <code>_sync</code> in <code>src/app/game/logic/mechanics/intentional/cognition.py</code> to pass <code>excluded_methods</code> into <code>GoalResolver.resolve</code> and record method failures when a pushed child resolves <code>Outcomes.LOST</code>.</li>
-<li>[ ] Subtask: Update <code>UnwindResponse</code> (or add a dedicated retry-aware unwind policy) so unwound parent Goals remain eligible for immediate <code>Recall</code> if untried methods exist, and become <code>dormant = True</code> once all methods are exhausted.</li>
-<li>[ ] Subtask: Expose required domain predicates (e.g., <code>has_materials</code>) in <code>app.services.automaton.environ.Environ.functions</code> so <code>PREREQUISITE</code> conditions evaluate cleanly in ISL.</li>
+<li>[ ] Subtask: Update <code>UnwindResponse</code> (or add a retry-aware unwind policy) so unwound parent Goals remain eligible for immediate <code>Recall</code> if untried methods exist, and become <code>dormant = True</code> once all methods are exhausted.</li>
+<li>[ ] Subtask: Expose <span class="arithmatex">\(O(1)\)</span> domain predicates (e.g., <code>has_materials</code>) in <code>app.services.automaton.environ.Environ.functions</code> so <code>PREREQUISITE</code> conditions evaluate in ISL without Board scans.</li>
 </ul>
 <p><strong>4. Task: Upgrade <code>TransitionMechanics</code> for Multi-Candidate Tactical Selection</strong></p>
-<p><em>Objective</em>: Evaluate all satisfied transitions, filter by equipment admissibility, and select among competing same-Goal loops using <code>Psyche.motivation</code>.</p>
+<p><em>Objective</em>: Evaluate all satisfied transitions, filter by equipment admissibility, and select among competing same-Goal loops using <code>Psyche.motivation</code> with minimal per-tick allocation overhead.</p>
 <ul>
-<li>[ ] Subtask: Implement <code>TacticalSelector</code> in <code>src/app/game/logic/modules/maps/</code> (or <code>cognition/</code>) to select the highest-scoring admissible <code>Transition</code> using <code>sprite.state.psyche.motivation</code> with declaration-order tie-breaking.</li>
-<li>[ ] Subtask: Refactor <code>TransitionMechanics.update</code> in <code>src/app/game/logic/mechanics/intentional/transition.py</code> to query <code>self.executor.candidates(...)</code>, filter candidates through <code>AnimationMap.action(..., intention=t.next)</code>, and dispatch through <code>TacticalSelector</code>.</li>
-<li>[ ] Subtask: Ensure that rejecting an inadmissible high-priority transition falls through to remaining admissible candidates instead of stalling the Sprite in its current Intention.</li>
+<li>[ ] Subtask: Implement <code>TacticalSelector</code> to select the highest-scoring admissible <code>Transition</code> using <code>sprite.state.psyche.motivation</code> with declaration-order tie-breaking.</li>
+<li>[ ] Subtask: Refactor <code>TransitionMechanics.update</code> in <code>src/app/game/logic/mechanics/intentional/transition.py</code> to query <code>self.executor.candidates(...)</code>, filter candidates through <code>AnimationMap.action(..., intention=t.next)</code>, skip <code>candidates()</code> on goal-less <code>IDLE</code> ticks, reuse the <code>locals</code> dict and per-layer <code>board.states(layer)</code> reference across the loop, and bypass <code>TacticalSelector</code> when at most one admissible transition exists.</li>
+<li>[ ] Subtask: Ensure rejecting an inadmissible high-priority transition falls through to remaining admissible candidates instead of stalling the Sprite in its current Intention.</li>
 </ul>
 <p><strong>5. Task: Refactor Declarative Automata Configurations (<code>goals/main.yaml</code> &amp; <code>intentions/main.yaml</code>)</strong></p>
-<p><em>Objective</em>: Align YAML matrices with strict single-Goal intention loops and multi-method prerequisite decomposition.</p>
+<p><em>Objective</em>: Align YAML matrices with strict single-Goal intention loops, exhaustive-evaluation safety, and multi-method prerequisite decomposition.</p>
 <ul>
 <li>[ ] Subtask: Remove cross-Goal category transitions (<code>mine</code> to <code>build</code>, <code>barter</code> to <code>threaten</code>) from <code>src/data/configurations/automata/intentions/main.yaml</code>.</li>
+<li>[ ] Subtask: Audit and remove short-circuit-dependent self-loops (<code>attack -&gt; attack</code>, <code>escape -&gt; escape</code>, <code>mine -&gt; mine</code>) in <code>src/data/configurations/automata/intentions/main.yaml</code>, verifying every <code>-&gt; idle</code> exit condition is strictly disjoint from active loop continuation.</li>
 <li>[ ] Subtask: Add <code>idle</code> entrypoints for <code>mine</code> (<code>Goals.RESOURCE</code>) and <code>build</code> (<code>Goals.PROPERTY</code>), and add Motivation-weighted competing loops for <code>Goals.TARGET</code> (<code>idle</code> to <code>{hunt, threaten, mock}</code>).</li>
-<li>[ ] Subtask: Add <code>prerequisite</code> multi-method decomposition blocks (starting with <code>property</code> → <code>resource</code> / <code>subject</code>) to <code>src/data/configurations/automata/goals/main.yaml</code>.</li>
+<li>[ ] Subtask: Add <code>prerequisite</code> multi-method decomposition blocks (starting with <code>property</code> <span class="arithmatex">\(\to\)</span> <code>resource</code> / <code>subject</code>) to <code>src/data/configurations/automata/goals/main.yaml</code>.</li>
 </ul>
-<p><strong>6. Task: End-to-End Verification &amp; Documentation</strong></p>
-<p><em>Objective</em>: Validate multi-method decomposition, online backtracking, and Motivation-weighted transition selection using real dependency-tree <code>pytest</code> fixtures.</p>
+<p><strong>6. Task: End-to-End Verification, Profiling Regression Check &amp; Documentation</strong></p>
+<p><em>Objective</em>: Validate multi-method decomposition, online backtracking, Motivation-weighted transition selection, and multi-sprite CPU impact using real dependency-tree <code>pytest</code> fixtures and <code>cProfile</code>.</p>
 <ul>
 <li>[ ] Subtask: Add unit and integration tests using shared <code>conftest.py</code> Board/Orchestrator fixtures covering: (a) <code>PROPERTY</code> pushing <code>RESOURCE</code> onto <code>memory.stack</code>, mining to <code>COMPLETE</code>, popping <code>PROPERTY</code>, and entering <code>build</code>; (b) stalling on method 1, unwinding, excluding method 1, and succeeding via method 2; (c) exhausting all methods and demoting the parent cleanly without oscillation.</li>
-<li>[ ] Subtask: Add tests verifying that two identical Sprites with different <code>Psyche.motivation</code> values (<code>CONQUEST</code> vs. <code>REBELLION</code>) select distinct admissible Intention loops from <code>idle</code> for the same <code>Goals.TARGET</code>, and that missing weapon admissibility cleanly falls through to non-weapon candidates.</li>
+<li>[ ] Subtask: Add tests verifying that two identical Sprites with different <code>Psyche.motivation</code> values (<code>CONQUEST</code> vs. <code>REBELLION</code>) select distinct admissible Intention loops from <code>idle</code> for the same <code>Goals.TARGET</code>, that missing weapon admissibility falls through to non-weapon candidates, and that removing self-loops produces no spurious <code>-&gt; idle</code> exits.</li>
+<li>[ ] Subtask: Re-run <code>cProfile</code> / <code>gprof2dot</code> on <code>world-01</code> (and a multi-sprite stress fixture with <span class="arithmatex">\(N \ge 10\)</span> Sprites) to verify <code>TransitionMechanics.update</code> and <code>CognitionMechanics.update</code> remain well below frame-budget thresholds under exhaustive outer candidate evaluation.</li>
 <li>[ ] Subtask: Update <code>docs/04-intentions.md</code> and <code>docs/05-mechanics.md</code> to document <code>Outcomes.PREREQUISITE</code>, multi-method decomposition, failed-method rollback, and Motivation-weighted multi-transition selection.</li>
 </ul>
 

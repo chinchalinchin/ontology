@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Coverage for src/app/assets/frames/effects.py: 80%</title>
+    <title>Coverage for src/app/assets/frames/effects.py: 84%</title>
     <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
     <link rel="stylesheet" href="style_cb_4667309f.css" type="text/css">
     <script src="coverage_html_cb_54cfdca1.js" defer></script>
@@ -12,7 +12,7 @@
     <div class="content">
         <h1>
             <span class="text">Coverage for </span><b>src<span class="sep">/</span>app<span class="sep">/</span>assets<span class="sep">/</span>frames<span class="sep">/</span>effects.py</b>:
-            <span class="pc_cov">80%</span>
+            <span class="pc_cov">84%</span>
         </h1>
         <aside id="help_panel_wrapper">
             <input id="help_panel_state" type="checkbox">
@@ -55,8 +55,8 @@
         </aside>
         <h2>
             <span class="text">131 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">105<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">26<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">110<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">21<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
         </h2>
         <p class="text">
@@ -64,8 +64,8 @@
             <a id="indexLink" class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
             <a id="nextFileLink" class="nav" href="z_2fc963711bba84b2_geography_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
-            <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-11-28 07:43 +0000
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-02 13:02 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -305,11 +305,11 @@
     <p class="run"><span class="n"><a id="t223" href="#t223">223</a></span><span class="t">                        <span class="key">for</span> <span class="nam">py</span> <span class="key">in</span> <span class="nam">range</span><span class="op">(</span><span class="num">0</span><span class="op">,</span> <span class="nam">flank_hb</span><span class="op">.</span><span class="nam">dimensions</span><span class="op">.</span><span class="nam">l</span><span class="op">,</span> <span class="nam">l</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t224" href="#t224">224</a></span><span class="t">                            <span class="nam">frame_keys</span><span class="op">.</span><span class="nam">append</span><span class="op">(</span><span class="op">(</span><span class="nam">full_key</span><span class="op">,</span> <span class="nam">flank_hb</span><span class="op">.</span><span class="nam">position</span><span class="op">.</span><span class="nam">x</span> <span class="op">+</span> <span class="nam">px</span><span class="op">,</span> <span class="nam">flank_hb</span><span class="op">.</span><span class="nam">position</span><span class="op">.</span><span class="nam">y</span> <span class="op">+</span> <span class="nam">py</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t225" href="#t225">225</a></span><span class="t">            <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t226" href="#t226">226</a></span><span class="t">                <span class="nam">pos_x</span> <span class="op">=</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span><span class="op">.</span><span class="nam">x</span> <span class="key">if</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span> <span class="key">else</span> <span class="num">0</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t227" href="#t227">227</a></span><span class="t">                <span class="nam">pos_y</span> <span class="op">=</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span><span class="op">.</span><span class="nam">y</span> <span class="key">if</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span> <span class="key">else</span> <span class="num">0</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t228" href="#t228">228</a></span><span class="t">                <span class="key">for</span> <span class="nam">px</span> <span class="key">in</span> <span class="nam">range</span><span class="op">(</span><span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">x</span><span class="op">,</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">x</span> <span class="op">+</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">w</span><span class="op">,</span> <span class="nam">w</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t229" href="#t229">229</a></span><span class="t">                    <span class="key">for</span> <span class="nam">py</span> <span class="key">in</span> <span class="nam">range</span><span class="op">(</span><span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">y</span><span class="op">,</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">y</span> <span class="op">+</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">l</span><span class="op">,</span> <span class="nam">l</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t230" href="#t230">230</a></span><span class="t">                        <span class="nam">frame_keys</span><span class="op">.</span><span class="nam">append</span><span class="op">(</span><span class="op">(</span><span class="nam">full_key</span><span class="op">,</span> <span class="nam">px</span> <span class="op">-</span> <span class="nam">pos_x</span><span class="op">,</span> <span class="nam">py</span> <span class="op">-</span> <span class="nam">pos_y</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t226" href="#t226">226</a></span><span class="t">                <span class="nam">pos_x</span> <span class="op">=</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span><span class="op">.</span><span class="nam">x</span> <span class="key">if</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span> <span class="key">else</span> <span class="num">0</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t227" href="#t227">227</a></span><span class="t">                <span class="nam">pos_y</span> <span class="op">=</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span><span class="op">.</span><span class="nam">y</span> <span class="key">if</span> <span class="nam">state</span><span class="op">.</span><span class="nam">position</span> <span class="key">else</span> <span class="num">0</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t228" href="#t228">228</a></span><span class="t">                <span class="key">for</span> <span class="nam">px</span> <span class="key">in</span> <span class="nam">range</span><span class="op">(</span><span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">x</span><span class="op">,</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">x</span> <span class="op">+</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">w</span><span class="op">,</span> <span class="nam">w</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t229" href="#t229">229</a></span><span class="t">                    <span class="key">for</span> <span class="nam">py</span> <span class="key">in</span> <span class="nam">range</span><span class="op">(</span><span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">y</span><span class="op">,</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">y</span> <span class="op">+</span> <span class="nam">state</span><span class="op">.</span><span class="nam">pool</span><span class="op">.</span><span class="nam">l</span><span class="op">,</span> <span class="nam">l</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t230" href="#t230">230</a></span><span class="t">                        <span class="nam">frame_keys</span><span class="op">.</span><span class="nam">append</span><span class="op">(</span><span class="op">(</span><span class="nam">full_key</span><span class="op">,</span> <span class="nam">px</span> <span class="op">-</span> <span class="nam">pos_x</span><span class="op">,</span> <span class="nam">py</span> <span class="op">-</span> <span class="nam">pos_y</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t231" href="#t231">231</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t232" href="#t232">232</a></span><span class="t">        <span class="com"># ---------------------------------------------------------</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t233" href="#t233">233</a></span><span class="t">        <span class="com"># 3. BRANCH CORRIDORS DECOMPOSITION</span>&nbsp;</span><span class="r"></span></p>
@@ -392,8 +392,8 @@
             <a class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
             <a class="nav" href="z_2fc963711bba84b2_geography_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
-            <a class="nav" href="https://coverage.readthedocs.io/en/7.17.5">coverage.py v7.17.5</a>,
-            created at 2026-11-28 07:43 +0000
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
+            created at 2026-12-02 13:02 +0000
         </p>
     </div>
 </footer>

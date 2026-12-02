@@ -4581,7 +4581,7 @@
 
 
 <h1 id="ontology-docs-assets">Ontology Docs: Assets</h1>
-<p>This document serves to specify the Asset architecture and provide key definition for <a href="../00-overview/#application">Application</a> terminology.</p>
+<p>This document serves to specify the Asset architecture and provide key definitions for <a href="../00-overview/#application">Application</a> terminology.</p>
 <div class="admonition note">
 <p class="admonition-title">Definition</p>
 <p>An Asset is an image file.</p>
@@ -4600,7 +4600,7 @@
 <h3 id="overview-concepts">Overview: Concepts</h3>
 <h4 id="concept-identity">Concept: Identity</h4>
 <p><strong>IDs &amp; Names</strong></p>
-<p>IDs are used to map Asset Files to images loaded into the <a href="../00-overview/#library-registry">Registry</a>, to ensure each Asset is only loaded into the memory once, no matter how many times it is rendered in a single frame. In other words, IDs uniquely identify a physical Asset File, but not rendered entities.</p>
+<p>IDs are used to map Asset Files to images loaded into the <a href="../00-overview/#library-registry">Registry</a>, to ensure each Asset is only loaded into the memory once, no matter how many times it is rendered on <a href="../00-overview/#component-screen">Screen</a>. In other words, IDs uniquely identify a physical Asset File, but not rendered entities.</p>
 <p>Names are used to uniquely identify a specific Instance of the Asset file. A single Asset ID may have multiple Names. A Name corresponds to a particular deployment of an Asset onto the <a href="../00-overview/#component-board">Board</a>. </p>
 <p>In short, a Name identifies an Asset's deployment. A ID is what binds a deployed Asset to its image file.</p>
 <h4 id="concept-mutability">Concept: Mutability</h4>
@@ -4670,7 +4670,7 @@ Mutators likely need to be another component, like Frame or Animation, that is i
 <li><code>tick</code>: Engine tick accumulator. Used to control the speed of the Animation.</li>
 </ul>
 <h4 id="concept-physicality">Concept: Physicality</h4>
-<p>Many Asset Categories have a Mass Property. Only Assets with Mass can participate in collisions and other kinematic events. In other words, an Asset's Mass determines its behavior within the physics of the game.</p>
+<p>Many Asset Categories have a Mass Property. Only Assets with Mass can participate in collisions and other kinematic events. In other words, an Asset's Mass determines its behavior within the physics of the <a href="../00-overview/#application">Application</a>.</p>
 <ul>
 <li><span class="arithmatex">\(m &gt; 0\)</span>: <strong>Dynamic Body</strong>. Participates in momentum calculations.</li>
 <li><span class="arithmatex">\(m = 0\)</span>: <strong>Static Body</strong>. Treated as having infinite mass (<span class="arithmatex">\(m \to \infty\)</span>) in physical models. Its Velocity is unaffected by collisions, but its immobility forces dynamic Assets to resolve overlap.</li>
@@ -4684,14 +4684,14 @@ Mutators likely need to be another component, like Frame or Animation, that is i
 \text{sort_key}(A) = \Big(A.\text{elevation},\; A.\text{substrate},\; \text{ground}(A),\; A.\text{properties.priority}\Big)
 \]</div>
 <ol>
-<li><strong>Primary Key (<code>A.elevation</code> <span class="arithmatex">\(\in \mathbb{Z}_{\ge 0}\)</span>)</strong>: Discrete topological story or platform tier (<code>0</code>, <code>1</code>, <code>2</code>, ...).</li>
+<li><strong>Primary Key (<code>A.elevation</code> <span class="arithmatex">\(\in \mathbb{Z}_{\ge 0}\)</span>)</strong>: Discrete topological tier (<code>0</code>, <code>1</code>, <code>2</code>, ...).</li>
 <li><strong>Secondary Key (<code>A.substrate</code> <span class="arithmatex">\(\in \mathbb{Z}_{\le 0}\)</span>)</strong>: Intra-elevation rendering plane within macro-elevation <span class="arithmatex">\(E\)</span>.</li>
 <li><strong>Tertiary Key (<code>ground(A)</code> <span class="arithmatex">\(\in \mathbb{Z}\)</span>)</strong>: Continuous geometric perspective: <span class="arithmatex">\(\text{ground(A)} = \text{int}(A.\text{state.position.y} + A.\text{dimensions.l} + A.\text{state.anchor})\)</span>.</li>
-<li><strong>Quaternary Key (<code>A.properties.priority</code> <span class="arithmatex">\(\in \mathbb{Z}\)</span>)</strong>: Coplanar tie-breaker declared on immutable <code>AssetProperties</code>.</li>
+<li><strong>Quaternary Key (<code>A.properties.priority</code> <span class="arithmatex">\(\in \mathbb{Z}\)</span>)</strong>: Coplanar tie-breaker declared on Asset Properties.</li>
 </ol>
 <p>See <a href="../12-architecture/#rendering-sort">Rendering documentation</a> for more information.</p>
 <p><strong>Substrates</strong></p>
-<p>Certain Assets have a dedicated Substrate to preserve the fidelity of their <a href="../12-architecture/#rendering-sort">rendering order</a>. These values are hydrated onto the Asset directly via the<a href="../appendices/01-schemas/#configuration-materials">MaterialIndex</a> during <a href="../12-architecture/#phase-2-hydration">hydration</a>.</p>
+<p>Certain Assets have a dedicated Substrate to preserve the fidelity of their <a href="../12-architecture/#rendering-sort">rendering order</a>. These values are hydrated onto the Asset directly via the <a href="../appendices/01-schemas/#configuration-materials">MaterialIndex</a> during <a href="../12-architecture/#phase-2-hydration">hydration</a>.</p>
 <p>| Substrate | Dedicated Elevation | Assets | 
 | Environ | -4 | <code>tiles.environs</code> |
 | Fluids  | -3 |  <code>effects.fluid</code> |
@@ -5243,7 +5243,7 @@ Mutators likely need to be another component, like Frame or Animation, that is i
 </ul>
 <p><strong>Hitbox: LayeredHitbox</strong></p>
 <ul>
-<li><code>elevations(properties, state): returns [] if state.projection == LayerProjection.OUT.value else [max(0, state.elevation or 0)]</code></li>
+<li><code>elevations(properties, state): returns [max(0, state.elevation or 0)]</code></li>
 <li><code>get(properties, state, elevation, frame): returns properties.hitboxes[state.layer] if LayerProjection.IN.value else properties.hitboxes[state.outlayer]</code></li>
 </ul>
 <h4 id="object-gates">Object: Gates</h4>
@@ -5775,7 +5775,6 @@ Mutators likely need to be another component, like Frame or Animation, that is i
 <ul>
 <li><code>dimensions: Dimensions</code></li>
 <li><code>stack: List[str]</code></li>
-<li><code>attackboxes: Dict[str, List[Hitbox]]</code></li>
 <li><code>hitboxes: List[Hitbox]</code></li>
 <li><code>actions: Actions</code></li>
 <li><code>mass: int</code></li>

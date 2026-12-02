@@ -2545,6 +2545,8 @@ $defs:
   Reflexes:
     enum:
     - confusion
+    - anger
+    - surprise
     title: Reflexes
     type: string
   Relations:
