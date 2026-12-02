@@ -44,6 +44,7 @@ from app.static.semantics import (
     AnnualStages,
     AssetCategories,
     AssetInstances,
+    CentennialStages,
     ChannelTypes,
     Cycles,
     Directions,
