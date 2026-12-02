@@ -382,10 +382,10 @@ def test_load_properties_hydrates_entire_schema(
     assert len(bubbles.frames) > 0
 
     # 4. Effects
-    waterflow = mock_properties_schema.effects.fluids["waterflow"]
+    water = mock_properties_schema.effects.fluids["water"]
     torch = mock_properties_schema.effects.passive["torch"]
     dummy = mock_properties_schema.effects.reactables["spinning-dummy"]
-    assert isinstance(waterflow, EffectProperties)
+    assert isinstance(water, EffectProperties)
     assert isinstance(torch, EffectProperties)
     assert isinstance(dummy, EffectProperties)
     assert isinstance(torch.frequency, Frequency)

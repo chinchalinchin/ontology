@@ -354,118 +354,230 @@ def test_screen_assemble_tint_channel_deduplication_and_culling(mock_screen, moc
         crate.state = orig_state
 
 
-def test_screen_sort_elevation_precedence(mock_board):
+def test_screen_sort_elevation_precedence(mock_screen, mock_board):
     """
-    Verify _sort enforces primary elevation tier ordering: higher elevation assets
-    sort after lower elevation assets regardless of lower y + l values.
+    Verify Cythonized render sorting enforces primary elevation tier ordering:
+    higher elevation assets sort after lower elevation assets regardless of
+    lower ground_y values.
     """
     crate = mock_board.instances(AssetInstances.CRATES.value)[0]
     tree = mock_board.instances(AssetInstances.TREES.value)[0]
 
-    # crate: l=32, y=200 -> ground_y = 232, elevation = 0
+    # tree: elevation=1, smaller ground_y
+    tree_y = 10
+    tree.state.elevation = 1
+    tree.state.position = Position(x=120, y=tree_y)
+    tree.state.anchor = 0
+    tree.state.mutators.triggers.submerged = False
+    tree.properties.priority = 0
+
+    # crate: elevation=0, strictly larger ground_y than tree
+    crate_y = tree_y + tree.dimensions.l + 50
     crate.state.elevation = 0
-    crate.state.position = Position(x=0, y=200)
+    crate.state.position = Position(x=10, y=crate_y)
     crate.state.anchor = 0
+    crate.state.mutators.triggers.submerged = False
     crate.properties.priority = 0
 
-    # tree: l=137, y=10 -> ground_y = 147, elevation = 1
-    tree.state.elevation = 1
-    tree.state.position = Position(x=0, y=10)
-    tree.state.anchor = 0
-    tree.properties.priority = 0
+    bounds = Dimensions(
+        w=max(480, tree.state.position.x + tree.dimensions.w + 50),
+        l=max(480, crate_y + crate.dimensions.l + 50),
+    )
 
-    assert Screen._sort(crate) == (0, 0, 232, 0)
-    assert Screen._sort(tree) == (1, 0, 147, 0)
+    active_assets, _ = mock_screen._assemble(
+        [tree, crate],
+        Position(x=0, y=0),
+        bounds,
+    )
 
-    assets = [tree, crate]
-    assets.sort(key=Screen._sort)
+    assert len(active_assets) == 2
+    assert (active_assets[0][5], active_assets[0][6]) == (
+        crate.state.position.x,
+        crate.state.position.y,
+    )
+    assert (active_assets[1][5], active_assets[1][6]) == (
+        tree.state.position.x,
+        tree.state.position.y,
+    )
 
-    assert assets[0] is crate
-    assert assets[1] is tree
 
-
-def test_screen_sort_ground_perspective_and_anchor(mock_board):
+def test_screen_sort_ground_perspective_and_anchor(mock_screen, mock_board):
     """
-    Verify _sort evaluates tertiary ground perspective (y + l + anchor) and quaternary
-    properties.priority as a coplanar surface tie-breaker.
-    """
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
-    tree = mock_board.instances(AssetInstances.TREES.value)[0]
-
-    crate.state.elevation = 0
-    crate.state.position = Position(x=0, y=50)  # l=32 -> 50 + 32 = 82
-    crate.state.anchor = 10                     # ground_y = 82 + 10 = 92
-    crate.properties.priority = 1
-
-    tree.state.elevation = 0
-    tree.state.position = Position(x=0, y=0)    # l=137 -> ground_y = 137
-    tree.state.anchor = 0
-    tree.properties.priority = 0
-
-    assert Screen._sort(crate) == (0, 0, 92, 1)
-    assert Screen._sort(tree) == (0, 0, 137, 0)
-
-    assets = [tree, crate]
-    assets.sort(key=Screen._sort)
-
-    assert assets[0] is crate
-    assert assets[1] is tree
-
-
-def test_screen_sort_coplanar_priority_tie_breaker(mock_board):
-    """
-    Verify _sort uses properties.priority to resolve tie-breakers between
-    coplanar assets sharing identical elevation, substrate, and ground contact baselines.
+    Verify Cythonized render sorting evaluates tertiary ground perspective
+    (y + l + anchor) ahead of quaternary priority, and that anchor shifts
+    flip relative draw order.
     """
     crate = mock_board.instances(AssetInstances.CRATES.value)[0]
     tree = mock_board.instances(AssetInstances.TREES.value)[0]
 
-    # Identical elevation=0, substrate=0, and ground_y=100
+    base_ground_y = max(crate.dimensions.l, tree.dimensions.l) + 50
+
     crate.state.elevation = 0
-    crate.state.position = Position(x=0, y=68)   # 68 + 32 = 100
+    crate.state.position = Position(x=10, y=base_ground_y - crate.dimensions.l - 5)
     crate.state.anchor = 0
+    crate.state.mutators.triggers.submerged = False
+    crate.properties.priority = 10
+
+    tree.state.elevation = 0
+    tree.state.position = Position(x=120, y=base_ground_y - tree.dimensions.l)
+    tree.state.anchor = 0
+    tree.state.mutators.triggers.submerged = False
+    tree.properties.priority = 0
+
+    bounds = Dimensions(
+        w=max(480, tree.state.position.x + tree.dimensions.w + 50),
+        l=max(480, base_ground_y + 50),
+    )
+
+    # 1. Baseline: crate ground_y (base - 5) < tree ground_y (base),
+    #    so crate draws first despite higher priority=10.
+    active_assets, _ = mock_screen._assemble(
+        [tree, crate],
+        Position(x=0, y=0),
+        bounds,
+    )
+    assert len(active_assets) == 2
+    assert (active_assets[0][5], active_assets[0][6]) == (
+        crate.state.position.x,
+        crate.state.position.y,
+    )
+    assert (active_assets[1][5], active_assets[1][6]) == (
+        tree.state.position.x,
+        tree.state.position.y,
+    )
+
+    # 2. Positive anchor shifts crate ground_y past tree (base + 15 > base),
+    #    reversing the draw order.
+    crate.state.anchor = 20
+    active_assets, _ = mock_screen._assemble(
+        [crate, tree],
+        Position(x=0, y=0),
+        bounds,
+    )
+    assert len(active_assets) == 2
+    assert (active_assets[0][5], active_assets[0][6]) == (
+        tree.state.position.x,
+        tree.state.position.y,
+    )
+    assert (active_assets[1][5], active_assets[1][6]) == (
+        crate.state.position.x,
+        crate.state.position.y,
+    )
+
+
+def test_screen_sort_coplanar_priority_tie_breaker(mock_screen, mock_board):
+    """
+    Verify Cythonized render sorting uses properties.priority to resolve
+    tie-breakers between coplanar assets sharing identical elevation,
+    substrate, and ground contact baselines.
+    """
+    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
+    tree = mock_board.instances(AssetInstances.TREES.value)[0]
+
+    target_ground_y = max(crate.dimensions.l, tree.dimensions.l) + 50
+
+    crate.state.elevation = 0
+    crate.state.position = Position(x=10, y=target_ground_y - crate.dimensions.l)
+    crate.state.anchor = 0
+    crate.state.mutators.triggers.submerged = False
     crate.properties.priority = 1
 
     tree.state.elevation = 0
-    tree.state.position = Position(x=0, y=-37)   # -37 + 137 = 100
+    tree.state.position = Position(x=120, y=target_ground_y - tree.dimensions.l)
     tree.state.anchor = 0
+    tree.state.mutators.triggers.submerged = False
     tree.properties.priority = 0
 
-    assert Screen._sort(crate) == (0, 0, 100, 1)
-    assert Screen._sort(tree) == (0, 0, 100, 0)
+    bounds = Dimensions(
+        w=max(480, tree.state.position.x + tree.dimensions.w + 50),
+        l=max(480, target_ground_y + 50),
+    )
 
-    assets = [crate, tree]
-    assets.sort(key=Screen._sort)
+    active_assets, _ = mock_screen._assemble(
+        [crate, tree],
+        Position(x=0, y=0),
+        bounds,
+    )
 
-    assert assets[0] is tree
-    assert assets[1] is crate
+    assert len(active_assets) == 2
+    assert (active_assets[0][5], active_assets[0][6]) == (
+        tree.state.position.x,
+        tree.state.position.y,
+    )
+    assert (active_assets[1][5], active_assets[1][6]) == (
+        crate.state.position.x,
+        crate.state.position.y,
+    )
 
 
-def test_screen_sort_substrate_hierarchy(mock_board):
+def test_screen_sort_substrate_hierarchy(mock_screen, mock_board):
     """
-    Verify _sort orders assets by intra-elevation substrate plane
-    underneath standard physical entities at the same elevation.
+    Verify Cythonized render sorting orders assets by intra-elevation substrate
+    plane underneath standard physical entities at the same elevation, while
+    excluding pre-rendered Tile assets from dynamic assembly.
     """
     environ_tile = mock_board.instances(AssetInstances.ENVIRON.value)[0]
     fluid = mock_board.instances(AssetInstances.FLUIDS.value)[0]
     bridge = mock_board.instances(AssetInstances.BRIDGES.value)[0]
     crate = mock_board.instances(AssetInstances.CRATES.value)[0]
 
-    for asset in (environ_tile, fluid, bridge, crate):
-        asset.state.elevation = 0
-
     assert environ_tile.substrate == Substrates.ENVIRON.value
     assert fluid.substrate == Substrates.FLUIDS.value
     assert bridge.substrate == Substrates.OVERLAYS.value
     assert crate.substrate == Substrates.STANDARD.value
 
-    assets = [crate, bridge, fluid, environ_tile]
-    assets.sort(key=Screen._sort)
+    # Normalize fluid to a single deterministic stream tile
+    fluid.state.animation.frame = 0
+    fluid.state.source = Directions.DOWN.value
+    fluid.state.length = fluid.dimensions.l
+    fluid.state.pool = None
+    fluid.state.branches = []
+    fluid.state._keys.clear()
 
-    assert assets[0] is environ_tile  # substrate -4
-    assert assets[1] is fluid         # substrate -3
-    assert assets[2] is bridge        # substrate -1
-    assert assets[3] is crate         # substrate 0
+    # Invert ground_y relative to substrate so substrate strictly governs ordering:
+    # crate has smallest ground_y, bridge medium, fluid largest.
+    crate_y = 10
+    bridge_y = crate_y + crate.dimensions.l + 40
+    fluid_y = bridge_y + bridge.dimensions.l + 40
+
+    crate.state.position = Position(x=10, y=crate_y)
+    bridge.state.position = Position(x=100, y=bridge_y)
+    fluid.state.position = Position(x=200, y=fluid_y)
+    environ_tile.state.position = Position(x=300, y=10)
+
+    for asset in (environ_tile, fluid, bridge, crate):
+        asset.state.elevation = 0
+        asset.state.anchor = 0
+        asset.state.mutators.triggers.submerged = False
+        asset.properties.priority = 0
+
+    bounds = Dimensions(
+        w=max(480, 300 + environ_tile.dimensions.w + 50),
+        l=max(480, fluid_y + fluid.dimensions.l + 50),
+    )
+
+    active_assets, _ = mock_screen._assemble(
+        [crate, bridge, fluid, environ_tile],
+        Position(x=0, y=0),
+        bounds,
+    )
+
+    # Environ tiles are excluded by assemble() (pre-baked onto bg_canvas)
+    assert len(active_assets) == 3
+
+    # Ordered strictly by substrate: fluid (-3) < bridge (-1) < crate (0)
+    assert (active_assets[0][5], active_assets[0][6]) == (
+        fluid.state.position.x,
+        fluid.state.position.y,
+    )
+    assert (active_assets[1][5], active_assets[1][6]) == (
+        bridge.state.position.x,
+        bridge.state.position.y,
+    )
+    assert (active_assets[2][5], active_assets[2][6]) == (
+        crate.state.position.x,
+        crate.state.position.y,
+    )
 
 
 @pytest.mark.workflow_seasons
@@ -856,3 +968,65 @@ def test_screen_assemble_submerged_composite_expression_bounds(
     assert submerged_expr[4] == expr_sl
     assert submerged_expr[8] == expr_sl
     assert submerged_expr[9:] == (40, 110, 180, 170)
+
+@pytest.mark.workflow_seasons
+def test_screen_prerender_routes_environ_and_canopy_tiles(
+    mock_board,
+    mock_registry,
+    mock_render,
+):
+    """
+    Verify Screen._prerender separates Environ tiles onto bg_canvas and
+    Canopy tiles onto fg_canvas.
+    """
+    tiles = mock_board.categories(AssetCategories.TILES.value, "0")
+    expected_back = sum(
+        1 for t in tiles if t.taxonomy.instance == AssetInstances.ENVIRON.value
+    )
+    expected_fore = sum(
+        1 for t in tiles if t.taxonomy.instance == AssetInstances.CANOPY.value
+    )
+
+    mock_render.construct.reset_mock()
+    screen = Screen(
+        screensize=Dimensions(w=320, l=240),
+        boardsize=Dimensions(w=640, l=480),
+        tiles=tiles,
+        registry=mock_registry,
+        calendar=mock_board.calendar,
+    )
+
+    try:
+        _, back_tiles = mock_render.construct.call_args_list[0][0]
+        _, fore_tiles = mock_render.construct.call_args_list[1][0]
+        assert len(back_tiles) == expected_back
+        assert len(fore_tiles) == expected_fore
+    finally:
+        screen.destroy()
+
+
+@pytest.mark.menu_handler
+@pytest.mark.workflow_typography
+def test_screen_stamp_missing_font_skips_write(
+    mock_screen,
+    mock_asset,
+    mock_render,
+):
+    """
+    Verify Screen.stamp clears and stamps the pane backdrop but skips
+    render.write cleanly when the requested font key is absent from Registry.
+    """
+    pane = mock_asset(
+        AssetCategories.WIDGETS.value,
+        AssetInstances.PANES.value,
+        id="dark-solid",
+    )
+    pane.state.font = "nonexistent-font"
+
+    mock_render.construct.reset_mock()
+    mock_render.write.reset_mock()
+
+    mock_screen.stamp(pane, "Unrendered text")
+
+    assert mock_render.construct.called
+    assert not mock_render.write.called

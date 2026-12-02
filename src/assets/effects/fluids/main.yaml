@@ -1,7 +1,7 @@
 effects:
   fluids:
     # -------------------------------------------------------
-    waterflow:
+    water:
       dimensions:
         w: 96
         l: 32
@@ -9,6 +9,28 @@ effects:
         type: continuous
         delay: 20
       count: 5
+      hitboxes: null
+      priority: -3
+      mass: -1
+    poison:
+      dimensions:
+        w: 32
+        l: 32
+      frequency:
+        type: continuous
+        delay: 20
+      count: 3
+      hitboxes: null
+      priority: -3
+      mass: -1
+    toxin:
+      dimensions:
+        w: 32
+        l: 32
+      frequency:
+        type: continuous
+        delay: 20
+      count: 3
       hitboxes: null
       priority: -3
       mass: -1

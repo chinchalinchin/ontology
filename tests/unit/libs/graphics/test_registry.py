@@ -26,6 +26,7 @@ from libs.graphics.registry import (
     TexturePtr,
     TTFFont,
 )
+import libs.graphics.render as sdl_render
 
 # -----------------------------------------------------
 
@@ -320,3 +321,93 @@ def test_registry_clear_releases_caches(monkeypatch, mock_registry):
     assert len(mock_registry._frames) == 0
     assert len(mock_registry._stacks) == 0
     assert len(mock_registry._pending_assets) == 0
+
+@pytest.mark.category_cursors
+@pytest.mark.workflow_projectiles
+def test_registry_projectile_rotation_strip_synthesis(
+    mock_registry,
+    mock_render,
+    mock_properties,
+):
+    """
+    Verify Registry synthesizes a rotated texture strip for projectile assets,
+    destroys the intermediate raw texture, and caches the resulting strip.
+    """
+    arrow_props = mock_properties(
+        AssetCategories.CURSORS.value,
+        AssetInstances.PROJECTILES.value,
+        id="arrow",
+    )
+    rotation = arrow_props.rotation if arrow_props.rotation is not None else 90
+    frame_key = f"arrow{SEPARATOR}{rotation}"
+
+    assert frame_key in mock_registry._frames
+    assert "arrow" not in mock_registry._textures
+
+    mock_render.rotate.reset_mock()
+    mock_render.destroy.reset_mock()
+
+    data = mock_registry.image(frame_key)
+
+    assert data is not None
+    assert "arrow" in mock_registry._textures
+    mock_render.rotate.assert_called_once()
+    assert mock_render.rotate.call_args[0][1] == rotation
+    mock_render.destroy.assert_called_once()
+    assert data[0] is mock_registry._textures["arrow"]
+    assert data[1:] == (
+        arrow_props.dimensions.w,
+        0,
+        arrow_props.dimensions.w,
+        arrow_props.dimensions.l,
+    )
+
+
+@pytest.mark.category_cursors
+@pytest.mark.workflow_projectiles
+def test_registry_projectile_rotation_strip_headless(
+    headless_registry,
+    mock_properties,
+):
+    """
+    Verify unmocked Registry produces a live rotated TexturePtr strip whose
+    dimensions match (360 // rotation) * w x l.
+    """
+    arrow_props = mock_properties(
+        AssetCategories.CURSORS.value,
+        AssetInstances.PROJECTILES.value,
+        id="arrow",
+    )
+    rotation = arrow_props.rotation if arrow_props.rotation is not None else 90
+    expected_cells = 360 // rotation
+
+    data = headless_registry.image(f"arrow{SEPARATOR}{rotation}")
+
+    assert data is not None
+    tex, sx, sy, sw, sl = data
+    assert isinstance(tex, TexturePtr)
+    assert tex.w == expected_cells * sw
+    assert tex.l == sl
+    assert (sx, sy, sw, sl) == (
+        arrow_props.dimensions.w,
+        0,
+        arrow_props.dimensions.w,
+        arrow_props.dimensions.l,
+    )
+
+
+@pytest.mark.category_widgets
+def test_registry_canvas_reallocates_destroyed_texture_ptr(headless_registry):
+    """
+    Verify Registry.canvas detects a previously destroyed TexturePtr (ptr == NULL)
+    and allocates a fresh canvas even when requested dimensions match.
+    """
+    first = headless_registry.canvas("stale-pane", 64, 48)
+    assert isinstance(first, TexturePtr)
+
+    sdl_render.destroy(first)
+
+    second = headless_registry.canvas("stale-pane", 64, 48)
+    assert second is not first
+    assert (second.w, second.l) == (64, 48)
+    assert headless_registry.get_canvas("stale-pane") is second

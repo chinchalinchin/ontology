@@ -44,12 +44,22 @@ effects:
     # ------------------------------------- TEMPORARY EFFECTS
     # -------------------------------------------------------
     splash:
-      count: 3
+      count: 6
       dimensions:
-        w: 60
-        l: 12
+        w: 64
+        l: 32
       frequency:
         type: temporary
         delay: 15
+      hitboxes: null
+      mass: -1
+    falling-leaves:
+      count: 4
+      dimensions:
+        w: 32
+        l: 32
+      frequency: 
+        type: temporary
+        delay: 0
       hitboxes: null
       mass: -1

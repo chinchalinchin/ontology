@@ -44,6 +44,7 @@ from app.static.semantics import (
     AnnualStages,
     AssetCategories,
     AssetInstances,
+    CentennialStages,
     ChannelTypes,
     Cycles,
     Directions,
@@ -51,6 +52,7 @@ from app.static.semantics import (
     Gauges,
     Intentions,
     LayerProjections,
+    Lifespans,
     Orientations,
     PerennialStages,
     Seasons,
@@ -1076,3 +1078,242 @@ def test_projectile_frame_keys_handles_none_state(mock_asset):
     )
 
     assert proj.frame.keys("cannonball", None) == [("cannonball-0", 0, 0)]
+
+@pytest.mark.category_objects
+def test_object_frame_without_material(mock_asset):
+    """
+    Verify ObjectFrame falls back to the unpartitioned base ID when an Object
+    does not declare a Material genus or state material.
+    """
+    crate = mock_asset(
+        AssetCategories.OBJECTS.value,
+        AssetInstances.CRATES.value,
+    )
+    crate.properties.material = None
+    crate.state.material = None
+    w, l = crate.dimensions.w, crate.dimensions.l
+
+    assert crate.frame.index(crate.id, crate.properties) == {crate.id: (0, 0, w, l)}
+    assert crate.frame.keys(crate.id, crate.state) == [(crate.id, 0, 0)]
+
+
+@pytest.mark.category_objects
+@pytest.mark.workflow_fluids
+def test_object_frame_door_out_projection_and_submerged_channels(mock_properties):
+    """
+    Verify ObjectFrame.channels preserves base SUBMERGE directives alongside
+    Door OUT projection TINT directives.
+    """
+    frame = ObjectFrame()
+    props = mock_properties(
+        AssetCategories.OBJECTS.value,
+        AssetInstances.CRATES.value,
+    )
+    w, l = props.dimensions.w, props.dimensions.l
+
+    out_state = DoorState(
+        id="door",
+        outlayer="0",
+        out=Position(0, 0),
+        projection=LayerProjections.OUT.value,
+    )
+    out_state.mutators.triggers.submerged = True
+
+    assert frame.channels("door", out_state, props) == [
+        (ChannelTypes.SUBMERGE.value, (l // 2, 40, 110, 180, 170)),
+        (ChannelTypes.TINT.value, (0, 0, w, l, 0, 0, 0, 110)),
+    ]
+
+
+@pytest.mark.category_objects
+def test_binary_frame_without_material(mock_properties):
+    """
+    Verify BinaryFrame indexes horizontally by switch count and resolves keys
+    without a material segment when material is None.
+    """
+    frame = BinaryFrame()
+    props = mock_properties(
+        AssetCategories.OBJECTS.value,
+        AssetInstances.CHESTS.value,
+    )
+    props.material = None
+    w, l = props.dimensions.w, props.dimensions.l
+
+    crops = frame.index("chest", props)
+    assert crops == {
+        f"chest{SEPARATOR}{i}": (i * w, 0, w, l)
+        for i in range(props.count)
+    }
+
+    closed = ContainerState(id="chest", material=None, switch=False, content=[])
+    opened = ContainerState(id="chest", material=None, switch=True, content=[])
+    assert frame.keys("chest", closed) == [(f"chest{SEPARATOR}{Switches.OFF.value}", 0, 0)]
+    assert frame.keys("chest", opened) == [(f"chest{SEPARATOR}{Switches.ON.value}", 0, 0)]
+
+
+@pytest.mark.category_resources
+@pytest.mark.workflow_seasons
+def test_stage_frame_indexing_centennial(mock_asset):
+    """
+    Verify StageFrame indexes all CentennialStages horizontally when lifespan is centennial.
+    """
+    resource = mock_asset(
+        AssetCategories.RESOURCES.value,
+        AssetInstances.TREES.value,
+        id="deciduous",
+    )
+    resource.properties.lifespan = Lifespans.CENTENNIAL.value
+    w, l = resource.dimensions.w, resource.dimensions.l
+
+    crops = resource.frame.index(resource.id, resource.properties)
+
+    assert len(crops) == len(CentennialStages)
+    for i, stage in enumerate(CentennialStages):
+        assert crops[f"{resource.id}{SEPARATOR}{stage.value}"] == (i * w, 0, w, l)
+
+
+@pytest.mark.category_sheets
+@pytest.mark.parametrize("action", [Actions.WALK.value, Actions.DIE.value])
+@pytest.mark.parametrize("intention", [Intentions.ATTACK.value, Intentions.MINE.value])
+def test_character_frame_suppresses_implements_on_non_implement_actions(
+    mock_asset,
+    action: str,
+    intention: str,
+):
+    """
+    Verify CharacterFrame suppresses both weapon and tool overlays during WALK
+    and DIE actions even when intention is ATTACK or MINE, while retaining
+    persistent equipment slots.
+    """
+    player = mock_asset(
+        AssetCategories.SHEETS.value,
+        AssetInstances.PLAYERS.value,
+    )
+    player.state.intention = intention
+    player.state.animation.action = action
+    player.state.animation.direction = Directions.DOWN.value
+    player.state.animation.frame = 0
+    player.state.slots.equipment = Equipment(
+        armor="leather",
+        utility="lantern",
+        tool="shovel",
+        weapon="spear",
+        shield="buckler",
+    )
+
+    keys = player.frame.keys(player.id, player.state)
+    suffix = f"{action}{SEPARATOR}{Directions.DOWN.value}{SEPARATOR}0"
+
+    assert keys == [
+        (f"{player.id}{SEPARATOR}{suffix}", 0, 0),
+        (f"leather{SEPARATOR}{suffix}", 0, 0),
+        (f"lantern{SEPARATOR}{suffix}", 0, 0),
+        (f"buckler{SEPARATOR}{suffix}", 0, 0),
+    ]
+
+
+@pytest.mark.category_effects
+@pytest.mark.workflow_fluids
+@pytest.mark.workflow_ecology
+def test_fluid_frame_keys_memoization_and_pool_fallback(mock_asset):
+    """
+    Verify FluidFrame.keys memoizes computed keys per animation frame index and
+    falls back to direct Pool bounds when flank hitboxes are absent.
+    """
+    fluid = mock_asset(
+        AssetCategories.EFFECTS.value,
+        AssetInstances.FLUIDS.value,
+    )
+    fluid.frame.index(fluid.id, fluid.properties)
+    w, l = fluid.dimensions.w, fluid.dimensions.l
+
+    fluid.state.position = Position(x=100, y=100)
+    fluid.state.animation.frame = 0
+    fluid.state.source = Directions.DOWN.value
+    fluid.state.length = 0
+    fluid.state.hitboxes = []
+    fluid.state.pool = Pool(x=100 - w, y=100, w=2 * w, l=l)
+    fluid.state.branches = []
+    fluid.state._keys.clear()
+
+    first = fluid.frame.keys(fluid.id, fluid.state)
+    second = fluid.frame.keys(fluid.id, fluid.state)
+
+    assert second is first
+    assert first == [
+        (f"{fluid.id}{SEPARATOR}0", -w, 0),
+        (f"{fluid.id}{SEPARATOR}0", 0, 0),
+    ]
+
+
+@pytest.mark.category_geography
+@pytest.mark.workflow_geology
+@pytest.mark.workflow_fluids
+@pytest.mark.workflow_ecology
+def test_shoreline_frame_keys_exact_multiple_and_memoization():
+    """
+    Verify CardinalFrame emits exact tile-aligned DOWN and RIGHT banks without
+    fractional slices and memoizes results on state._keys.
+    """
+    frame = CardinalFrame(tile_w=32, tile_l=32)
+
+    down_state = ShorelineState(
+        id="grassy-shore",
+        orientation=Directions.DOWN.value,
+        season=Seasons.SUMMER.value,
+        length=64,
+    )
+    first_down = frame.keys("grassy-shore", down_state)
+    second_down = frame.keys("grassy-shore", down_state)
+    assert second_down is first_down
+    assert first_down == [
+        (f"grassy-shore{SEPARATOR}summer{SEPARATOR}down", 0, 0),
+        (f"grassy-shore{SEPARATOR}summer{SEPARATOR}down", 32, 0),
+    ]
+
+    right_state = ShorelineState(
+        id="grassy-shore",
+        orientation=Directions.RIGHT.value,
+        season=Seasons.WINTER.value,
+        length=64,
+    )
+    assert frame.keys("grassy-shore", right_state) == [
+        (f"grassy-shore{SEPARATOR}winter{SEPARATOR}right", 0, 0),
+        (f"grassy-shore{SEPARATOR}winter{SEPARATOR}right", 0, 32),
+    ]
+
+
+@pytest.mark.category_widgets
+def test_icon_frame_empty_frames_failsafe(mock_properties):
+    """
+    Verify IconFrame.index falls back to indexing the full texture when
+    properties.frames is empty.
+    """
+    frame = IconFrame()
+    props = mock_properties(
+        AssetCategories.CURSORS.value,
+        AssetInstances.EXPRESSIONS.value,
+        "bubbles",
+    )
+    props.frames = []
+    w, l = props.dimensions.w, props.dimensions.l
+
+    assert frame.index("bubbles", props) == {"bubbles": (0, 0, w, l)}
+
+
+@pytest.mark.category_widgets
+def test_meter_frame_negative_reading_clamps_to_empty(mock_asset):
+    """
+    Verify negative readings clamp to 0% and emit only the empty gauge backdrop.
+    """
+    meter = mock_asset(
+        AssetCategories.WIDGETS.value,
+        AssetInstances.METERS.value,
+        id="health",
+    )
+    meter.state.reading_function = lambda: -25
+    meter.state.unit_function = lambda: 100
+
+    assert meter.frame.keys(meter.id, meter.state) == [
+        (f"{meter.id}{SEPARATOR}{Gauges.EMPTY.value}", 0, 0)
+    ]

@@ -269,3 +269,120 @@ def test_sprite_animation(mock_asset):
     # Tick 2: Frame advances, Expression TTL reaches 0 and is garbage collected
     sprite.animation.animate(sprite.state, sprite.properties)
     assert sprite.state.psyche.expression is None
+
+@pytest.mark.category_sheets
+def test_state_animation_pixie_wraparound(mock_asset):
+    """
+    Verify StateAnimation advances Pixie frames unconditionally (ignoring
+    triggers.animated) and wraps back to frame 0 upon reaching action count.
+    """
+    pixie = mock_asset(
+        AssetCategories.SHEETS.value,
+        AssetInstances.PIXIES.value,
+    )
+    action = pixie.properties.actions[pixie.state.animation.action]
+    action.delay = 1
+    action.count = 2
+
+    pixie.state.mutators.triggers.animated = False
+    pixie.state.animation.frame = 0
+    pixie.state.animation.tick = 0
+
+    pixie.animation.animate(pixie.state, pixie.properties)
+    assert pixie.state.animation.frame == 1
+
+    pixie.animation.animate(pixie.state, pixie.properties)
+    assert pixie.state.animation.frame == 0
+
+
+@pytest.mark.category_sheets
+def test_character_animation_player_gating_and_wraparound(mock_asset):
+    """
+    Verify CharacterAnimation resets frame/tick when animated is False and
+    cycles through all action frames when animated is True.
+    """
+    player = mock_asset(
+        AssetCategories.SHEETS.value,
+        AssetInstances.PLAYERS.value,
+    )
+    walk = player.properties.actions[Actions.WALK.value]
+    walk.delay = 1
+    walk.count = 2
+
+    player.state.animation.action = Actions.WALK.value
+    player.state.animation.frame = 1
+    player.state.animation.tick = 1
+    player.state.mutators.triggers.animated = False
+
+    player.animation.animate(player.state, player.properties)
+    assert player.state.animation.frame == 0
+    assert player.state.animation.tick == 0
+
+    player.state.mutators.triggers.animated = True
+    player.animation.animate(player.state, player.properties)
+    assert player.state.animation.frame == 1
+
+    player.animation.animate(player.state, player.properties)
+    assert player.state.animation.frame == 0
+
+
+@pytest.mark.category_sheets
+def test_sprite_animation_expression_ttl_decays_when_not_animated(mock_asset):
+    """
+    Verify SpriteAnimation decays Psyche expression TTL unconditionally even
+    while triggers.animated is False and Action frames are held at idle 0.
+    """
+    sprite = mock_asset(
+        AssetCategories.SHEETS.value,
+        AssetInstances.SPRITES.value,
+    )
+    sprite.state.mutators.triggers.animated = False
+    sprite.state.animation.frame = 2
+    sprite.state.psyche.expression = AttachmentState(
+        id="bubble",
+        layer="0",
+        icon="loquacity",
+        offset=Position(0, 0),
+        ttl=1,
+    )
+
+    sprite.animation.animate(sprite.state, sprite.properties)
+
+    assert sprite.state.animation.frame == 0
+    assert sprite.state.animation.tick == 0
+    assert sprite.state.psyche.expression is None
+
+
+@pytest.mark.category_effects
+def test_frequency_animation_cooldown_guards_and_non_persisting_limit(mock_asset):
+    """
+    Verify FrequencyAnimation.cooldown leaves cooldown untouched prior to the
+    terminal frame and uses frame == count as the threshold when persist=False.
+    """
+    reactable = mock_asset(
+        AssetCategories.EFFECTS.value,
+        AssetInstances.REACTABLES.value,
+    )
+    reactable.properties.count = 3
+    reactable.properties.frequency = Frequency(
+        type=Frequencies.TEMPORARY.value,
+        delay=1,
+        cooldown=30,
+        persist=False,
+    )
+    reactable.state.active = True
+    reactable.state.cooldown = 1
+
+    # Frame 2 is below limit (count=3) when persist=False: cooldown must not tick
+    reactable.state.animation.frame = 2
+    reactable.animation.cooldown(reactable.state, reactable.properties)
+    assert reactable.state.cooldown == 1
+    assert reactable.state.active is True
+
+    # Frame 3 meets non-persisting limit: cooldown expires and resets
+    reactable.state.animation.frame = 3
+    reactable.animation.cooldown(reactable.state, reactable.properties)
+    assert reactable.state.active is False
+    assert reactable.state.cooldown == 30
+    assert reactable.state.animation.frame == 0
+    assert reactable.state.animation.tick == 0
