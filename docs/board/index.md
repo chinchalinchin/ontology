@@ -56,7 +56,8 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 03.04: Projectiles](./phases/refactor/refactor-03-04.md)
       * [ ]: [Phase 03.05: Ammunition](./phases/refactor/refactor-03-05.md)
       * [ ]: [Phase 03.06: Perimeter Containment](./phases/refactor/refactor-03-06.md)
-      * [x]: [Phase 03.07: Collision Optimization](./phase/refactor/refactor-03-07.md)
+      * [x]: [Phase 03.07: Collision Optimization](./phases/refactor/refactor-03-07.md)
+      * [ ]: [Phase 03.08: Gadgets](./phases/refactor/refactor-03-08.md)
     * *Phase 04:*
       * [x]: [Phase 04.01: Typography](./phases/refactor/refactor-04-01.md)
       * [x]: [Phase 04.02: Simplification](./phases/refactor/refactor-04-02.md)
@@ -92,6 +93,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 09.06: Cythonization](./phases/refactor/refactor-09-06.md)
       * [x]: [Phase 09.07: Frame Caching](./phases/refactor/refactor-09-07.md)
       * [ ]: [Phase 09.08: Transverse Fluid Submersion](./phases/refactor/refactor-09-08.md)
+      * [ ]: [Phase 09.09: Fluid Reactables](./phases/refactor/refactor-09-09.md)
     * *Phase 10:*
       * [x]: [Phase 10.01: Stage Hitboxes](./phases/refactor/refactor-10-01.md)
       * [x]: [Phase 10.02: Shoreline Seasonal Indexing](./phases/refactor/refactor-10-02.md)

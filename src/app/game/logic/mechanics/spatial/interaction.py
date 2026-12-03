@@ -339,7 +339,7 @@ class InteractionMechanics(SpatialMechanic):
                 if sprite.state.intention != Intentions.INTERACT:
                     sprite.state.mutators.triggers.interacted = False
 
-            # Exclude dead entities from triggering Doors or interactive Objects (B085)
+            # Exclude dead entities from triggering Doors or interactive Objects
             sprite_sources = [
                 asset for asset in sprites
                 if asset.state.intention == Intentions.INTERACT
