@@ -35,6 +35,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * [ ]: [Phase 14: Narratives](./phases/implement/implement-14.md)
     * [ ]: [Phase n: Commerce](./phases/implement/implement-n.md)
     * [ ]: [Phase n+1: Towns](./phases/implement/implement-n+1.md)
+    * [~]: [Phase MCP: MCP Server](./phases/implement/implement-mcp.md)
   * **Refactor:**
     * *Phase 01:*
       * [x]: [Phase 01.01: Orchestration](./phases/refactor/refactor-01-01.md)

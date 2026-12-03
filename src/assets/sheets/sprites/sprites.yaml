@@ -17,10 +17,10 @@ sheets:
             l: 15
       stack:
         - human-female-ivory
-        - torso-dress-red
-        - hair-long-black
-        - head-crown-gold
-        - feet-boots-black
+        - dress-red
+        - long-black
+        - crown-gold
+        - boots-black
       actions: lpc-full
     # ------------------------------------------------
     archaxes:

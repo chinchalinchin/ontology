@@ -7,7 +7,7 @@ context: true
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
-  template: maintain/patch.md.j2
+  template: iterate/groom.md.j2
 # ----------------------------------------------------
   parameters:
     description: |
@@ -25,10 +25,10 @@ tools:
     # ------------------------ TOOL VIEWS: MANAGER
     # --------------------------------------------
     manager:
-      board: false
-      bugs: true
+      board: true
+      bugs: false
       docs: true
-      templates: true
+      templates: false
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: METRICS
     # --------------------------------------------
@@ -38,8 +38,8 @@ tools:
     # ------------------------ TOOL VIEWS: METRICS
     # --------------------------------------------
     package:
-      cloud: false
-      pipeline: false
+      cloud: true
+      pipeline: true
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: SOURCE
     # --------------------------------------------
@@ -66,21 +66,21 @@ tools:
     # --------------------------------------------
     manager:
       board:
-        phase: 01-02
-        action: refactor
+        phase: mcp
+        action: implement
       bugs: []
       docs:
         exclude:
           # - 00-overview
           # - 01-assets
-          # - 02-sprites
+          - 02-sprites
           - 03-compositions
-          # - 04-intentions
-          # - 05-mechanics
+          - 04-intentions
+          - 05-mechanics
           - 06-widgets
           - 07-acoustics
           - 08-narratives
-          # - 09-ecology
+          - 09-ecology
           - 10-chemistry
           - 11-emergence
           # - 12-architecture
@@ -105,50 +105,53 @@ tools:
       filter:
         default: AND
         queries:
-          - title: 'Application - Core'
+          - title: 'Script - Context'
             scan:
-              domain: [ system ]
-              app: [ core, component ]
-          - title: 'Application - Devices'
-            scan:
-              domain: [ user ]
-              app: [ device ]
-          - title: 'Asset - Abstract'
-            scan:
-              domain: [ abstract ]
-              app: [ asset ]
-          - title: 'Mechanic - Abstract'
-            scan:
-              domain: [ abstract] 
-              app: [ mechanic ]
-          - title: 'Asset - Models'
-            scan:
-              domain: [ model ]
-              app: [ asset, core ]
-          - title: 'Asset - Models: Sheet'
-            scan:
-              domain: [ model ]
-              app: [ asset ]
-              category: [ sheets ]
-          - title: 'Asset - Implementations: Sheets'
-            scan:
-              domain: [ concrete ]
-              app: [ asset ]
-              category: [ sheets ]
-          - title: 'Automata - Intentional Transitions'
-            scan: 
-              domain: [ automata ]
-              modality: [ intention ]
-          - title: 'Mechanics - Intentional'
-            scan:
-              domain: [ concrete ]
-              app: [ mechanic ]
-              modality: [ intention ]
-          - title: 'Libraries - Navigation'
-            scan: 
-              domain: [ system ]
-              app: [ library ]
-              workflows: [ navigation ]
+              script: [ context ]
+          # - title: 'Application - Core'
+          #   scan:
+          #     domain: [ system ]
+          #     app: [ core, component ]
+          # - title: 'Application - Devices'
+          #   scan:
+          #     domain: [ user ]
+          #     app: [ device ]
+          # - title: 'Asset - Abstract'
+          #   scan:
+          #     domain: [ abstract ]
+          #     app: [ asset ]
+          # - title: 'Mechanic - Abstract'
+          #   scan:
+          #     domain: [ abstract] 
+          #     app: [ mechanic ]
+          # - title: 'Asset - Models'
+          #   scan:
+          #     domain: [ model ]
+          #     app: [ asset, core ]
+          # - title: 'Asset - Models: Sheet'
+          #   scan:
+          #     domain: [ model ]
+          #     app: [ asset ]
+          #     category: [ sheets ]
+          # - title: 'Asset - Implementations: Sheets'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ asset ]
+          #     category: [ sheets ]
+          # - title: 'Automata - Intentional Transitions'
+          #   scan: 
+          #     domain: [ automata ]
+          #     modality: [ intention ]
+          # - title: 'Mechanics - Intentional'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ mechanic ]
+          #     modality: [ intention ]
+          # - title: 'Libraries - Navigation'
+          #   scan: 
+          #     domain: [ system ]
+          #     app: [ library ]
+          #     workflows: [ navigation ]
       data:
         properties: [ ]
         state: [ ]

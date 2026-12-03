@@ -17,12 +17,12 @@ sheets:
             l: 15
       stack:
         - human-male-ivory
-        - feet-boots-black
-        - legs-robe-black
-        - torso-shirt-male-black
-        - torso-cape-black
-        - head-glasses
-        - head-beard-white
-        - hair-curls-white
-        - head-wizard-hat-moon
+        - boots-black
+        - robe-black
+        - shirt-black
+        - cape-black
+        - glasses
+        - beard-white
+        - curls-white
+        - wizard-hat-moon
       actions: lpc-full
