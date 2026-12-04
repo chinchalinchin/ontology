@@ -223,7 +223,7 @@ class InteractionMechanics(SpatialMechanic):
                 source.state.mutators.triggers.interacted = True
             processed_sources.add(source.name)
 
-    def _resolve_players(
+    def _players(
         self,
         sources: List[Asset],
         targets: List[Asset],
@@ -249,7 +249,7 @@ class InteractionMechanics(SpatialMechanic):
 
             self._interact(source, target, board, bus, processed_sources)
 
-    def _resolve_sprites(
+    def _sprites(
         self,
         sources: List[Asset],
         targets: List[Asset],
@@ -371,7 +371,7 @@ class InteractionMechanics(SpatialMechanic):
                 continue
 
             if player_sources:
-                self._resolve_players(
+                self._players(
                     player_sources,
                     targets,
                     board,
@@ -380,7 +380,7 @@ class InteractionMechanics(SpatialMechanic):
                 )
 
             if sprite_sources:
-                self._resolve_sprites(
+                self._sprites(
                     sprite_sources,
                     targets,
                     board,
