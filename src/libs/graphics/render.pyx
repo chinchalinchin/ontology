@@ -426,22 +426,30 @@ def canvas(int w, int l, bint opaque=False) -> TexturePtr:
 
 def compose(TexturePtr base_ptr, list feature_ptrs) -> TexturePtr:
     logger.debug(f"[TELEMETRY] Compositing base texture ({base_ptr.w}x{base_ptr.l}) with {len(feature_ptrs)} features.")
-    
+
     cdef TexturePtr target = canvas(base_ptr.w, base_ptr.l)
+    cdef SDL_Rect c_rect
+    c_rect.x = 0
+    c_rect.y = 0
 
     SDL_SetRenderTarget(_renderer, target.ptr)
-    
-    if SDL_RenderCopy(_renderer, base_ptr.ptr, NULL, NULL) < 0:
+
+    c_rect.w = base_ptr.w
+    c_rect.h = base_ptr.l
+    if SDL_RenderCopy(_renderer, base_ptr.ptr, &c_rect, &c_rect) < 0:
         logger.error(f"[TELEMETRY] Compose Base Copy Error: {SDL_GetError().decode('utf-8')}")
 
     cdef TexturePtr feat
     for i, feat in enumerate(feature_ptrs):
-        if SDL_RenderCopy(_renderer, feat.ptr, NULL, NULL) < 0:
+        c_rect.w = feat.w if feat.w < target.w else target.w
+        c_rect.h = feat.l if feat.l < target.l else target.l
+        if SDL_RenderCopy(_renderer, feat.ptr, &c_rect, &c_rect) < 0:
             logger.error(f"[TELEMETRY] Compose Feature {i} Copy Error: {SDL_GetError().decode('utf-8')}")
 
     SDL_SetRenderTarget(_renderer, NULL)
     logger.debug(f"[TELEMETRY] Composition complete.")
     return target
+    
 
 def construct(TexturePtr target, list tiles, bint clear_target=True):
     """
