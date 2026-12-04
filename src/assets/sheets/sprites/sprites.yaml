@@ -16,7 +16,8 @@ sheets:
             w: 18
             l: 15
       stack:
-        - human-female-ivory
+        - torso-human-adult-female-ivory
+        - head-human-adult-female-ivory
         - jumper-red
         - long-black
         - crown-gold
@@ -36,5 +37,6 @@ sheets:
             w: 18
             l: 15
       stack:
-        - human-male-ivory
+        - torso-human-adult-male-ivory
+        - head-human-adult-male-ivory
       actions: lpc-full

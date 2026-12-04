@@ -16,14 +16,15 @@ sheets:
             w: 18
             l: 15
       stack:
-        - human-male-ivory
-        - slacks-blue
+        - torso-human-adult-male-ivory
+        - head-human-adult-male-ivory
+        - trousers-black
         # - boots-black
         # - robe-black
         # - shirt-black
         # - cape-black
-        - glasses
-        - beard-white
-        - curls-white
-        - wizard-hat-moon
+        # - glasses
+        # - beard-white
+        # - curls-white
+        # - wizard-hat-moon
       actions: lpc-full
