@@ -27,13 +27,22 @@ sheets:
         belt:
           - shovel
           - pickaxe
+          - hammer
+          - axe
         bag: 
           - lantern
+          - stave
           - sapphire
+          - ruby
+          - emerald
         sheathe: 
+          - cane
+          - knife
+          - dagger
           - sword
           - spear
           - crossbow
+          - longbow
         pack: 
           wood: 10
         pouch: 

@@ -17,10 +17,11 @@ sheets:
             l: 15
       stack:
         - human-male-ivory
-        - boots-black
-        - robe-black
-        - shirt-black
-        - cape-black
+        - slacks-blue
+        # - boots-black
+        # - robe-black
+        # - shirt-black
+        # - cape-black
         - glasses
         - beard-white
         - curls-white

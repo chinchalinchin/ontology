@@ -13,14 +13,19 @@ sheets:
       actions: lpc-slash
       hitboxes: null
       stack: [ axe ]
+    pickaxe:
+      dimensions: *lpc
+      actions: lpc-slash
+      hitboxes: null
+      stack: [ pickaxe ] 
     # --------------------------------------- ACTION: THRUST
     shovel:
       dimensions: *lpc
       actions: lpc-thrust
       hitboxes: null
       stack: [ shovel ] 
-    pickaxe:
+    hoe:
       dimensions: *lpc
       actions: lpc-thrust
       hitboxes: null
-      stack: [ pickaxe ] 
+      stack: [ hoe ] 
