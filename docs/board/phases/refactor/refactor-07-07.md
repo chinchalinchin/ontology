@@ -15,7 +15,42 @@ TODO
 
 ##### Specification
 
-###### Color Schemes
+###### Properties: Clothing Group
+
+```yaml
+sheets:
+    <clothing-group-member>:
+        <clothing-id>:
+            dimensions: *lpc
+            hitboxes: null
+            actions: lpc-full
+            gender: < male | female | androgyne >
+            stack: [ <clothing-stack> ]
+```
+
+- All Sheets will have a gender, going forward. (Sprites, Pixies, Equipment, etc.)
+- Clothing Group Members: accessories, capes, dresses, headwear, jackets, overalls, pants, scarves, shirts, shoes 
+
+###### Model: Clothing
+
+```yaml
+state:
+    clothing:
+        pants: <pants>
+        shirt: <shirt>
+        dress: <dress>
+        overall: <overall>        
+        jacket: <jacket>
+        scarf: <scarf>
+        cape: <cape>
+        accessories: [ <accessory> ]
+        headwear: <headwear>
+```
+
+- Multiple accessories can be worn. All other types of clothing can only be worn one at a time.
+- The order of the fields in the example is the order in which they need to be rendered.
+
+###### Mechanics: Chromatics
 
 1. unary colors (white, red, blue, green, yellow): The primary Chromatics.
 2. secondary colors (orange, purple): Constructed from 1:1 mixess.
@@ -27,7 +62,9 @@ TODO
 4. quaternary (gray): Constructed from 1:1:1:1 mixes
     - gray = red + blue + green + white
 
-##### Tailoring
+##### Mechanics: Tailoring
 
 1. raiments: specialized clothing, one-offs
 2. garments: hierarchical clothing, defined over partitions
+
+- Females are constrained to wear clothing that filters by `gender = female`. Similary for Males, with `gender = male`. Certain clothing, e.g. `glasses`, specifies `androgyne`, which can be worn by either gender.
