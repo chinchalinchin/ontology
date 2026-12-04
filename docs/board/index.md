@@ -79,6 +79,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 07.04: Materialization](./phases/refactor/refactor-07-04.md)
       * [ ]: [Phase 07.05: Composite Compositions](./phases/refactor/refactor-07-05.md)
       * [~]: [Phase 07.06: Crafting](./phases/refactor/refactor-07-06.md)
+      * [ ]: [Phase 07.07: Chromatization](./phases/refactor/refactor-07-07.md)
     * *Phase 08:*
       * [x]: [Phase 08.01: Obstable Geometry](./phases/refactor/refactor-08-01.md)
       * [x]: [Phase 08.02: NavigationMechanics](./phases/refactor/refactor-08-02.md)
