@@ -113,6 +113,10 @@ mechanics:
     - key: seasons      # Evaluates continuous moisture integration & stage progression
 ```
 
+##### User Review
+
+- Incorporating Flowers into Chemistry. Reatlasing so Flowers are defined with Lifespan columns and Chromatic rows, e.g. (blue, sprout), (blue, growth), ..., (red, sprout), (red, growth), ...
+
 ##### Goals
 
 ###### Goal: Pixie Asset Architecture & Variable-Row Keying
