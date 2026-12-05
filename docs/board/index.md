@@ -33,6 +33,8 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * [ ]: [Phase 12: Chemistry](./phases/implement/implement-12.md)
     * [ ]: [Phase 13: Acoustics](./phases/implement/implement-13.md)
     * [ ]: [Phase 14: Narratives](./phases/implement/implement-14.md)
+    * [ ]: [Phase 15: Gadgets](./phases/implement/implement-15.md)
+    * [ ]: [Phase n-1: Knowledge](./phases/implement/implement-n01.md)
     * [ ]: [Phase n: Commerce](./phases/implement/implement-n.md)
     * [ ]: [Phase n+1: Towns](./phases/implement/implement-n+1.md)
     * [~]: [Phase MCP: MCP Server](./phases/implement/implement-mcp.md)
