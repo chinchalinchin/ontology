@@ -100,6 +100,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 09.07: Frame Caching](./phases/refactor/refactor-09-07.md)
       * [ ]: [Phase 09.08: Transverse Fluid Submersion](./phases/refactor/refactor-09-08.md)
       * [ ]: [Phase 09.09: Fluid Reactables](./phases/refactor/refactor-09-09.md)
+      * [ ]: [Phase 09.10: Shoreline Edges](./phases/refactor/refactor-09-10.md)
     * *Phase 10:*
       * [x]: [Phase 10.01: Stage Hitboxes](./phases/refactor/refactor-10-01.md)
       * [x]: [Phase 10.02: Shoreline Seasonal Indexing](./phases/refactor/refactor-10-02.md)

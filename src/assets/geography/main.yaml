@@ -4,9 +4,9 @@ geography:
       tile: temperate
       fluid: water
       dimensions: 
-        w: 41
-        l: 41
-      thickness: 22
+        w: 96
+        l: 96
+      thickness: 16
       mass: -1
       priority: -2
       hitboxes: null
@@ -14,9 +14,9 @@ geography:
       tile: highland
       fluid: water
       dimensions: 
-        w: 41
-        l: 41
-      thickness: 18
+        w: 96
+        l: 96
+      thickness: 16
       mass: -1
       priority: -2
       hitboxes: null
