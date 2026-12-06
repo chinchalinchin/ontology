@@ -253,6 +253,7 @@ Tiles have coefficients of friction. These coefficient are used by [MotionMechan
 **Properties: TileProperties(AssetProperties)**
 
 * `friction: float`
+* `periods: int`
 
 **Animation: None**
 
@@ -282,11 +283,13 @@ Environ Tiles undergo Frame changes based on the accumulation of time on the [Bo
 
 For this reason, Environ Tiles leverage a SeasonalFrame and event-driven reconstruction triggered as the [Board](./00-overview.md#component-board) undergoes Seasons. See [Ecology documentation](./09-ecology.md) for more information.
 
+[Board Time](./09-ecology.md#principle-seasonality) is divided into 4 Seasons, where each Season has 3 Cycles and each Cycle has 3 Periods. The `periods` property of Tile determines how many Frames a Tile has per Board Cycle. For example, if `periods = 1`, then the Environ displays the same Frame for the entirety of a Cycle. 
+ 
 **Semantics: Seasons**
 
 * `spring`, `summer`, `autumn`, `winter`
 
-**Atlas: (Row: Season, Column: Period)**
+**Atlas: (Row: Season, Column: (Cycle, Period))**
 
 * columns: `^(?:onset|peak|decline)-[0-3]$`
 * rows: `^(?:spring|summer|autumn|winter)`
