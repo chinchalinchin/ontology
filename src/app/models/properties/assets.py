@@ -80,7 +80,7 @@ class EffectProperties(AssetProperties):
 
 @dataclass(slots=True)
 class GeographyProperties(AssetProperties):
-    tile: str = None
+    environ: str = None
     fluid: Optional[str] = None
     thickness: int = 8
     mass: int = -1

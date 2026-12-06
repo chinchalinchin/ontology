@@ -1,21 +1,40 @@
+# -------------------------------------------------------------
+themes:
+  dimensions:
+    shoreline: &shoreline
+      w: 96
+      l: 96
+# -------------------------------------------------------------
 geography:
   shorelines:
     temperate-banks:
-      tile: temperate
+      environ: temperate
       fluid: water
-      dimensions: 
-        w: 96
-        l: 96
+      dimensions: *shoreline
       thickness: 16
       mass: -1
       priority: -2
       hitboxes: null
     highland-banks:
-      tile: highland
+      environ: highland
       fluid: water
-      dimensions: 
-        w: 96
-        l: 96
+      dimensions: *shoreline
+      thickness: 16
+      mass: -1
+      priority: -2
+      hitboxes: null
+    desert-banks:
+      environ: desert
+      fluid: water
+      dimensions: *shoreline
+      thickness: 16
+      mass: -1
+      priority: -2
+      hitboxes: null
+    cave-banks:
+      environ: cave
+      fluid: water
+      dimensions: *shoreline
       thickness: 16
       mass: -1
       priority: -2

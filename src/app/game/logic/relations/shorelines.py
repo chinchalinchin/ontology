@@ -62,8 +62,8 @@ class ShorelineIndex(Singleton):
         for shoreline_id, props in shorelines.items():
             season = getattr(props, "season", None)
             if season:
-                index.register((props.tile, props.fluid, season), shoreline_id)
-            index.register((props.tile, props.fluid), shoreline_id)
+                index.register((props.environ, props.fluid, season), shoreline_id)
+            index.register((props.environ, props.fluid), shoreline_id)
         return index
 
     def register(self, key: Tuple, shoreline_id: str) -> None:
@@ -79,7 +79,7 @@ class ShorelineIndex(Singleton):
 
     def resolve(
         self,
-        tile_id: str,
+        environ_id: str,
         fluid_id: Optional[str] = None,
         season: Optional[str] = None
     ) -> Optional[str]:
@@ -88,24 +88,24 @@ class ShorelineIndex(Singleton):
         """
         # 1. Primary seasonal resolution: (tile, fluid, season)
         if season is not None:
-            seasonal_key = (tile_id, fluid_id, season)
+            seasonal_key = (environ_id, fluid_id, season)
             if seasonal_key in self._map:
                 return self._map[seasonal_key]
 
             # Seasonal fallback without fluid constraint
             if fluid_id is not None:
-                dry_seasonal_key = (tile_id, None, season)
+                dry_seasonal_key = (environ_id, None, season)
                 if dry_seasonal_key in self._map:
                     return self._map[dry_seasonal_key]
 
         # 2. Base relational fallback: (tile, fluid)
-        base_key = (tile_id, fluid_id)
+        base_key = (environ_id, fluid_id)
         if base_key in self._fallback_map:
             return self._fallback_map[base_key]
 
         # 3. Base fallback without fluid constraint: (tile, None)
         if fluid_id is not None:
-            dry_base_key = (tile_id, None)
+            dry_base_key = (environ_id, None)
             if dry_base_key in self._fallback_map:
                 return self._fallback_map[dry_base_key]
 
