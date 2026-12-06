@@ -42,7 +42,7 @@ class SeasonalFrame(Frame):
         crops = {}
         for row, season in enumerate(Seasons):
             for col_cycle, cycle in enumerate(Cycles):
-                for period in range(3):
+                for period in range(properties.periods):
                     col = col_cycle * 3 + period
                     key = settings.SEPARATOR.join([
                         id, 
@@ -56,7 +56,7 @@ class SeasonalFrame(Frame):
     def eras(self, id: str, properties: TileProperties, calendar: CalendarState) -> List[Tuple[str, int, int]]:
         # TODO: need some way to do modular arithmetic on calendar.period with
         #       properties.period, i.e. need to allow variable periods. 
-        base = max(calendar.period, properties.periods)
+        base = min(calendar.period, properties.periods - 1)
         key = settings.SEPARATOR.join([
             id, 
             calendar.season, 

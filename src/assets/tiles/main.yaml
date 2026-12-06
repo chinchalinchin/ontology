@@ -2,8 +2,8 @@
 themes:
   dimensions:
     tile: &tile
-      w: 64
-      l: 64
+      w: 32
+      l: 32
 # -------------------------------------------------------
 tiles:
   environ:
