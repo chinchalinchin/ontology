@@ -12,15 +12,19 @@
 | highland | summer | #926c42 |
 | highland | autumn | #7d4d35 |
 | highland | winter | #e5e6c7 |
+| marsh | spring | #c39753 |
+| marsh | summer | #ae764b |
+| marsh | autumn | #8e5b3c |
+| marsh | winter | #723e2a |
 | temperate | spring | #5c9a2a |
 | temperate | summer | #468232 | 
 | temperate | autumn | #bfa63f |
 | temperate | winter | #e0f2f3 |
-| tropic | spring | |
-| tropic | summer | | 
-| tropic | autumn | |
-| tropic | winter | |
-| tundra | spring | |
-| tundra | summer | |
-| tundra | autumn | |
-| tundra | winter | |
+| tropic | spring | #397e00 |
+| tropic | summer | #528e57 | 
+| tropic | autumn | #004337 |
+| tropic | winter | #744a33 |
+| tundra | spring | #e0f2f3 |
+| tundra | summer | #bde6e5 |
+| tundra | autumn | #f4f6fa |
+| tundra | winter | #d8d8d8 |

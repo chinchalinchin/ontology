@@ -1,0 +1,32 @@
+GIMP Palette
+Name: Biome Seasons
+Columns: 4
+#
+229 230 199	cave spring
+134 126 127	cave summer
+ 93  82  83	cave autumn
+ 42  48  52	cave winter
+237 226 108	desert spring
+232 181  82	desert summer
+238 195 154	desert autumn
+248 214 163	desert winter
+195 151  83	highland spring
+146 108  66	highland summer
+125  77  53	highland autumn
+229 230 199	highland winter
+195 151  83	marsh spring
+174 118  75	marsh summer
+142  91  60	marsh autumn
+114  62  42	marsh winter
+ 92 154  42	temperate spring
+ 70 130  50	temperate summer
+191 166  63	temperate autumn
+224 242 243	temperate winter
+ 57 126   0	tropic spring
+ 82 142  87	tropic summer
+  0  67  55	tropic autumn
+116  74  51	tropic winter
+224 242 243	tundra spring
+189 230 229	tundra summer
+244 246 250	tundra autumn
+216 216 216	tundra winter

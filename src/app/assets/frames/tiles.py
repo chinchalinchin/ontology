@@ -43,7 +43,7 @@ class SeasonalFrame(Frame):
         for row, season in enumerate(Seasons):
             for col_cycle, cycle in enumerate(Cycles):
                 for period in range(properties.periods):
-                    col = col_cycle * 3 + period
+                    col = col_cycle * properties.periods + period
                     key = settings.SEPARATOR.join([
                         id, 
                         season, 

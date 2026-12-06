@@ -17,6 +17,16 @@ tiles:
       dimensions: *tile
       friction: 150
       periods: 1
+    cave:
+      priority: -4
+      dimensions: *tile
+      friction: 100
+      periods: 1
+    marsh:
+      priority: -4
+      dimensions: *tile
+      friction: 200
+      periods: 1
     desert:
       priority: -4
       dimensions: *tile
