@@ -55,7 +55,13 @@ class SeasonalFrame(Frame):
 
     def eras(self, id: str, properties: TileProperties, calendar: CalendarState) -> List[Tuple[str, int, int]]:
         # TODO: need some way to do modular arithmetic on calendar.period with
-        #       properties.period, i.e. need to allow variable periods. 
+        #       tiles.properties.period, i.e. need to allow variable periods. 
+        # TODO: with the addition of properties, this would seem to become an animation.
+        #       I believe eras() should be deprecated, and Tiles should implement
+        #       an Animation class. 
+        #       In other words, this logic is essentially equivalent to storing
+        #       some field, say `season`, on the TileState and performing the modular
+        #       arithmetic as part of its Animation logic.
         base = min(calendar.period, properties.periods - 1)
         key = settings.SEPARATOR.join([
             id, 
