@@ -724,7 +724,7 @@ def test_seasonal_frame_eras(mock_asset):
         period=2,
     )
 
-    keys = tile.frame.eras(tile.id, calendar)
+    keys = tile.frame.eras(tile.id, tile.properties, calendar)
     assert keys == [(f"temperate{SEPARATOR}autumn{SEPARATOR}peak{SEPARATOR}2", 0, 0)]
 
 

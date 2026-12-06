@@ -53,12 +53,15 @@ class SeasonalFrame(Frame):
                     crops[key] = (col * w, row * l, w, l)
         return crops
 
-    def eras(self, id: str, calendar: CalendarState) -> List[Tuple[str, int, int]]:
+    def eras(self, id: str, properties: TileProperties, calendar: CalendarState) -> List[Tuple[str, int, int]]:
+        # TODO: need some way to do modular arithmetic on calendar.period with
+        #       properties.period, i.e. need to allow variable periods. 
+        base = max(calendar.period, properties.periods)
         key = settings.SEPARATOR.join([
             id, 
             calendar.season, 
             calendar.cycle, 
-            str(calendar.period)
+            str(base)
         ])
         return [(key, 0, 0)]
 

@@ -128,6 +128,7 @@ class SheetProperties(AssetProperties):
 @dataclass(slots=True)
 class TileProperties(AssetProperties):
     friction: float = 0.0
+    periods: int = 3
 
 # --------------------------------------------------------------
 

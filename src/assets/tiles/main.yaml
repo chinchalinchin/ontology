@@ -1,15 +1,29 @@
+# -------------------------------------------------------------
+themes:
+  dimensions:
+    tile: &tile
+      w: 64
+      l: 64
 # -------------------------------------------------------
-  tiles:
-    environ:
-      temperate:
-        priority: -4
-        dimensions:
-          w: 32
-          l: 32
-        friction: 100
-      highland:
-        priority: -4
-        dimensions:
-          w: 32
-          l: 32
-        friction: 150
+tiles:
+  environ:
+    temperate:
+      priority: -4
+      dimensions: *tile
+      friction: 100
+      periods: 3
+    highland:
+      priority: -4
+      dimensions: *tile
+      friction: 150
+      periods: 1
+    desert:
+      priority: -4
+      dimensions: *tile
+      friction: 300
+      periods: 1
+    tundra:
+      priority: -4
+      dimensions: *tile
+      friction: 300
+      periods: 1

@@ -112,7 +112,7 @@ class Screen:
 
         for tile in tiles:
             # Query macro-temporal era projection
-            frame_keys = tile.frame.eras(tile.id, calendar)
+            frame_keys = tile.frame.eras(tile.id, tile.properties, calendar)
 
             for frame_key, ox, oy in frame_keys:
                 tex_data = self.registry.image(frame_key)

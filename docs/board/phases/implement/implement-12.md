@@ -71,6 +71,13 @@ Wares and Connectors utilize hitboxes to determine whether or not they form an A
 
 The Station is broken up into Quadrants: Q1, Q2, Q3, Q4. Each Quadrant has Rig Zones mapped to different componets of the Lab. 
 
+**Rig Zones**
+
+- Arm: Rig Zone for Arm Ballast
+- Basin: Rig Zone for Basins
+- Bench: Rig Zone for Benches
+- Ware: Rig Zone for Wares and Stand Allocators
+
 ###### Chemistry: Models
 
 **Model: Oil**
@@ -106,16 +113,18 @@ state:
     * Green Dye
     * Yellow Dye
     * Buotane
-    * Thermite
+    * Nitrate
 * Potion Products:
     * Salve: Weak Health Potion
     * Poultice: Medium Health Potion 
     * Draught: Strong Health Potion
-    * Tincture: Status Potion
+    * Tincture: Poison Potion
 * Tonic Products:
     * TODO
 * Elixir Products:
-    * TODO
+    * Toxin: Poison for Weapon
+    * Nightshade: Serpent Summon
+    * Hex: Magical Explosive
 
 ###### Chemistry: Formulae
 
@@ -134,19 +143,20 @@ state:
     - Output: Flask
 2. **Alchemy: Distillation**
     - Energy: Heat
-    - Parts: Boiler, Arm, Decanter, Condenser, Flask, Thermometer
-    - Alchemy: Thermometer - Boiler ~ Arm | Station - Decanter - Condenser ~ Arm | Station - Flask | Station
+    - Parts: Boiler, Arm, Decanter, Condenser, Flask
+    - Alchemy: Boiler ~ Arm | Station - Decanter - Condenser ~ Arm | Station - Flask | Station
     - Output: Flask
 3. **Alchemy: Reflux**
     - Energy: Heat
-    - Parts: Rack, Boiler, Condenser, Thermometer
-    - Alchemy: Boiler ~ Rack | Station - Condenser
+    - Parts: Arm, Boiler, Condenser, Thermometer
+    - Alchemy: 
+        - Configuration 1: Condenser - Boiler ~ Arm | Station
     - Output: Boiler
 4. **Alchemy: Sublimation** 
     - Energy: Heat
-    - Parts: Rack, Flask
-    - Alchemy: Flask  | Station 
-    - Output: Flask
+    - Parts: Arm, Stand, Boiler
+    - Alchemy: Configuration 1: Boiler ~ Arm  | Station
+    - Output: Boiler
 
 ###### Chemistry Stage: Measurment
 
@@ -159,13 +169,13 @@ state:
 
 ###### Chemistry Stage: Production
 
-2. Distribution
+1. **Distribution**
     - Input: Cylinder
     - Energy: Gravity
     - Parts: Arm, Spout, Boiler, Bench, Bottle
     - Schema: Bottle ~ Stand | Station = Spout ~ Arm | Station
     - Output: Bottles
-3. Division:
+2. **Division**
     - Input: Cylinder
     - Energy: Gravity
     - Parts: Cage, Vial, Spout, Clamp, Rod
