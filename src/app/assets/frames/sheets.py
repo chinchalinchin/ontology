@@ -142,7 +142,7 @@ class SpriteFrame(CharacterFrame):
     ## SpriteFrame
 
     Specialized Frame component for autonomous Sprites that appends active
-    Psyche expression bubbles above the CharacterFrame equipment stack.
+    Psyche expression speech bubbles above the CharacterFrame equipment stack.
     """
 
     def keys(
@@ -156,7 +156,7 @@ class SpriteFrame(CharacterFrame):
         if state.psyche.expression is not None:
             expr = state.psyche.expression
             expr_key = settings.SEPARATOR.join([
-                ExpressionsPalette.BUBBLES,
+                ExpressionsPalette.SPEECH,
                 expr.icon
             ])
             frame_keys.append((expr_key, expr.offset.x, expr.offset.y))

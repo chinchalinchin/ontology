@@ -717,7 +717,7 @@ def test_intention_speak_frightened_and_follow_subject_guards(
     other.mutators.triggers.dead = False
     sprite.psyche.dialogue = "greeting"
     sprite.psyche.expression = mock_board.cradle.spawn_expression(
-        ExpressionsPalette.BUBBLES, Expressions.CONFUSION, sprite_asset
+        ExpressionsPalette.SPEECH, Expressions.CONFUSION, sprite_asset
     )
     sprite.goal = Goal(
         name=other.name,

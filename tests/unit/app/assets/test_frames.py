@@ -318,7 +318,7 @@ def test_sprite_frame(mock_asset):
     assert keys[3] == (f"sword{SEPARATOR}slash{SEPARATOR}left{SEPARATOR}3", 0, 0)
     assert keys[4] == (f"buckler{SEPARATOR}slash{SEPARATOR}left{SEPARATOR}3", 0, 0)
 
-    expr_key = f"{ExpressionsPalette.BUBBLES.value}{SEPARATOR}loquacity"
+    expr_key = f"{ExpressionsPalette.SPEECH.value}{SEPARATOR}loquacity"
     assert keys[5] == (expr_key, 10, -10)
 
 @pytest.mark.category_sheets
@@ -877,13 +877,13 @@ def test_index_frame_indexing(mock_properties):
     props = mock_properties(
         AssetCategories.CURSORS.value,
         AssetInstances.EXPRESSIONS.value,
-        "bubbles",
+        "speech",
     )
     w, l = props.dimensions.w, props.dimensions.l
-    crops = frame.index("bubbles", props)
+    crops = frame.index("speech", props)
 
     for i, frame_name in enumerate(props.frames):
-        assert crops[f"bubbles{SEPARATOR}{frame_name}"] == (i * w, 0, w, l)
+        assert crops[f"speech{SEPARATOR}{frame_name}"] == (i * w, 0, w, l)
 
 
 @pytest.mark.category_widgets
@@ -1293,12 +1293,12 @@ def test_icon_frame_empty_frames_failsafe(mock_properties):
     props = mock_properties(
         AssetCategories.CURSORS.value,
         AssetInstances.EXPRESSIONS.value,
-        "bubbles",
+        "speech",
     )
     props.frames = []
     w, l = props.dimensions.w, props.dimensions.l
 
-    assert frame.index("bubbles", props) == {"bubbles": (0, 0, w, l)}
+    assert frame.index("speech", props) == {"speech": (0, 0, w, l)}
 
 
 @pytest.mark.category_widgets

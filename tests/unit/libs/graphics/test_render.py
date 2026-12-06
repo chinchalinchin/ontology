@@ -378,7 +378,7 @@ def test_assemble_cull_margin_retains_offset_expression_in_viewport(
     sprite.state.slots.equipment.weapon = None
     sprite.state.slots.equipment.shield = None
     sprite.state.psyche.expression = AttachmentState(
-        id=ExpressionsPalette.BUBBLES.value,
+        id=ExpressionsPalette.SPEECH.value,
         layer="0",
         icon="loquacity",
         offset=Position(x=0, y=-40),

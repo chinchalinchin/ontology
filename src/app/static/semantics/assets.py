@@ -301,7 +301,7 @@ class RequiredAssets(StrEnum):
     PLAYER          = "player"
     
 class ExpressionsPalette(StrEnum):
-    BUBBLES         = "bubbles"
+    SPEECH          = "speech"
     BUFFS           = "buffs"
 
 class EffectsPalette(StrEnum):

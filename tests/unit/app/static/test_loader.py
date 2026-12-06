@@ -375,11 +375,11 @@ def test_load_properties_hydrates_entire_schema(
         assert type(crenellation.blueprints) is str
 
     # 3. Cursors
-    bubbles = mock_properties_schema.cursors.expressions[
-        ExpressionsPalette.BUBBLES.value
+    speech = mock_properties_schema.cursors.expressions[
+        ExpressionsPalette.SPEECH.value
     ]
-    assert isinstance(bubbles, CursorProperties)
-    assert len(bubbles.frames) > 0
+    assert isinstance(speech, CursorProperties)
+    assert len(speech.frames) > 0
 
     # 4. Effects
     water = mock_properties_schema.effects.fluids["water"]

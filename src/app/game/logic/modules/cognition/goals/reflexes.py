@@ -68,7 +68,7 @@ class ConfusionReflex(ExpressionReflex):
 
     def __init__(self):
         super().__init__(
-            palette=ExpressionsPalette.BUBBLES,
+            palette=ExpressionsPalette.SPEECH,
             expression=Expressions.CONFUSION
         )
 
@@ -80,7 +80,7 @@ class AngerReflex(ExpressionReflex):
 
     def __init__(self):
         super().__init__(
-            palette=ExpressionsPalette.BUBBLES,
+            palette=ExpressionsPalette.SPEECH,
             expression=Expressions.ANGER
         )
 
@@ -91,7 +91,7 @@ class SurpriseReflex(ExpressionReflex):
 
     def __init__(self):
         super().__init__(
-            palette=ExpressionsPalette.BUBBLES,
+            palette=ExpressionsPalette.SPEECH,
             expression=Expressions.SURPRISE
         )
 
