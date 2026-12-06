@@ -101,17 +101,21 @@ state:
 ###### Chemistry: Products
 
 * Oil Products:
-    * Dye: Red Dye, Blue Dye, Green Dye, Yellow Dye
-    * Fuel
+    * Red Dye
+    * Blue Dye
+    * Green Dye
+    * Yellow Dye
+    * Buotane
+    * Thermite
 * Potion Products:
     * Salve: Weak Health Potion
     * Poultice: Medium Health Potion 
     * Draught: Strong Health Potion
+    * Tincture: Status Potion
 * Tonic Products:
-    * Tincture
-    * Philter
+    * TODO
 * Elixir Products:
-    * Panacea 
+    * TODO
 
 ###### Chemistry: Formulae
 

@@ -1,14 +1,5 @@
 # -------------------------------------------------------
   tiles:
-    grid:
-      focus:
-        dimensions:
-          w: 32
-          l: 32
-      cell:
-        dimensions:
-          w: 32
-          l: 32
     environ:
       temperate:
         priority: -4

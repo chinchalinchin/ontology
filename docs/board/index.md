@@ -34,6 +34,8 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * [ ]: [Phase 13: Acoustics](./phases/implement/implement-13.md)
     * [ ]: [Phase 14: Narratives](./phases/implement/implement-14.md)
     * [ ]: [Phase 15: Constructs](./phases/implement/implement-15.md)
+    * [ ]: [Phase 16: Commands](./phases/implement/implement-16.md)
+    * [ ]: [Phase 17: Forges](./phases/implement/implement-17.md)
     * [ ]: [Phase n-1: Knowledge](./phases/implement/implement-n01.md)
     * [ ]: [Phase n: Commerce](./phases/implement/implement-n.md)
     * [ ]: [Phase n+1: Towns](./phases/implement/implement-n+1.md)
