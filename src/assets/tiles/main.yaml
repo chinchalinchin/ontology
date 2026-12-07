@@ -37,3 +37,8 @@ tiles:
       dimensions: *tile
       friction: 300
       periods: 1
+    tropic:
+      priority: -4
+      dimensions: *tile
+      friction: 100
+      periods: 1

@@ -4,10 +4,16 @@ themes:
     shoreline: &shoreline
       w: 96
       l: 96
+    mesa-grass: &mesa-grass
+      w:
+      l:
+    mesa-bare: &mesa-bare
+      w: 
+      l:
 # -------------------------------------------------------------
 geography:
   shorelines:
-    temperate-banks:
+    bank-temperate:
       environ: temperate
       fluid: water
       dimensions: *shoreline
@@ -15,7 +21,7 @@ geography:
       mass: -1
       priority: -2
       hitboxes: null
-    highland-banks:
+    bank-highland:
       environ: highland
       fluid: water
       dimensions: *shoreline
@@ -23,7 +29,7 @@ geography:
       mass: -1
       priority: -2
       hitboxes: null
-    desert-banks:
+    bank-desert:
       environ: desert
       fluid: water
       dimensions: *shoreline
@@ -31,7 +37,7 @@ geography:
       mass: -1
       priority: -2
       hitboxes: null
-    cave-banks:
+    bank-cave:
       environ: cave
       fluid: water
       dimensions: *shoreline
@@ -39,3 +45,22 @@ geography:
       mass: -1
       priority: -2
       hitboxes: null
+    bank-marsh:
+      environ: marsh
+      fluid: water
+      dimensions: *shoreline
+      thickness: 16
+      mass: -1
+      priority: -2
+      hitboxes: null
+    bank-tropic:
+      environ: tropic
+      fluid: water
+      dimensions: *shoreline
+      thickness: 16
+      mass: -1
+      priority: -2
+      hitboxes: null
+  landscapes: {}
+  formations: {}
+  strata: {}

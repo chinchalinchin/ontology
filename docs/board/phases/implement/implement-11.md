@@ -7,33 +7,30 @@ This proposal introduces `Strata` as a new procedural `AssetInstance` under the 
 ##### Specification
 
 * **Taxonomy**:
-
-* `category`: `AssetCategories.GEOGRAPHY` (`"geography"`)
-* `instance`: `AssetInstances.STRATA` (`"strata"`)
-* `substrate`: `Substrates.STANDARD` (`0`) — unlike `Shorelines` (`Substrates.SURFACES = -2`), `Strata` are upright volumetric formations that must Y-sort (`ground_y`) coplanarly with `Sprites`, `Objects`, and `Crafts`.
-
+    * `category`: `AssetCategories.GEOGRAPHY` (`"geography"`)
+    * `instance`: `AssetInstances.STRATA` (`"strata"`)
+    * `substrate`: `Substrates.STANDARD` (`0`) — unlike `Shorelines` (`Substrates.SURFACES = -2`), `Strata` are upright volumetric formations that must Y-sort (`ground_y`) coplanarly with `Sprites`, `Objects`, and `Crafts`.
 * **Relational Binding (`StrataIndex`)**:
-
-* Binds `tile_id: str` ($\text{Tile}_{\text{Environ}} \to \text{Strata}$) without a `fluid` key.
-* Encodes relative formation weights $W = (w_{\text{spires}}, w_{\text{mesas}}, w_{\text{buttes}})$ satisfying $P(\text{spires}) > P(\text{mesas}) > P(\text{buttes})$.
-
+    * Binds `tile_id: str` ($\text{Tile}_{\text{Environ}} \to \text{Strata}$) without a `fluid` key.
+    * Encodes relative formation weights $W = (w_{\text{spires}}, w_{\text{mesas}}, w_{\text{buttes}})$ satisfying $P(\text{spires}) > P(\text{mesas}) > P(\text{buttes})$.
 * **Atlas Partitioning `(Row: Formation, Column: Season)`**:
-
-* **Columns (`Seasons`)**: `spring` ($0$), `summer` ($1$), `autumn` ($2$), `winter` ($3$).
-* **Rows (`Formations`)**:
-    1. `mesas` (Row $0$): Elevated plateau. Obstructs dynamic entities at its deployed elevation $E$ ($m = 0$) and projects a walkable support surface at elevation $E + 1$ for entities descending from $\ge E + 1$ or traversing horizontally at $E + 1$.
-    2. `spires` (Row $1$): Vertical monolith. Obstructs dynamic entities at its deployed elevation $E$ ($m = 0$) with no walkable upper surface at $E + 1$.
-    3. `buttes` (Row $2$): Inclined plateau. Obstructs dynamic entities along its `UP`, `LEFT`, and `RIGHT` flanks at deployed elevation $E$, exposes a walkable incline outlet on its `DOWN` (southern) edge that transitions dynamic entities between $E$ and $E + 1$ ($\Delta E = \pm 1$), and provides a walkable surface at $E + 1$.
+    * **Columns (`Seasons`)**: `spring` ($0$), `summer` ($1$), `autumn` ($2$), `winter` ($3$).
+    * **Rows (`Formations`)**:
+        1. `mesas` (Row $0$): Elevated plateau. Obstructs dynamic entities at its deployed elevation $E$ ($m = 0$) and projects a walkable support surface at elevation $E + 1$ for entities descending from $\ge E + 1$ or traversing horizontally at $E + 1$.
+        2. `spires` (Row $1$): Vertical monolith. Obstructs dynamic entities at its deployed elevation $E$ ($m = 0$) with no walkable upper surface at $E + 1$.
+        3. `buttes` (Row $2$): Inclined plateau. Obstructs dynamic entities along its `UP`, `LEFT`, and `RIGHT` flanks at deployed elevation $E$, exposes a walkable incline outlet on its `DOWN` (southern) edge that transitions dynamic entities between $E$ and $E + 1$ ($\Delta E = \pm 1$), and provides a walkable surface at $E + 1$.
 
 * **Procedural Faultline Synthesis (`Cartographer`)**:
+    * **Faultline Extraction**: Where two `Environ` Tile regions $T_i, T_j$ share an interior border segment $\mathcal{F}_{ij}$, a faultline segment $\mathbf{s}_k = (\mathbf{a}_k, \mathbf{b}_k)$ is established.
+    * **Spatial Probability Field**: Faultline segments act as line sources generating an exponentially screened spatial probability density $\mathcal{P}(\mathbf{x}) \in [0, 1]$ across the layer:
 
-* **Faultline Extraction**: Where two `Environ` Tile regions $T_i, T_j$ share an interior border segment $\mathcal{F}_{ij}$, a faultline segment $\mathbf{s}_k = (\mathbf{a}_k, \mathbf{b}_k)$ is established.
-* **Spatial Probability Field**: Faultline segments act as line sources generating an exponentially screened spatial probability density $\mathcal{P}(\mathbf{x}) \in [0, 1]$ across the layer:
+    $$
+    \mathcal{P}(\mathbf{x}) = 1 - \prod_{k \in \text{Faultlines}} \left(1 - p_0 \exp\left(-\frac{d_k(\mathbf{x})}{\sigma_{\text{strata}}}\right)\right)
+    $$
 
-$$\mathcal{P}(\mathbf{x}) = 1 - \prod_{k \in \text{Faultlines}} \left(1 - p_0 \exp\left(-\frac{d_k(\mathbf{x})}{\sigma_{\text{strata}}}\right)\right)$$
-
-where $d_k(\mathbf{x})$ is the minimum Euclidean distance from candidate coordinate $\mathbf{x}$ to faultline segment $\mathbf{s}_k$, $p_0 \in (0, 1]$ is the peak faultline nucleation probability, and $\sigma_{\text{strata}}$ is the transverse decay length.
-* **Formation Sampling**: At each accepted non-occluded candidate coordinate $\mathbf{x}$, the underlying `Environ` tile $T(\mathbf{x})$ is queried via `board.tile(layer, x)`, resolved through `StrataIndex` to a `strata_id` and categorical distribution $P(\text{Formation} \mid \text{strata\_id})$, and instantiated via `board.cradle.spawn_strata(...)`.
+    where $d_k(\mathbf{x})$ is the minimum Euclidean distance from candidate coordinate $\mathbf{x}$ to faultline segment $\mathbf{s}_k$, $p_0 \in (0, 1]$ is the peak faultline nucleation probability, and $\sigma_{\text{strata}}$ is the transverse decay length.
+* **Formation Sampling**: 
+    At each accepted non-occluded candidate coordinate $\mathbf{x}$, the underlying `Environ` tile $T(\mathbf{x})$ is queried via `board.tile(layer, x)`, resolved through `StrataIndex` to a `strata_id` and categorical distribution $P(\text{Formation} \mid \text{strata\_id})$, and instantiated via `board.cradle.spawn_strata(...)`.
 
 ##### Architectural Analysis I
 
@@ -59,33 +56,20 @@ probabilities: Optional[Dict[str, float]] = None
 
 This allows `Shorelines` to retain `hitboxes: null` (synthesized dynamically via `thickness`) while `Strata` YAML property files can declare explicit per-formation relative hitboxes (`mesas`, `spires`, `buttes`) and optional per-asset formation probability overrides.
 
-###### 2. Out-of-Context Systems Affected
+###### 2. Systems Affected
 
 Because `Strata` introduce static $m = 0$ obstructions, multi-elevation surfaces ($E + 1$), and incline transitions ($\Delta E = \pm 1$) into `Geography`, the following systems **not** present in the current context window will be impacted:
 
 | System / Module | Address | Impact & Required Modification |
 | --- | --- | --- |
 | **Semantics** | `src/app/static/semantics.py` | Add `STRATA = "strata"` to `AssetInstances` and `Relations`; add `Formations(Enum)` (`MESAS`, `SPIRES`, `BUTTES`); add `FORMATION = "formation"` to `FrameTypes` and `HitboxTypes`. |
-| **Property & State Schemas** | `src/app/models/properties/__init__.py`<br>
-
-<br>`src/app/models/state/__init__.py` | Register `strata: Dict[str, GeographyProperties]` on `GeographyPropertiesSchema` and `strata: List[StrataState]` on `GeographyStateSchema` so `Loader` and `AssetFactory` ingest `/src/assets/geography/strata/**/*.yaml`. |
-| **Material Index (Substrates)** | `src/data/config/materials/main.yaml`<br>
-
-<br>`src/app/game/logic/relations/materials.py` | Register `strata` under `Substrates.STANDARD (0)`. If defaulted to `Substrates.SURFACES (-2)` like `shorelines`, Sprites at elevation $E$ would render *on top of* `spires` and `mesas` regardless of `ground_y`. |
-| **Spawnable Group & Cradle** | `src/app/models/groups.py`<br>
-
-<br>`src/app/services/generators/game/cradle.py` | Add `strata: Dict[str, GeographyProperties]` to `SpawnableGroup`. Add `Cradle.spawn_strata(...)` to instantiate `Strata` assets using `recipes.geography.strata` and `Substrates.STANDARD`. |
+| **Property & State Schemas** | `src/app/game/logic/relations/materials.py` | Register `strata` under `Substrates.STANDARD (0)`. If defaulted to `Substrates.SURFACES (-2)` like `shorelines`, Sprites at elevation $E$ would render *on top of* `spires` and `mesas` regardless of `ground_y`. |
+| **Spawnable Group & Cradle** | `src/app/models/groups.py`, `src/app/services/generators/game/cradle.py` | Add `strata: Dict[str, GeographyProperties]` to `SpawnableGroup`. Add `Cradle.spawn_strata(...)` to instantiate `Strata` assets using `recipes.geography.strata` and `Substrates.STANDARD`. |
 | **Hitbox ECS Component** | `src/app/assets/hitboxes/geography.py` *(or `hitboxes.py`)* | Implement `FormationHitbox(HitboxSchema)`. Must emit `[E]` for `spires` and `[E, E + 1]` for `mesas` and `buttes` in `elevations()`, and return tier-appropriate footprints in `get(properties, state, elevation)`. |
-| **Board Queries & Caches** | `src/app/game/board/core.py`<br>
-
-<br>`src/app/game/board/caches.py` | Expose `board.strata(layer=None)`. Ensure `board.weights(layer, elevation)` and `board.obstacles(layer, elevation)` include `geography.strata` ($m = 0$) so `CollisionMechanics`, `NavigationMechanics` (RRT), and `Actuator` (fluid raycasting) recognize `Strata` as static obstacles. |
-| **Collision & Incline Physics** | `src/app/game/logic/mechanics/spatial/collision.py`<br>
-
-<br>`src/app/game/logic/mechanics/core/motion.py` | Update Phase 0 incline traversal (`_traverse_stairs`) in `CollisionMechanics` to also evaluate `strata` with `state.formation == Formations.BUTTES.value` along the `DOWN` approach vector ($v_y < 0 \implies E + 1$, $v_y > 0 \implies E - 1$). Ensure gravity/support checks in `MotionMechanics` recognize `mesas` and `buttes` at $E + 1$ as valid supporting surfaces. |
+| **Board Queries & Caches** | `src/app/game/board/core.py`, `src/app/game/board/caches.py` | Expose `board.strata(layer=None)`. Ensure `board.weights(layer, elevation)` and `board.obstacles(layer, elevation)` include `geography.strata` ($m = 0$) so `CollisionMechanics`, `NavigationMechanics` (RRT), and `Actuator` (fluid raycasting) recognize `Strata` as static obstacles. |
+| **Collision & Incline Physics** | `src/app/game/logic/mechanics/spatial/collision.py`, `src/app/game/logic/mechanics/core/motion.py` | Update Phase 0 incline traversal (`_traverse_stairs`) in `CollisionMechanics` to also evaluate `strata` with `state.formation == Formations.BUTTES.value` along the `DOWN` approach vector ($v_y < 0 \implies E + 1$, $v_y > 0 \implies E - 1$). Ensure gravity/support checks in `MotionMechanics` recognize `mesas` and `buttes` at $E + 1$ as valid supporting surfaces. |
 | **Season Mechanics** | `src/app/game/logic/mechanics/world/season.py` | When `SeasonEvent` triggers, iterate `board.strata()` alongside `board.shorelines()` to update `state.season = board.calendar.season` and invalidate `state._keys = None`. |
-| **Hydration Pipeline (`Migrator` & `Builder`)** | `src/app/services/orchestration/migrator.py`<br>
-
-<br>`src/app/services/orchestration/builder.py` | Compile `StrataIndex` in `Builder`. In `Migrator`, invoke `Cartographer.generate_strata(layer, board, strata_index)` during Phase 2 hydration. |
+| **Hydration Pipeline (`Migrator` & `Builder`)** | `src/app/services/orchestration/migrator.py`, `src/app/services/orchestration/builder.py` | Compile `StrataIndex` in `Builder`. In `Migrator`, invoke `Cartographer.generate_strata(layer, board, strata_index)` during Phase 2 hydration. |
 
 ###### 3. Hydration Execution Order Invariant
 
@@ -98,7 +82,36 @@ In `Migrator`, procedural generation ordering across `Tiles`, `Strata`, `Perimet
 
 ##### User Review I
 
-*(Reserved for User Review — alignment, constraints, and notes on faultline sampling density, `buttes` outlet hitbox geometry, and hydration seeding.)*
+After an extensive review of the LPC database and some editing and color-mapping, the following assets have been curated or otherwise synthesized. This will require an adjustment of the specification and atlas schemas, and consequently the tasking and goals.
+
+**Context**
+
+The following Environ Tiles have been pulled from the LPC database and atlased over Seasons. These Environs will form the core **Climates** of the Board, and they will be formally inducted into the Application semantics as a fundamental part of the engine, i.e. Geology Generation will be 
+
+- **Climates** (Environ Tiles): `cave`, `desert`, `highland`, `marsh`, `temperate`, `tropic`, `tundra`
+- **Geography**: `formations`, `landscapes`, `shorelines`, `strata`
+
+Below is an accounting and classification of what is available, and a description of what "differentia" and "modalities" can be extracted from the Asset files. I do not anticipate further updates to the Geography Asset files; This is the total extent of what can reasonably be extracted from the LPC database. Any further expansion would occur after further Asset discovery. However, this should not be interpretted to mean the categorization of the Asset files is finalized, or that further refinement of the Atlases and functionality will not occur. What follows is merely draft notes.
+
+##### Instance: Strata
+
+- Ledge Family: `ledge-cave`, `ledge-desert`, `ledge-highland`, `ledge-marsh`, `ledge-temperate`, `ledge-tropic`, `ledge-tundra`
+- Mesa Family: `mesa-cave`, `mesa-desert`, `mesa-highland`, `mesa-marsh`, `mesa-temperate`, `mesa-tropic`, `mesa-tundra`
+- Shelf Family: `shelf-cave`, `shelf-desert`, `shelf-highland`, `shelf-marsh`, `shelf-temperate`, `shelf-tropic`, `shelf-tundra`
+
+##### Instance: Shorelines
+
+- Bank Family: `bank-cave`, `bank-desert`, `bank-highland`, `bank-marsh`, `bank-temperate`, `bank-tropic`, `bank-tundra`
+
+##### Instance: Landscapes
+
+- Mound Family
+    - Qualifies as Obstacles.
+- Patch Family
+    - Does not qualify as Obstacle
+    
+##### Instance: 
+
 
 ##### Goals
 

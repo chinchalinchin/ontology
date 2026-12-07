@@ -1,6 +1,5 @@
 #### Implement: Phase 15 - Constructs
 
-
 ##### Specification
 
 ###### Category: Constructs

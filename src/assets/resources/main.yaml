@@ -70,28 +70,17 @@ resources:
       loot: wood
       mass: 0
       hitboxes:
-        sapling:
-          - *tree-sapling
-        bush:
-          - *tree-bush
-        branch:
-          - *tree-branch
-        adult:
-          - *tree-adult
-        vibrant:
-          - *tree-adult
-        healthy:
-          - *tree-adult
-        abscise:
-          - *tree-adult
-        snowcapt:
-          - *tree-adult
-        dying:
-          - *tree-adult
-        dead:
-          - *tree-adult
-        stump:
-          - *tree-stump
+        sapling: [ *tree-sapling ]
+        bush: [ *tree-bush ]
+        branch: [ *tree-branch ]
+        adult: [ *tree-adult ]
+        vibrant: [ *tree-adult ]
+        healthy: [ *tree-adult ]
+        abscise: [ *tree-adult ]
+        snowcapt: [ *tree-adult ] 
+        dying: [ *tree-adult ]
+        dead: [ *tree-adult ]
+        stump: [ *tree-stump ]
 # ------------------------------------------------------------
   crops:
     # --------------------------------------------------------
@@ -104,12 +93,9 @@ resources:
       mass: 0
       hitboxes:
         sprout: null
-        growth: 
-          - *crop-growth
-        stalk: 
-          - *crop-stalk
-        bloom: 
-          - *crop-bloom
+        growth: [ *crop-growth ]
+        stalk: [ *crop-stalk ]
+        bloom: [ *crop-bloom ]
         stump: null
     # --------------------------------------------------------
     maize:
@@ -121,12 +107,9 @@ resources:
       mass: 0
       hitboxes:
         sprout: null
-        growth: 
-          - *crop-growth
-        stalk: 
-          - *crop-stalk
-        bloom: 
-          - *crop-bloom
+        growth: [ *crop-growth ]
+        stalk: [ *crop-stalk ]
+        bloom: [ *crop-bloom ]
         stump: null
 # ------------------------------------------------------------
   ore:

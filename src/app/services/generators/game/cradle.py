@@ -1,7 +1,7 @@
 """
 @domain.system
 @app.service
-@workflow.injection
+@workflow.generation
 @workflow.crafting
 @workflow.combat
 

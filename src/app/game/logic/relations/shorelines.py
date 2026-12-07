@@ -2,8 +2,7 @@
 @domain.logic
 @app.module
 @app.relation
-@category.geography
-@workflows.generation
+@workflow.generation
 @workflow.fluids
 
 # Ontology: Source - app.game.logic.relations.shorelines
