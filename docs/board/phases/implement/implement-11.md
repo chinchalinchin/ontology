@@ -82,9 +82,13 @@ In `Migrator`, procedural generation ordering across `Tiles`, `Strata`, `Perimet
 
 ##### User Review I
 
-After an extensive review of the LPC database and some editing and color-mapping, the following assets have been curated or otherwise synthesized. This will require an adjustment of the specification and atlas schemas, and consequently the tasking and goals.
+**Tasks**
+
+1. Collisions and Elevation logic have changed considerably since this Phase was added to the backlog. The whole workflow needs a reappraisal and re-evaluation to bring it in line with the current Application architecture.
 
 **Context**
+
+After an extensive review of the LPC database and some editing and color-mapping, the following assets have been curated or otherwise synthesized. This will require an adjustment of the specification and atlas schemas, and consequently the tasking and goals.
 
 The following Environ Tiles have been pulled from the LPC database and atlased over Seasons. These Environs will form the core **Climates** of the Board, and they will be formally inducted into the Application semantics as a fundamental part of the engine, i.e. Geology Generation will be 
 
@@ -93,15 +97,46 @@ The following Environ Tiles have been pulled from the LPC database and atlased o
 
 Below is an accounting and classification of what is available, and a description of what "differentia" and "modalities" can be extracted from the Asset files. I do not anticipate further updates to the Geography Asset files; This is the total extent of what can reasonably be extracted from the LPC database. Any further expansion would occur after further Asset discovery. However, this should not be interpretted to mean the categorization of the Asset files is finalized, or that further refinement of the Atlases and functionality will not occur. What follows is merely draft notes.
 
+**Topology**
+
+Generation should be aware of contradictory topologies and always generate consistent geographics, Example: Since Ledges increase elevation when their Ascent are traversed, they need to connect to Shelves. 
+
 ##### Instance: Strata
 
+**NOTE**: Radically altered from its original spec after detailed review of LPC assets.
+
 - Ledge Family: `ledge-cave`, `ledge-desert`, `ledge-highland`, `ledge-marsh`, `ledge-temperate`, `ledge-tropic`, `ledge-tundra`
+    - Atlas: (Column: Seasons)
+    - Unidirectional, i.e. can only face one direction.
+    - Two tier surface with a vertical ascent in its center allowing Sprites to traverse elevations.
 - Mesa Family: `mesa-cave`, `mesa-desert`, `mesa-highland`, `mesa-marsh`, `mesa-temperate`, `mesa-tropic`, `mesa-tundra`
+    - Atlas (Column: Seasons)
+    - Elevated Surface with lower tier hitbox facade.
 - Shelf Family: `shelf-cave`, `shelf-desert`, `shelf-highland`, `shelf-marsh`, `shelf-temperate`, `shelf-tropic`, `shelf-tundra`
+    - Atlas (Column: Seasons)
+    - Elevated surface with no lower tier facade, i.e. hitbox is wholly contained on the elevation in which it is deployed.
+
+Rather than trying to duck-type and deal with Assets with different Hitbox schemas, probably better to code it so Strata always have elevated hitboxes and Shelves simply pass on defining elevated hitboxes below its deployment.
+
+**Generation: Strata**
+
+Attempt to formulate the principles of Strata Generation (not to be taken as gospel, although there is a subtle and irrevocable dependency on the asset file and perspective angle of the LPC spec that can only be understood by examining vertical dimensions of asset file and taking the  60 degree perspective angle into account):
+
+1. Shelves have no dependencies and can be deployed with consideration at *any* elevation.
+2. If a Ledge's south end (baseline) is deployed elevation z, it's north end must be elevation z + 1.
+3. If a Mesa's south end touches elevation z and the Mesas has elevation differential x, then its elevated surface must reach z + x. x >= 1 always.
 
 ##### Instance: Shorelines
 
 - Bank Family: `bank-cave`, `bank-desert`, `bank-highland`, `bank-marsh`, `bank-temperate`, `bank-tropic`, `bank-tundra`
+    - Atlas: (Row: Directions, Column: Seasons)
+    - Already handled by Actuator.
+
+The current implementation of Shorelines does not handle edges, even though the Asset files themselves accomodate edging. 
+
+Description of Asset atlas: Each cell (Direction, Season) is divided into thirds along its cardinal axis (horizontal or vertical). The first third of the cell is the starting cap. The second third of the cell is a multiplicand, to be used for extending the Shoreline to an arbitary size. The third cell is the ending cap. 
+
+Current implementation naively indexes the Shoreline frame without taking into account the finer partitioning of its atlas into multiplicands and caps.
 
 ##### Instance: Landscapes
 
@@ -109,9 +144,31 @@ Below is an accounting and classification of what is available, and a descriptio
     - Qualifies as Obstacles.
 - Patch Family
     - Does not qualify as Obstacle
+- Hole Family: `hole-cave`, `hole-desert`, `hole-highland`, `hole-tropic`
+    - Needs a new designation. Should be excluded from Sprite path finding, but should act as a "sink" for fluid, meaning Holes terminate all Fluid flow.
     
-##### Instance: 
+The Atlases here can collapsed into (Row: Climates, Column: Seasons).
 
+##### Instance Formations:
+
+Recall Geologics = (limestone, feldspar, granite, marble). All Assets in this (Category, Instance) have their Frames indexed across the Geologics partition.
+
+- `formation-basement`, `formation-bed`, `formation-boulder`, `formation-butte`, `formation-crag`
+    - These are all Obstacles with no walkable surfaces.
+- `formation-plateau`: Elevated, walkable surface with lower tier facade.
+- `formation-ridge`: Walkable surface.
+
+The Atlases *could* be collapsed in (Row: Formations, Columns: Geologics), but would result in lots of empty space as the Assets are vastly different sizes.
+
+##### Instance: Parcels (Geography?)
+
+- `parcel-temperate`, `parcel-tropic`, `parcel-desert`
+
+An Asset embedded in an Environ Tile that reacts to Sprite `mine` by creating a "indent" in the Tile to create a spot for "planting" Resources. In other words, when Sprite `mines` an Environ Tile with a `shovel` Equipment, it creates a Parcel at the point of contact between `shovel` and `tile`, provided area is not already occupied with a Parcel.
+
+This will either need to be an extension of the Environ Tile, or an Object unto itself. It's reactivity to Sprite intentions makes it ill suited for Geography, although it *does* possess a relation to Environ Tiles, making it an edge case that skirts both categories at once. Will need to further consider how to handle this and whether or not should be the subject matter of this phase or a future refactor.
+
+Either way, probably a phase unto itself, as it requires several systems that are unrelated to the proceeedings, i.e. Resource Lifespan Executors and InteractionMechanics.
 
 ##### Goals
 
