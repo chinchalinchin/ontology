@@ -19,7 +19,7 @@ tools:
       filter: true
     # --------------------------------------------
     shell:
-      directory: false
+      directory: true
     # --------------------------------------------
     tests:  
       configuration: false
@@ -68,6 +68,14 @@ tools:
             scan:
               domain: [ abstract ]
               app: [ asset ]
+          - title: 'Application - Abstract: Mechanics'
+            scan: 
+              domain: [ abstract ]
+              app: [ mechanic ]
+          - title: 'Mechanic - World Mechanics'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic, world ]
           - title: 'Application - Geography: Models'
             scan:
               domain: [ model ]

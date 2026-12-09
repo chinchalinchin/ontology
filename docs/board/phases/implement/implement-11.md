@@ -84,50 +84,45 @@ In `Migrator`, procedural generation ordering across `Tiles`, `Strata`, `Perimet
 **Tasks**
 
 1. Collisions and Elevation logic have changed considerably since this Phase was added to the backlog. The whole workflow needs a reappraisal and re-evaluation to bring it in line with the current Application architecture.
+2. After an extensive review of the LPC Asset database and color-remapping, Environ Tile Assets have been finalized and Geography Assets have been curated or otherwise synthesized. This will require an adjustment of the specification and atlas schemas, and consequently the tasking and goals of this Phase.
 
 **Context**
-
-After an extensive review of the LPC database, some editing and color-Remapping, the following assets have been curated or otherwise synthesized. This will require an adjustment of the specification and atlas schemas, and consequently the tasking and goals of this phase.
 
 The following Environ Tiles have been pulled from the LPC database and atlased over Seasons. These Environs will form the core **Biomes** of the Board, and they will be formally inducted into the Application semantics as a fundamental part of the engine, i.e. Geography atlasing will index over Biomes, when possible.
 
 - **Biomes** (Environ Tiles): `cave`, `desert`, `highland`, `marsh`, `temperate`, `tropic`, `tundra`
 - **Geography**: `formations`, `landscapes`, `shorelines`, `strata`
 
-Below is an accounting and classification of what is available, and a description of what "differentia" and "modalities" can be extracted from the Asset files. I do not anticipate further updates to the Geography Asset files; This is the total extent of what can reasonably be extracted from the LPC database. Any further expansion would occur after further Asset discovery. However, this should not be interpretted to mean the categorization of the Asset files is finalized, or that further refinement of the Atlases and functionality will not occur. What follows is merely draft notes.
+Below is an accounting and classification of what is available, and a description of what "differentia" and "modalities" can be extracted from the Asset files. This should not be interpretted to mean the categorization of the Asset files is finalized, or that further refinement of the Atlases and functionality will not occur. What follows is merely draft notes.
 
 ###### Instance: Strata
 
-**NOTE**: Altered from its original spec after detailed review of LPC assets.
-
 - `ledges`: 
     - Two tier surface with a vertical Ascent in its center allowing Sprites to traverse elevations.
-    - Frame Dimensions (Single Cell): TODO
+    - Frame Dimensions (Single Cell): 96x64
     - Atlas: (Row: Biomes, Column: Seasons)
     - Unidirectional, i.e. can only face one direction.
+- `shelves`
+    - Frame Dimensions (Single Cell): 96x96 
+    - Atlas (Row: Biomes, Column: Seasons)
+    - If state.elevation = n, then elevated surface = n + 1
 - `mesas`
+    - Frame Dimensions (Single Cell): 96x160
     - Atlas: (Row: Biomes, Column: Seasons)
     - If state.elevation = n, then elevated surface = n + 2 
-- `shelves`
-    - Atlas (Row: Biomes, Column: Seasons)
-    = If state.elevation = n, then elevated surface = n +1
 
 ###### Instance: Landscapes
 
 - `mounds`:
-    - Frame Dimensions: (Single Cell): TODO
+    - Frame Dimensions: (Single Cell): 96x96
     - Atlas: (Row: Biomes, Column: Seasons)
-    - Qualifies as Obstacles.
-- `patches`:
-    - Frame Dimensions (Single Cell): TODO
-    - Atlas: (Row: Biomes, Column: Seasons)
-    - Does not qualify as Obstacle
+    - Walkable Surface, i.e. does not qualify as Obstacle. Has no elevation differential.
 - `holes`:
     - Frame Dimensions (Single Cell): 96x96
     - Atlas: (Row: Biomes, Column: Seasons)
     - Needs a new designation seperate from `is_weight` or `is_obstacle`. Should be excluded from Sprite path finding, but should act as a "sink" for fluid, meaning Holes terminate all Fluid flow.
     
-###### Instance Formations
+###### Instance: Formations
 
 Recall Geologics = (limestone, feldspar, granite, marble). All Assets in this (Category, Instance) have their Frames indexed across the Geologics partition.
 
@@ -139,17 +134,23 @@ Recall Geologics = (limestone, feldspar, granite, marble). All Assets in this (C
         - `formation-butte`: Frame Dimensions (Single Cell): TODO
         - `formation-crag`: Frame Dimensions (Single Cell): TODO
 - Elevated Family: Elevated, walkable surface with lower tier obstacle hitbox. 
-    - `formation-plateau`: Elevation Surface = Baseline Elevation + 2
-    - `formation-ridge`: Elevation Surface = Baseline Elevation + 1
+    - Assets:
+        - `formation-plateau`: Elevation Surface = Baseline Elevation + 2
+        - `formation-ridge`: Elevation Surface = Baseline Elevation + 1
 
 The Atlases *could* be collapsed in (Row: Formations, Columns: Geologics), but would result in lots of empty space as the Assets are vastly different sizes.
 
-###### Instance: Parcels (Geography?)
+###### Instance: Parcels (Geography? Object?)
 
 - Shovel Family: Assets that react to Shovel.
-    - `parcel-temperate`
-    - `parcel-tropic`
-    - `parcel-desert`
+    - Assets:
+        - `parcel-cave`:
+        - `parcel-desert`:
+        - `parcel-highland`
+        - `parcel-marsh`
+        - `parcel-temperate`
+        - `parcel-tropic`
+        - `parcel-desert`
 
 An Asset embedded in an Environ Tile that reacts to Sprite `mine` by creating a "indent" in the Tile to create a spot for "planting" Resources. In other words, when Sprite `mines` an Environ Tile with a `shovel` Equipment, it creates a Parcel at the point of contact between `shovel` and `tile`, provided area is not already occupied with a Parcel.
 
@@ -186,15 +187,11 @@ Current implementation naively indexes the Shoreline frame without taking into a
 
 **Notes**
 
-- formation-ridge, formation-plateau, mesas and shelves are meant to be "Platforms", i.e. surfaces Sprites get to by jumping or falling. Jumping is not yet implemented in Sprite Actions, so this method of ingress onto the surface cannot occur currently. 
+- formation-ridge, formation-plateau, mesas and shelves are meant to be "Platforms", i.e. surfaces Sprites get to by jumping or falling. Jumping is not yet implemented in Sprite Actions, so this method of ingress onto the surface cannot occur currently. However, implemetation should proceed with knowledge that jumping will eventually be introduced.
 
-Currently all Assets are specified individually in the state file, e.g. Resources, Objects, Crafts, etc. are manually written out in the YAML file.
+Currently all Assets are specified individually in the state file, e.g. Resources, Objects, Crafts, etc. are manually written out in the YAML file.Current procedural generation does the following: After Fluid sources are specified in state file, Fluid flows are generated by Actuator. Then the Cartographer creates shorelines where fluid assets meet environ tiles.
 
-Current procedural generation does the following: After Fluid sources are specified in state file, Fluid flows are generated by Actuator. Then the Cartographer creates shorelines where fluid assets meet environ tiles.
-
-Introducing elevation that is procedurally generated complicates things and needs to be fully mapped out before implementation.
-
-Main issue is how elevation interacts between the rendering system and three different Asset classe, Geography, Tiles and Fluids.
+Introducing elevation that is procedurally generated complicates things and needs to be fully mapped out before implementation. Main issue is how elevation interacts between the rendering system and three different Asset classe, Geography, Tiles and Fluids.
 
 - Currently Tiles are treated as if `elevation = 0`, always. However, Ledges require connections to Environ Tiles from the north and south. If Ledges are to transition Sprite Elevation, Tiles need to be deployable on arbitrary elevations.
 - Tile Elevation boundaries have to be treated with care to prevent Sprites and Objects moving "underneath" them. Tile Elevations need to be enclosed by hitboxes that prevent elevated traversal, except in the case of Ledges.
@@ -202,15 +199,14 @@ Main issue is how elevation interacts between the rendering system and three dif
 
 Mesas, Shelves, Mounds, Patches, etc. are relatively isolated, insofar they are "self-contained" assets that do not require "connections" to other assets at their elevated tiers; they only need to deploy their baselines onto an Environ Tile. Ledges seem to be major complication, as it will require procedural generation to take over the handling of Environ Tiles. 
 
-However, if Procedural Generation takes over Tile handling, then the current State file spec will generate inconsistencies, e.g. doors being deployed inside of strata, potentially, and other things that come with a state file that is unaware of what geography will be generated. 
+However, if Procedural Generation takes over Tile handling, then the current State file spec will generate inconsistencies, e.g. doors being deployed inside of strata, and other things that come with a state file that is unaware of what geography will be generated beforehand
 
-This will eventually need to occur anyway, however losing the ability to test Assets on the fly is undesirable. Probably what needs to happen: 
-
-Main Menu should use "New Game" to generate fresh, procedurally generated worlds that do not have any prior Assets deployed them. "Load Game" should load the game state. So, really, this won't result in the loss of fast prototyping. It will just further refine the main workflow.
+This will eventually need to occur anyway, however losing the ability to test Assets on the fly is undesirable. Probably what needs to happen: Main Menu should use "New Game" to generate fresh, procedurally generated worlds that do not have any prior Assets deployed them. "Load Game" should load the game state. So, really, this won't result in the loss of fast prototyping. It will just further refine the main workflow. Need to be careful not to overwrite the prototype world, `data/state/world-01` (although it is backed up in version control).
 
 **Concept: Worlds**
 
 - World Size: (small (1280x1280), medium (3200x3200), large (9600x9600)) 
+    - Allow user to select the world size when "New Game" is selected.
 
 The World is divided into a (3x3) grid of Biomes/Environs:
 
@@ -222,13 +218,13 @@ The World is divided into a (3x3) grid of Biomes/Environs:
 | temperate | temperate | temperate |
 | highland | tundra | marsh |
 
-Environ Tile multiples are calculated to fit the grid and world size. 
+Environ Tile multiples are calculated to fit the grid and world size. Note the world size is dependent on tile size, e.g. current sizes assume Tiles are 32x32. Which is fine for now. Will need to keep generality in mind, though, insofar that tiles could potentially be different sizes. Complicate procedural generation considerably if things don't "fit" together.
 
 ###### Logic: Procedural Generation
 
 - **NOTE**: Caves are excluded from the current considerations, as they will require the concept of Underground.
 
-Attempt to formulate the principles of Procedural Generation (not to be taken as gospel, although there is a subtle and irrevocable dependency on the asset file and perspective angle of the LPC spec that can only be understood by examining vertical dimensions of the Asset file and perceiving the 60 degree perspective angle into account).
+Attempt to formulate the principles of Procedural Generation (not to be taken as gospel, although there is a subtle and irrevocable dependency on the asset file and perspective angle of the LPC spec that can only be understood by examining vertical dimensions of the Asset file and perceiving the 60 degree perspective angle).
 
 **Definitions**
 
@@ -236,25 +232,10 @@ Attempt to formulate the principles of Procedural Generation (not to be taken as
 - Surface Level (S): Tropic, Temperate
 - Mountain Level (M): Tundra, Highland
 
-**Process: Generation**
+**Process Specs: Generation**
 
-1. World is divided into Biomes. Biomes have elevation transitions where they meet that must be satisfied when the internal elevation of the Biome is calculated. Elevations must always preserve the relative ordering of Biomes (Ground, Surface, Mountain).
-
-Consider the arrangement,
-
-```text
--M-
-SSS
--G-
-```
-
-The center S has north edge G, south edge M, and east and west edges S. Because M occupies the highest elevation, G the lowest, the following distribution of elevation satisfies this Biome arrangement,
-
-```
--3-
-222
--1-
-```
+1. World is divided into Biomes. Biomes have elevation transitions where they meet that must be satisfied when the internal elevation of the Biome is calculated (i.e. the Environ Tiles contained *in* the boundaries of the Biome). Elevations must always preserve the relative ordering of Biomes (Ground, Surface, Mountain), i.e. elevations taken from Ground Biomes must, on average, be less than elevations take from Surface or Mountain (*on average* being an important clause allowing local variation).
+2. When Biomes meets and their elevations are not equal, this necessarily and naturally forms conditions for Strata and Formation generation, i.e. under these conditions P(generation) = 1
 
 **Principles: Biomes**
 
@@ -269,17 +250,20 @@ These principles together mean Highland and Deserts act as the boundaries for th
 1. *Probability Law of Elevation*: The probability of Strata and Formation generation at a given Environ Tile is directly proportional to the Environ's elevation.
 2. *Biome Elevation Ordering*: The relative elevations of Biomes should tend towards the sequence { desert, marsh, tropic, temperate, tundra, highland }.
 
+**Principles: Landscapes**
+
+1. Landscapes do not alter elevation, but elevation increases the probability of their generation.
 
 **Principles: Strata**
 
 1. Shelves and Mesas have no dependencies and can be deployed without consideration at *any* elevation.
 2. If a Ledge's south end (baseline) is deployed at elevation z, it's north end must be elevation z + 1.
-3. If a Mesa's south end touches elevation z and the Mesas has elevation differential x, then its elevated surface must reach z + x. x >= 1 always.
-3. If a Shelf's south end touches elevation z and the Mesas has elevation differential x, then its elevated surface must reach z + x. x >= 1 always.
+3. If a Mesa's south end touches elevation z, then its elevated surface must span z + 2.
+3. If a Shelf's south end touches elevation z, then its elevated surface must span z + 1.
 
 ###### Concept: Spheroid
 
-Perimeters are currently generated at the edge of the Tile extent, to prevent the Sprites from exiting the Board. Instead of this approach, the Engine should treat the world as a Sphere, i.e. travelling in one direction long enough you eventually wind up where you started.
+Perimeters are currently generated at the edge of the Tile extent, to prevent the Sprites from exiting the Board. Instead of this approach, the Engine should treat the world as a Sphere, i.e. travelling in one direction long enough eventually puts Sprites up where they started.
 
 However, only dynamic Assets like Sprites and Crates should have this ability, i.e. Fluids should terminate the physical boundary to prevent an infinite recursion of Fluid flow wrapping the world.
 

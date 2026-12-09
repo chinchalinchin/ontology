@@ -2,6 +2,7 @@
 @domain.concrete
 @domain.logic
 @app.mechanic
+@app.world
 @workflow.ecology
 @workflow.seasons
 

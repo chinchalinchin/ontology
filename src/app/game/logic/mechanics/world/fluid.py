@@ -2,8 +2,8 @@
 @domain.concrete
 @domain.logic
 @app.mechanic
+@app.world
 @physics.fields
-@category.effects
 @workflow.fluids
 @workflow.ecology
 
