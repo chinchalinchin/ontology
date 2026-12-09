@@ -4,16 +4,14 @@ themes:
     shoreline: &shoreline
       w: 96
       l: 96
-    mesa-grass: &mesa-grass
-      w:
-      l:
-    mesa-bare: &mesa-bare
-      w: 
-      l:
 # -------------------------------------------------------------
 geography:
+# -------------------------------------------------------------
   shorelines:
+    # --------------------------------- FAMILY: BANKS
     bank-temperate:
+      family: banks
+      # relations:
       environ: temperate
       fluid: water
       dimensions: *shoreline
@@ -22,6 +20,8 @@ geography:
       priority: -2
       hitboxes: null
     bank-highland:
+      family: banks
+      # relations:
       environ: highland
       fluid: water
       dimensions: *shoreline
@@ -30,6 +30,8 @@ geography:
       priority: -2
       hitboxes: null
     bank-desert:
+      family: banks
+      # relations:
       environ: desert
       fluid: water
       dimensions: *shoreline
@@ -38,6 +40,8 @@ geography:
       priority: -2
       hitboxes: null
     bank-cave:
+      family: banks
+      # relations:
       environ: cave
       fluid: water
       dimensions: *shoreline
@@ -46,6 +50,8 @@ geography:
       priority: -2
       hitboxes: null
     bank-marsh:
+      family: banks
+      # relations:
       environ: marsh
       fluid: water
       dimensions: *shoreline
@@ -54,6 +60,8 @@ geography:
       priority: -2
       hitboxes: null
     bank-tropic:
+      family: banks
+      # relations:
       environ: tropic
       fluid: water
       dimensions: *shoreline
@@ -61,6 +69,247 @@ geography:
       mass: -1
       priority: -2
       hitboxes: null
-  landscapes: {}
-  formations: {}
-  strata: {}
+    bank-tundra:
+      family: banks
+      # relations:
+      environ: tundra
+      fluid: water
+      dimensions: *shoreline
+      thickness: 16
+      priority: -2
+      hitboxes: null
+# -------------------------------------------------------------
+  landscapes: 
+    # --------------------------------- FAMILY: SURFACES
+    mounds:
+      family: surfaces
+      relations: null
+      dimensions: 
+        w: 96
+        l: 96
+      priority: 1
+      mass: -1
+      hitboxes: []
+    # --------------------------------- FAMILY: SINKS
+    holes:
+      family: sinks
+      relations: null
+      dimensions:
+        w: 96
+        l: 96
+      priority: 1
+      mass: 0
+      hitboxes: 
+        - position:
+            x: 16
+            y: 16
+          dimensions:
+            w: 64
+            l: 64
+# -------------------------------------------------------------
+  formations:
+    # --------------------------------- FAMILY: OBSTACLE
+    basements:
+      family: obstacles
+      dimensions:
+        w: 55
+        l: 32
+      priority: 1
+      mass: 0
+      hitboxes: 
+        - position:
+            x: 0
+            y: 7
+          dimensions:
+            w: 52
+            l: 11
+    beds:
+      family: obstacles
+      dimensions:
+        w: 138
+        l: 104
+      priority: 1
+      mass: 0
+      hitboxes:
+        - position:
+            x: 15
+            y: 35
+          dimensions:
+            w: 91
+            l: 33
+        - position:
+            x: 39
+            y: 21
+          dimensions: 
+            w: 49
+            l: 14
+        - position:
+            x: 104
+            y: 68
+          dimensions:
+            w: 22
+            l: 15
+    boulders:
+      family: obstacles
+      dimensions:
+        w: 59
+        l: 54
+      priority: 1
+      mass: 0
+      hitboxes:
+        - position: 
+            x: 5
+            y: 9
+          dimensions:
+            w: 37
+            l: 28
+    buttes:
+      family: obstacles
+      dimensions:
+        w: 64
+        l: 61
+      priority: 1
+      mass: 0
+      hitboxes: 
+        - position:
+            x: 3
+            y: 25
+          dimensions:
+            w: 49
+            l: 60
+    crags:
+      family: obstacles
+      dimensions:
+        w: 50
+        l: 64
+      priority: 1
+      mass: 0
+      hitboxes: 
+        - position:
+            x: 5
+            y: 15
+          dimensions:
+            w: 31
+            l: 36
+    stones:
+      family: obstacles
+      dimensions:
+        w: 29
+        l: 24
+      priority: 1
+      mass: 0
+      hitboxes:
+        - position:
+            x: 4
+            y: 3
+          dimensions:
+            w: 16
+            l: 15
+    tors:
+      family: obstacles
+      dimensions:
+        w: 
+        l:
+      priority: 1
+      mass: 0
+      hitboxes: 
+        - position:
+            x: 15
+            y: 19
+          dimensions:
+            w: 30
+            l: 48
+    # --------------------------------- FAMILY: ROSTURMS
+    plateaus:
+      family: rostrums
+      dimensions:
+        w: 96
+        l: 160
+      priority: 1
+      mass: 0
+      hitboxes:
+        0:
+          - position: 
+              x: 5
+              y: 3
+            dimensions:
+              w: 84
+              l: 82
+        1: 
+          - position:
+              x: 3
+              y: 85
+            dimensions: 
+              w: 87
+              l: 54
+    ridges:
+      family: rostrums
+      dimensions: 
+        w: 96
+        l: 96
+      priority: 1
+      mass: 0
+      hitboxes:
+        0:
+          - position:
+              x: 4
+              y: 5
+            dimensions:
+              w: 11
+              l: 83
+          - position:
+              x: 11
+              y: 2
+            dimensions:
+              w: 72
+              l: 3
+          - position:
+              x: 81
+              y: 5
+            dimensions:
+              w: 11
+              l: 83
+          - position:
+              x: 15
+              y: 79
+            dimensions:
+              w: 66
+              l: 9
+        1:
+          - position: 
+              x: 15
+              y: 5
+            dimensions:
+              w: 66
+              l: 74 
+# -------------------------------------------------------------
+  strata:
+    # --------------------------------- FAMILY: PLATFORMS
+    mesas:
+      family: platforms
+      relations: null
+      dimensions:
+        w: 96
+        l: 160
+      priority: 1
+      mass: 0
+      hitboxes: []
+    shelves:
+      family: platforms
+      relations: null
+      dimensions:
+        w: 96
+        l: 96
+      priority: 1
+      mass: 0
+      hitboxes: []
+    # --------------------------------- FAMILY: DIFFERENTIALS
+    ledges:
+      family: differentials
+      relations: null
+      dimensions:
+        w:
+        l:
+      priority: 1
+      mass: 0
+      hitboxes: []

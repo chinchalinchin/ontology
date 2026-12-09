@@ -36,10 +36,10 @@ tools:
         exclude:
           # - 00-overview
           # - 01-assets
-          # - 02-sprites
+          - 02-sprites
           - 03-compositions
           - 04-intentions
-          - 05-mechanics
+          # - 05-mechanics
           - 06-widgets
           - 07-acoustics
           - 08-narratives
@@ -50,7 +50,7 @@ tools:
       templates:
         - template-bug
         - template-backlog
-        - template-documentation
+        - template-docs
     # --------------------------------------------
     source:
       filter:
@@ -81,12 +81,6 @@ tools:
               domain: [ model ]
               app: [ asset ]
               category: [ geography ]
-          - title: 'Asset - Geography: Hitboxes'
-            scan:
-              domain: [ concrete ]
-              app: [ asset ]
-              asset: [ hitbox ]
-              category: [ geography ]
           - title: 'Asset - Geography: Frames'
             scan:
               domain: [ concrete ]
@@ -97,17 +91,21 @@ tools:
             scan:
               domain: [ logic ]
               app: [ relation ]
-              workflow: [ generation ]
-          - title: 'Services - Generation'
+              workflows: [ generation ]
+          - title: 'Services - Generation: System'
             scan: 
               domain: [ system ]
+              app: [ service ]
+              workflows: [ generation ]
+          - title: 'Services - Generation: Logic'
+            scan:
+              domain: [ logic ]
               app: [ service ]
               workflows: [ generation ]
           - title: 'Services - Orchestration'
             scan:
               domain: [ system ]
-              app: [ service ]
-              workflows: [ orchestration ]
+              app: [ service, orchestration ]
       data:
         properties: [ tiles, geography, effects/fluids ]
         state: [ ]

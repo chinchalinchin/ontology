@@ -32,6 +32,14 @@ Fixing this cleanly requires coordinated breaking changes across both Cython str
 * **`SpatialMechanic.constrain` & `physics.boundaries`**: The primitive boundary tuple schema `(i, x, y, w, l)` and `physics.constrain` signature must carry `(nx, ny)` (or `Boundary`) directly into the C solver.
 * **`Perimeter.extract` & `MaterialIndex`**: Excluding obstacle `STRUTS` at $E > 0$ requires injecting or passing `MaterialIndex` into `Perimeter` (from `Migrator` / `Board`), avoiding any new global `MaterialIndex()` calls.
 
+##### User Review I
+
+###### Concept: Spheroid
+
+Perimeters are currently generated at the edge of the Tile extent, to prevent the Sprites from exiting the Board. Instead of this approach, the Engine should treat the world as a Sphere, i.e. travelling in one direction long enough eventually puts Sprites up where they started.
+
+However, only dynamic Assets like Sprites and Crates should have this ability, i.e. Fluids should terminate the physical boundary to prevent an infinite recursion of Fluid flow wrapping the world.
+
 ##### Goals
 
 ###### Goal: Preserve Directed Normals End-to-End
