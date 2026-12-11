@@ -74,7 +74,7 @@ class Material:
             )
         
 @dataclass(slots=True)
-class Relations:
+class Relationship:
     environ: Optional[
         List[Enumerated[Biomes]]
     ]

@@ -3,7 +3,8 @@ from app.models.properties.core import (
     Direction,
     Frequency,
     Material,
-    AssetProperties
+    Relationship,
+    AssetProperties,
 )
 from app.models.properties.assets import (
     CraftProperties,
@@ -36,6 +37,7 @@ __all__ = [
     'Action',
     'Direction',
     'Frequency',
+    'Relationship',
     'Material',
     'AssetProperties',
     # -----

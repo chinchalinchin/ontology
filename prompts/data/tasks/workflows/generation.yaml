@@ -3,7 +3,7 @@ context: true
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
-  template: iterate/groom.md.j2
+  template: iterate/implement.md.j2
 # ----------------------------------------------------
 tools:
 # ----------------------------------------------------
@@ -12,7 +12,7 @@ tools:
     manager:
       board: true
       docs: true
-      templates: true
+      templates: false
     # --------------------------------------------
     source:
       data: true
@@ -40,9 +40,9 @@ tools:
           - 09-world
           - 12-architecture
       templates:
-        - template-bug
-        - template-backlog
-        - template-docs
+        # - template-bug
+        # - template-backlog
+        # - template-docs
     # --------------------------------------------
     source:
       filter:
@@ -111,7 +111,7 @@ tools:
               domain: [ concrete ]
               app: [ asset ]
               asset: [ hitbox ]
-              category: [ ]
+              category: [ crafts ]
           - title: 'Relations - Terrain'
             scan:
               domain: [ logic ]
