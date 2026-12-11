@@ -6,6 +6,7 @@ materials:
     environ: -4
     fluids: -3
     shorelines: -2
+    landscapes: -2
     bridges: -1
     stairs: -1
   # ---------------------------------------------------

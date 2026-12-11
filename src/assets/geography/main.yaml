@@ -1,9 +1,16 @@
 # -------------------------------------------------------------
 themes:
   dimensions:
-    shoreline: &shoreline
+    shoreline: &shoreline-dimensions
       w: 96
       l: 96
+  hitboxes: &shoreline-hitboxes
+    - position:
+        x: 0
+        y: 0
+      dimensions:
+        w: 96
+        l: 16
 # -------------------------------------------------------------
 geography:
 # -------------------------------------------------------------
@@ -11,73 +18,73 @@ geography:
     # --------------------------------- FAMILY: BANKS
     bank-temperate:
       family: banks
-      # relations:
-      environ: temperate
-      fluid: water
-      dimensions: *shoreline
-      thickness: 16
+      relations:
+        environ: [ temperate ]
+        fluid: water
       mass: -1
       priority: -2
-      hitboxes: null
+      material: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes
     bank-highland:
       family: banks
-      # relations:
-      environ: highland
-      fluid: water
-      dimensions: *shoreline
-      thickness: 16
+      relations:
+        environ: [ highland ]
+        fluid: water
       mass: -1
       priority: -2
-      hitboxes: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes
     bank-desert:
       family: banks
-      # relations:
-      environ: desert
-      fluid: water
-      dimensions: *shoreline
-      thickness: 16
+      relations:
+        environ: [ desert ]
+        fluid: water
       mass: -1
       priority: -2
-      hitboxes: null
+      material: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes
     bank-cave:
       family: banks
-      # relations:
-      environ: cave
-      fluid: water
-      dimensions: *shoreline
-      thickness: 16
+      relations:
+        environ: [ cave ]
+        fluid: water
       mass: -1
       priority: -2
-      hitboxes: null
+      material: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes
     bank-marsh:
       family: banks
-      # relations:
-      environ: marsh
-      fluid: water
-      dimensions: *shoreline
-      thickness: 16
+      relations:
+        environ: [ marsh ]
+        fluid: water
       mass: -1
       priority: -2
-      hitboxes: null
+      material: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes    
     bank-tropic:
       family: banks
-      # relations:
-      environ: tropic
-      fluid: water
-      dimensions: *shoreline
-      thickness: 16
+      relations:
+        environ: tropic
+        fluid: water
       mass: -1
       priority: -2
-      hitboxes: null
+      material: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes
     bank-tundra:
       family: banks
-      # relations:
-      environ: tundra
-      fluid: water
-      dimensions: *shoreline
+      relations:
+        environ: tundra
+        fluid: water
       thickness: 16
       priority: -2
-      hitboxes: null
+      material: null
+      dimensions: *shoreline-dimensions
+      hitboxes: *shoreline-hitboxes
 # -------------------------------------------------------------
   landscapes: 
     # --------------------------------- FAMILY: SURFACES
@@ -89,6 +96,7 @@ geography:
         l: 96
       priority: 1
       mass: -1
+      material: null
       hitboxes: []
     # --------------------------------- FAMILY: SINKS
     holes:
@@ -99,6 +107,7 @@ geography:
         l: 96
       priority: 1
       mass: 0
+      material: null
       hitboxes: 
         - position:
             x: 16
@@ -111,6 +120,9 @@ geography:
     # --------------------------------- FAMILY: OBSTACLE
     basements:
       family: obstacles
+      relations: null
+      material: 
+        genus: geologics
       dimensions:
         w: 55
         l: 32
@@ -125,6 +137,7 @@ geography:
             l: 11
     beds:
       family: obstacles
+      relations: null
       dimensions:
         w: 138
         l: 104
@@ -167,7 +180,7 @@ geography:
       family: obstacles
       dimensions:
         w: 64
-        l: 61
+        l: 91
       priority: 1
       mass: 0
       hitboxes: 
@@ -208,8 +221,8 @@ geography:
     tors:
       family: obstacles
       dimensions:
-        w: 
-        l:
+        w: 61
+        l: 79
       priority: 1
       mass: 0
       hitboxes: 
@@ -228,20 +241,20 @@ geography:
       priority: 1
       mass: 0
       hitboxes:
-        0:
-          - position: 
-              x: 5
-              y: 3
-            dimensions:
-              w: 84
-              l: 82
-        1: 
+        0: 
           - position:
               x: 3
               y: 85
             dimensions: 
               w: 87
               l: 54
+        1:
+          - position: 
+              x: 5
+              y: 3
+            dimensions:
+              w: 84
+              l: 82
     ridges:
       family: rostrums
       dimensions: 
@@ -293,7 +306,21 @@ geography:
         l: 160
       priority: 1
       mass: 0
-      hitboxes: []
+      hitboxes:
+        0: 
+          - position: 
+              x: 25
+              y: 74
+            dimensions:
+              w: 47
+              l: 51
+        1: 
+          - position:
+              x: 25
+              y: 74
+            dimensions:
+              w: 45
+              l: 49
     shelves:
       family: platforms
       relations: null
@@ -302,7 +329,39 @@ geography:
         l: 96
       priority: 1
       mass: 0
-      hitboxes: []
+      hitboxes:
+        0:
+          - position:
+              x: 21
+              y: 26
+            dimensions:
+              w: 2
+              l: 52
+          - position: 
+              x: 23
+              y: 74
+            dimensions:
+              w: 51
+              l: 4
+          - position:
+              x: 73
+              y: 26
+            dimensions:
+              w: 2
+              l: 48
+          - position:
+              x: 23
+              y: 23
+            dimensions:
+              w: 50
+              l: 4
+        1:
+          - position: 
+              x: 23
+              y: 27
+            dimensions:
+              w: 50
+              l: 47
     # --------------------------------- FAMILY: DIFFERENTIALS
     ledges:
       family: differentials

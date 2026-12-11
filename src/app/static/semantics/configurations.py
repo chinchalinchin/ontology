@@ -29,6 +29,7 @@ class Configurations(StrEnum):
 #   NOTE: These are required Recipe configuration keys
 
 class FrameRecipe(StrEnum):
+    BIOME           = "biome"
     BINARY          = "binary"
     CARDINAL        = "cardinal"
     CHARACTER       = "character"

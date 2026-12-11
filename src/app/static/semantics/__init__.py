@@ -31,6 +31,8 @@ from app.static.semantics.assets import (
     ToolPalette,
     WeaponPalette,
     # ------
+    Biomes,
+    Families,
     Seasons,
     Lifespans,
     Cycles,
@@ -52,8 +54,11 @@ from app.static.semantics.assets import (
     Enclosures,
     Inclines,
 )
-from app.static.semantics.config import (
+from app.static.semantics.configurations import (
     Configurations,
+    FrameRecipe,
+    AnimationRecipe,
+    HitboxRecipe
 )
 from app.static.semantics.devices import (
     Devices,
@@ -89,11 +94,6 @@ from app.static.semantics.menus import (
     Selections,
     Statuses,
     SystemPanes
-)
-from app.static.semantics.config import (
-    FrameRecipe,
-    AnimationRecipe,
-    HitboxRecipe
 )
 from app.static.semantics.intentions import (
     Intentions,
@@ -139,6 +139,8 @@ __all__ = [
     # -------
     'Switches',
     # -------
+    'Biomes',
+    'Families',
     'Seasons',
     'Lifespans',
     'Cycles',

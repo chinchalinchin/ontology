@@ -57,7 +57,7 @@ class MainController(MenuController):
             bus.append(StateEvent(id=settings.NEW_BOARD))
             
         elif selection == Selections.LOAD:
-            # TODO: resolve through binding somehow
+            # TODO: scan save slots and present StateMenu
             bus.append(TerminalEvent())
             bus.append(StateEvent(id=settings.NEW_BOARD))
 

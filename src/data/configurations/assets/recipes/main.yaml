@@ -39,10 +39,22 @@ recipes:
       animation: none
       hitbox: rotated
   geography:
+    formations:
+      frame: material
+      animation: none
+      hitbox: elevated
+    landscapes: 
+      frame: biome
+      animation: none
+      hitbox: static 
     shorelines:
       frame: cardinal
       animation: none
       hitbox: dynamic
+    strata:
+      frame: biome
+      animatino: none
+      hitbox: elevated
   effects:
     collectables:
       frame: iterable

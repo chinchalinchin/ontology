@@ -30,12 +30,19 @@ flowchart LR
 
 #### Phase 2: Hydration
 
-When the User selects "*New Game*" or "*Load*" from the [Main Menu](./06-widgets.md#menu-data), an [Event](./06-widgets.md#concept-asychronicity) is thrown to the [Engine Bus](./00-overview.md#component-engine), signaling the onset of the [World Mechanic context](./05-mechanics.md#mechanics-world).
+Selecting "*Load*" reads a persisted World State from the State Directory and passes it to the Migrator. Selecting "*New Game*" runs the Designer to synthesize a new World State schema and inject the Player before handing the resulting schema off for hydration. Because the Designer operates independently of the active Board, world synthesis can progress incrementally in the background while menus remain interactive.
 
-1. **Generation**: The [LoadController](./06-widgets.md#controllers) calls the Migrator each frame. The Migrator applies calls the [AssetFactory](./00-overview.md#service-factories) to generate batches of Assets from the State file. As it does so, the AssetFactory injects Frame, Animation, Hitbox, Properties, and State components, and then yields execution back to the Engine.
+When the User selects "*New Game*" or "*Load Game*" from the [Main Menu](./06-widgets.md#menu-data), an [Event](./06-widgets.md#concept-asychronicity) is thrown to the [Engine Bus](./00-overview.md#component-engine), signaling the onset of the hydration phase.
+
+1. **Generation**: 
+    - **Load Flow**: The [LoadController](./06-widgets.md#controllers) calls the Migrator each frame. The Migrator applies calls the [AssetFactory](./00-overview.md#service-factories) to generate batches of Assets from the State file. As it does so, the AssetFactory injects Frame, Animation, Hitbox, Properties, and State components, and then yields execution back to the Engine.
+    - **New Flow**: TODO
 2. **Prewarming**: Concurrently, the Registry parses a queue of keys, loading Asset files into memory.
-3. **Allocation**: Once hydration is complete, the Migrator triggers the Screen to reallocate canvases for rendering.
-4. **Execution**: The LoadController emits a [TerminalEvent](./06-widgets.md#events), popping the loading screen, activating the Board, and unpausing the [World Mechanics](./05-mechanics.md#mechanics-world).
+3. **Allocation**: 
+    - **Load Flow**: Once hydration is complete, the Migrator triggers the Screen to reallocate canvases for rendering.
+4. **Execution**: 
+    - **Load Flow**: The LoadController emits a [TerminalEvent](./06-widgets.md#events), popping the loading screen, activating the Board, and unpausing the [World Mechanics](./05-mechanics.md#mechanics-world).
+    - **New Flow**: TODO
 
 ### Specification: Engine Loop
 

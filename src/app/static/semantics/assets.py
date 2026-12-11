@@ -46,7 +46,10 @@ class AssetInstances(StrEnum):
     PASSIVE         = "passive"
     REACTABLES      = "reactables"
     # GEOGRAPHY     
+    LANDSCAPES      = "landscapes"
+    FORMATIONS      = "formations"
     SHORELINES      = "shorelines"
+    STRATA          = "strata"
     # OBJECTS
     CHESTS          = "chests"
     CRATES          = "crates"
@@ -126,6 +129,26 @@ class Groups(StrEnum):
 # -------------------------------------------------------
 #   NOTE: Different partitions of Asset image files.
 #           Order matters.
+
+class Biomes(StrEnum):
+    """"""
+    CAVE            = "cave"
+    DESERT          = "desert"
+    HIGHLAND        = "highalnd"
+    MARSH           = "marsh"
+    TEMPERATE       = "temperate"
+    TROPIC          = "tropic"
+    TUNDRA          = "tundra"
+
+class Families(StrEnum):
+    """"""
+    BANKS           = "banks"
+    SURFACES        = "surfaces"
+    SINKS           = "sinks"
+    OBSTACLES       = "obstacles"
+    ROSTRUMS        = "rostrums"
+    PLATFORMS       = "platforms"
+    DIFFERENTIALS   = "differentials"
 
 class Frequencies(StrEnum):
     """Enumeration of Asset Frequencies."""

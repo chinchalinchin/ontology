@@ -1,10 +1,12 @@
+
+
 #### Implement: Phase 11 - Geology
 
 **Overview**
 
-This phase inducts `Biomes` into application semantics, expands the `Geography` category into four distinct Asset Instances (`shorelines`, `strata`, `landscapes`, `formations`), retires legacy `objects.obstacles`, and introduces `Environator` for procedural world, elevation, and landform generation via the Main Menu "New Game" workflow.
+This phase inducts `Biomes` into application semantics, expands the `Geography` category into four distinct Asset Instances (`shorelines`, `strata`, `landscapes`, `formations`), retires legacy `objects.obstacles`, replaces `ShorelineIndex` with a unified `TerrainIndex`, and introduces `Environator` alongside a standalone `Designer` service for procedural world generation.
 
-`Strata` and `Landscapes` index their atlases over `(Row: Biomes, Column: Seasons)`, whereas `Formations` index over `MaterialGenera.GEOLOGICS` (`limestone`, `feldspar`, `granite`, `marble`). Multi-tier landforms (`ledges`, `shelves`, `mesas`, `formation-ridge`, `formation-plateau`) integrate with the $60^\circ$ orthographic Gravity and Elevation systems, while `holes` introduce hydrological Fluid sinks excluded from Sprite pathfinding.
+`Strata` and `Landscapes` index their atlases over `(Row: Biomes, Column: Seasons)`, whereas `Formations` index over `MaterialGenera.GEOLOGICS` (`limestone`, `feldspar`, `granite`, `marble`). Multi-tier landforms (`ledges`, `shelves`, `mesas`, `ridges`, `plateaus`) integrate with the $60^\circ$ orthographic Gravity and Elevation systems, while `holes` introduce hydrological Fluid sinks excluded from Sprite pathfinding. `Designer` hydrates new procedural worlds directly onto the `Board` via a parallel `NewEvent` / `NewController` workflow, leaving `Migrator` and `LoadController` strictly responsible for loading existing world state files.
 
 ##### Specification
 
@@ -14,39 +16,59 @@ This phase inducts `Biomes` into application semantics, expands the `Geography` 
         * **Ground Level ($G$)**: `desert`, `marsh`
         * **Surface Level ($S$)**: `tropic`, `temperate`
         * **Mountain Level ($M$)**: `tundra`, `highland`
-    * Expected mean elevation ordering: $\bar{E}(\text{desert}) \le \bar{E}(\text{marsh}) \le \bar{E}(\text{tropic}) \le \bar{E}(\text{temperate}) \le \bar{E}(\text{tundra}) \le \bar{E}(\text{highland})$
-* **Geography Taxonomy & Atlas Partitioning**:
+    * Expected mean elevation ordering: $\bar{E}(\text{desert}) \le \bar{E}(\text{marsh}) \le \bar{E}(\text{tropic}) \le \bar{E}(\text{temperate}) \le \bar{E}(\text{tundra}) \le \bar{E}(\text{highland})$.
+* **Geography Taxonomy, Families & Atlas Partitioning**:
+    * **`shorelines`** (`AssetInstances.SHORELINES`, `Substrates.SURFACES = -2`, Atlas `(Row: Directions, Column: Seasons)`):
+        * *Banks* (`GeographyFamilies.BANKS`, `mass: -1`): `bank-cave`, `bank-desert`, `bank-highland`, `bank-marsh`, `bank-temperate`, `bank-tropic`, `bank-tundra`.
+    * **`landscapes`** (`AssetInstances.LANDSCAPES`, `Substrates.SURFACES = -2`, Atlas `(Row: Biomes, Column: Seasons)`):
+        * *Surfaces* (`GeographyFamilies.SURFACES`, `mass: -1`): `mounds` ($96 \times 96$), walkable terrain feature with no elevation differential.
+        * *Sinks* (`GeographyFamilies.SINKS`, `mass: 0`): `holes` ($96 \times 96$), hydrological sink terminating intersecting `Fluid` streams without pooling or bifurcating; blocks ground movers and RRT pathfinding while allowing `Projectiles` to pass over.
+    * **`formations`** (`AssetInstances.FORMATIONS`, `Substrates.STANDARD = 0`, Atlas `(Row: 0, Column: Geologics)` via `ObjectFrame` and `material: { genus: geologics }`):
+        * *Obstacles* (`GeographyFamilies.OBSTACLES`, `mass: 0`, no elevated deck; replaces `objects.obstacles`): `basements`, `beds`, `boulders`, `buttes`, `crags`, `stones`, `tors`.
+        * *Rostrums* (`GeographyFamilies.ROSTRUMS`, `mass: 0` base/mid-cliff obstruction, walkable summit deck): `ridges` ($96 \times 96$, $E + 1$), `plateaus` ($96 \times 160$, $E + 2$).
     * **`strata`** (`AssetInstances.STRATA`, `Substrates.STANDARD = 0`, Atlas `(Row: Biomes, Column: Seasons)`):
-        * `ledges` ($96 \times 64$): Unidirectional elevation connector; southern baseline at $E$, northern upper exit at $E + 1$, with central vertical ascent ($\Delta E = \pm 1$) and flanking tier-$E$ obstacle walls.
-        * `shelves` ($96 \times 96$): Self-contained platform; base obstruction at $E$ ($m = 0$), walkable surface at $E + 1$.  
-        * `mesas` ($96 \times 160$): Self-contained platform; base obstruction at $E$ ($m = 0$), walkable surface at $E + 2$.
-* **`landscapes`** (`AssetInstances.LANDSCAPES`, `Substrates.SURFACES = -2`, Atlas `(Row: Biomes, Column: Seasons)`):
-    * `mounds` ($96 \times 96$): Non-obstacle walkable terrain feature ($\Delta E = 0$, $m = -1$).
-    * `holes` ($96 \times 96$): Hydrological sink (`sink: true`). Terminates intersecting `Fluid` streams without pooling or bifurcating; excluded from Sprite RRT pathfinding.
-* **`formations`** (`AssetInstances.FORMATIONS`, `Substrates.STANDARD = 0`, Atlas `(Column: Geologics)` per asset):
-    * *Obstacle Family* ($m = 0$, no elevated deck; replaces `objects.obstacles`): `formation-basement`, `formation-bed`, `formation-boulder`, `formation-butte`, `formation-crag`.
-    * *Elevated Family* ($m = 0$ base obstruction, walkable upper deck): `formation-ridge` ($E + 1$), `formation-plateau` ($E + 2$).
-* **`shorelines`** (`AssetInstances.SHORELINES`, `Substrates.SURFACES = -2`, Atlas `(Row: Directions, Column: Seasons)`):
-    * Add `bank-tundra` for biome completeness; defer 3-slice cap/multiplicand edge rendering to `Phase 09.10: Shoreline Edges`.
-    * **World Partitioning (`Environator`)**:
-        * Configurable world sizes selected from Main Menu "New Game":
-            * `small`: $1280 \times 1280$ ($40 \times 40$ tiles)
-        * `medium`: $3200 \times 3200$ ($100 \times 100$ tiles)
-        * `large`: $9600 \times 9600$ ($300 \times 300$ tiles; gated on `Phase 02.08: World Chunks`)
-    * Macro-layout arranged as a $5 \times 3$ latitudinal biome grid (`[highland, tundra, marsh]`, `[temperate x 3]`, `[tropic, desert, tropic]`, `[temperate x 3]`, `[highland, tundra, marsh]`).
-* **Relational Binding (`StrataIndex`)**:
-    * Binds `tile_id: str` ($\text{Tile}_{\text{Environ}} \to \text{Strata}$) without a `fluid` key.
-    * Encodes relative formation weights $W = (w_{\text{spires}}, w_{\text{mesas}}, w_{\text{buttes}})$ satisfying $P(\text{spires}) > P(\text{mesas}) > P(\text{buttes})$.
+        * *Differentials* (`GeographyFamilies.DIFFERENTIALS`, `mass: 0` flanking walls, walkable central ascent tread): `ledges` ($96 \times 64$), unidirectional north ascent bridging tier $E$ (south) to $E + 1$ (north).
+        * *Platforms* (`GeographyFamilies.PLATFORMS`, `mass: 0` base/mid-cliff obstruction, walkable summit deck): `shelves` ($96 \times 96$, $E + 1$), `mesas` ($96 \times 160$, $E + 2$).
+* **Categorical `GeographyProperties` & Derived Semantics**:
+    * Consolidate `GeographyProperties` around `family: Enumerated[GeographyFamilies]`, `relations: Optional[GeographyRelations]`, `material: Optional[Material]`, `mass: int`, and tiered `hitboxes: Optional[Union[Dict[int, List[Hitbox]], List[Hitbox]]]`.
+    * `GeographyRelations` declares a unified `environ: Optional[List[Enumerated[Biomes]]] = None` (singleton list for 1-to-1 `banks`; multi-biome list or `None` for unrestricted overworld `strata`/`formations`/`landscapes`), alongside `fluid: Optional[str]`, `elevation_min: Optional[int]`, `elevation_max: Optional[int]`, and `moisture_min: Optional[float]`.
+    * Derived semantics:
+        * `thickness` (`banks`): Derived from static `properties.hitboxes` (`min(hb.dimensions.w, hb.dimensions.l)` on a canonical strip hitbox).
+        * `delta` (`platforms`, `rostrums`, `differentials`): Derived from `max(properties.hitboxes.keys())` where tier `0` is base obstruction, intermediate keys `0 < k < delta` are cliff-face obstructions, and tier `delta` is the walkable summit deck or ascent tread.
+        * `sink` and `ascent` behaviors: Dispatched directly from `properties.family` (`SINKS`, `DIFFERENTIALS`).
+* **World Partitioning (`Environator`)**:
+    * Hardcode world size to `medium` ($3200 \times 3200$, $100 \times 100$ unit tiles at $32 \times 32$) for Phase 11; defer `small`/`large` sizing and Main Menu world-size selection UI to a future refactor (`large` gated on `Phase 02.08: World Chunks`).
+    * Macro-layout arranged as a $5 \times 3$ latitudinal biome grid with column widths `[33, 34, 33]` and row heights `20`: `([highland, tundra, marsh], [temperate x 3], [tropic, desert, tropic], [temperate x 3], [highland, tundra, marsh])`.
 * **Procedural Elevation & Nucleation Laws**:
     * Let $E(\mathbf{x}) \in \mathbb{Z}_{\ge 0}$ denote the discrete elevation of the `Environ` tile at coordinate $\mathbf{x}$.
-    * **Border Discontinuity Law**: Wherever adjacent `Environ` regions exhibit $\Delta E = |E(\mathbf{x}_1) - E(\mathbf{x}_2)| \gt 0$, cliff/transition synthesis occurs deterministically ($P(\text{generation}) = 1$), inserting `ledges` on valid south-facing $\Delta E = 1$ interfaces and blocking vertical faces elsewhere.
-    * **Elevation-Proportional Nucleation Law**: Across interior non-occluded coordinates, the nucleation probability for `Strata`, `Formations`, and `Landscapes` increases monotonically with elevation $E(\mathbf{x})$ (bounded below by `desert` and above by `highland`) and is reinforced near biome faultlines $\mathcal{F}$:
-
+* **Border Discontinuity Law**: 
+    * Wherever adjacent `Environ` regions exhibit $\Delta E = |E(\mathbf{x}_1) - E(\mathbf{x}_2)| \gt 0$, cliff/transition synthesis occurs deterministically ($P(\text{generation}) = 1$), inserting `ledges` on valid south-facing $\Delta E = 1$ interfaces and blocking vertical faces elsewhere.
+* **Elevation-Proportional Nucleation Law**: 
+    * Across interior non-occluded coordinates, nucleation probability for `Strata`, `Formations`, and `Landscapes` scales monotonically with $E(\mathbf{x})$ (bounded below by `desert` and above by `highland`) and is reinforced near biome faultlines $\mathcal{F}$:
+    
     $$
     \mathcal{P}(\mathbf{x}) = \text{clamp}\!\left(p_{\text{base}}(b(\mathbf{x}), E(\mathbf{x})) + \big(1 - p_{\text{base}}(b(\mathbf{x}), E(\mathbf{x}))\big)\,\mathcal{P}_{\text{fault}}(\mathbf{x}),\; 0,\; 1\right)
     $$
 
+
     where $p_{\text{base}}$ scales proportionally with $E(\mathbf{x})$ and $\mathcal{P}_{\text{fault}}(\mathbf{x}) = 1 - \prod_{k \in \mathcal{F}} \left(1 - p_0 \exp(-d_k(\mathbf{x}) / \sigma)\right)$.
+* **`TerrainIndex` & Geologic Generation Laws (Initialization Only)**:
+    * Absorb `ShorelineIndex` into a unified `TerrainIndex` (`Relations.TERRAIN`) compiled via `TerrainIndex.from_properties(shorelines, strata, formations, landscapes)`.
+* **Material-Level (`Geologics`) Eligibility Rules**:
+    * `limestone`: Eligible where `board.moisture(layer, x, y) >= theta_limestone`.
+    * `feldspar`: Eligible in `marsh` and `tropic` Biomes.
+    * `granite`: Eligible in `tundra` and `highland` Biomes.
+    * `marble`: Eligible in `tropic` and `desert` Biomes within radius $R_{\text{marble}}$ of a placed `limestone` Formation.
+* **Asset-Level (`Formations`) Eligibility Rules**:
+    * *Alluvial Obstacles* (`basements`, `boulders`, `stones`): $E = 0$ and `moisture > 0`.
+    * *Cave Obstacles* (`beds`, `tors`): `environ: [cave]` (excluded from overworld generation).
+    * *Mountain Obstacles*: `buttes` ($E \gt 1$), `crags` ($E \gt 3$).
+    * *Rostrums* (`plateaus`, `ridges`): Follow the same elevation-proportional and faultline nucleation rules as `mesas` and `shelves`, with `Geologics` material resolved from the rules above.
+* **Parallel Hydration Architecture (`Migrator` vs. `Designer`)**:
+    * **`Migrator`** (`board.migrator`): Driven by `StateEvent` $\to$ `StateEventHandler` $\to$ `LoadController`. Loads pre-existing state files via `Loader.load_state` and hydrates them onto `Board`.
+    * **`Designer`** (`board.designer`): Driven by `NewEvent` $\to$ `NewEventHandler` $\to$ `NewController`. Time-sliced generator that directly hydrates a brand-new procedural `Board` (tiles, strata, landscapes, springs, fluids, perimeters, moisture field, formations, shorelines) and injects the `Player` Asset onto a valid dry spawn tile. Zero dependency on `Migrator` or `Loader`.
+* **Multi-Elevation Fluid Fall**:
+    * When a `Fluid` raycast at tier $E$ reaches an `Environ` tile drop ($E_{\text{next}} \lt E$), truncate the upper corridor at the cliff edge and discharge a managed derived continuation `Fluid` at `elevation = E_next` (preserving `flow`, offsetting downstream drop coordinates by $(E - E_{\text{next}}) \cdot \text{TIER\_DROP\_DISTANCE}$ on vertical drops). Defer LPC waterfall overlays to a later refactor.
 
 ##### Architectural Analysis I
 
@@ -63,12 +85,11 @@ To avoid ad-hoc proliferation of unrelated state fields while honoring semantic 
 * `ShorelineState(GeographyState)` declares `orientation: Directions` and `length: int`.
 * `StrataState(GeographyState)` declares `formation: Formations` and `delta: int = 1` (used by `buttes` and `mesas` for elevation offset resolution).
 * In `GeographyProperties` (`src/app/models/properties/assets.py`), widen `hitboxes` from `Optional[List[Hitbox]]` to mirrored polymorphic formation mappings:
+
 ```python
 hitboxes: Optional[Union[Dict[str, List[Hitbox]], List[Hitbox]]] = field(default_factory=list)
 probabilities: Optional[Dict[str, float]] = None
-
 ```
-
 
 This allows `Shorelines` to retain `hitboxes: null` (synthesized dynamically via `thickness`) while `Strata` YAML property files can declare explicit per-formation relative hitboxes (`mesas`, `spires`, `buttes`) and optional per-asset formation probability overrides.
 
@@ -261,9 +282,6 @@ These principles together mean Highland and Deserts act as the boundaries for th
 3. If a Mesa's south end touches elevation z, then its elevated surface must span z + 2.
 3. If a Shelf's south end touches elevation z, then its elevated surface must span z + 1.
 
-
-
-
 ##### Architectural Analysis II
 
 ###### 1. Scope Decomposition (Phase 11 vs. Adjacent Phases)
@@ -383,27 +401,39 @@ Agreed that Shoreline Edging, Parcels and World Spheroid should be deferred to l
 
 **Notes**
 
-- We've lost the StrataIndex. This is still required even though Strata and Shelves have subsumed the relationship into their Frame atlas; They still have dependencies on the Environ Tiles in which they are embedded, although it should probably be a more general "GeologyIndex". The ShorelineIndex should be "absorbed" into a higher level relation. The "from_properties" needs to have arguments for all the Geography instances, e.g. `from_properties(shoreline_properties, strata_properties, formation_properies)`. Then it needs to be determined what relations need to be extracted from the properties.
+- We've lost the StrataIndex. This is still required even though Strata and Shelves have subsumed the relationship into their Frame atlas; They still have dependencies that need to be available to mechanics not captured in their Asset deployment, although it should probably be a more general "TerrainIndex", i.e. the ShorelineIndex should be "absorbed" into a higher level relation. The "from_properties" needs to have arguments for all the Geography instances, e.g. `from_properties(shoreline_properties, strata_properties, formation_properies)`. Then it needs to be determined what relations need to be extracted from the properties.
 - Hardcode World Size to Medium for this phase. Defer new menu workflow to new refactor.
-- Need a relation to bridge the generation of Geologic Geography (Formations) with Seasonal Geography (Strata, Landscapes). Strata and Landscapes are explicitly bound to their Environ Tile, but it is not yet clear how Geologics will factor into the formulae.
+- Need a relation to bridge the generation of Geologic Geography (Formations) with Seasonal Geography (Strata, Landscapes). Strata and Landscapes are explicitly bound to their Environ Tile, but it is not yet clear how Geologics will factor into the formulae. More below.
 - Detailed Geography specs with hitboxes defined now available. `priorty` may be incorrect.
+- It is not exactly clear how `ledges` should have their hitboxes specified. Ledges have a close similarity to Stairs.
+- I believe adding elevation to Tiles will have ripple effects on Fluid, as now Fluid will be traversing elevations as well as the visual plane. There are waterfall effects in the LPC database I intend to incorporate when Fluid changes elevations, but for now simply having the Fluid flow "fall" down the elevations will work.
 
 **Proposal: Geologic Generation**
 
-- Biome Principles
-    1. Limestone: Only forms within a certain radius of Fluid. Note, because Fluid flow is potential variable due to environmental interactions, this principle only applies during initialization.
+Note, because Fluid flow is potentially variable due to environmental interactions, these principles only apply during initialization.
+
+- Biome Geology Principles:
+    1. Limestone: Only forms within a certain radius of `water` Fluid.
+        - Actually, use the Moisture Flux stored on the Board as proxy for this to prevent excessive distance calculations.
     2. Feldspar: Only forms in `marsh` and `tropic` Biomes.
     3. Granite: Only forms in `tundra` and `highland` Biomes.
-    4. Marble: 
-- Formation Principles:
-    - `basements`: 
-    - `beds`:
-    - `boulders`:
-    - `buttes`:
-    - `crags`:
-    - `plateaus`
-    - `stone`
-    - `tors`
+    4. Marble: Only forms in `tropic` and `desert`, when Limestone is present in adjacent tiles, up to some radius. 
+- Formation Geolgy Principles:
+    - Obstacles
+        - Alluvial Formations: `basements`, `boulders`, `stones`
+            - Only forms in the "alluvial plain": elevation = 0, next to fluid. 
+        - Cave Formations: `beds`, `tors`: 
+            - Only forms in `caves`
+        - Mountain Formations: `crags`, `buttes`
+            - Only forms on high elevation tiles. 
+                - `crags`: elevation > 3
+                - `buttes`: elevaiton > 1
+                - i.e. the structures get smaller the higher you go. 
+    - Rostrums:
+        - Surface Formations: `plateaus`, `ridges`:
+            - Should have similar formation principles to `mesas` and `shelves`, since these Assets are the geologic analogues of the Biomic Assets in the Strata Instance.
+
+These seem like the exact relations that should be captured in the TerrainIndex.
 
 ###### Data Structures
 
@@ -439,229 +469,524 @@ The Geography `family` determines:
 1. How hitbox schemas are handled.
 2. The relation schema specified under `relations`.
 
+##### Architectural Analysis III
+
+###### 1. Resolving the Hydrology–Geology Initialization Order
+
+Because `limestone` and alluvial `Formations` (`basements`, `boulders`, `stones`) query `MoistureField`, while `Fluids` must respect elevated `Environ` tiles, `Strata`, and `holes` (`sinks`), procedural initialization requires a **two-stage geological pipeline**:
+
+```mermaid
+flowchart LR
+    A[Environator: Biome Grid & Multi-Tier Tiles] --> B[Cartographer Pass 1: Strata & Landscapes]
+    B --> C[Perimeter Pass 1 & Actuator Pass 1: Multi-Tier Fluid Flow + MoistureField]
+    C --> D[Cartographer Pass 2A: Non-Marble Formations]
+    D --> E[Cartographer Pass 2B: Marble Formations near Limestone]
+    E --> F[Perimeter Pass 2, Actuator Pass 2 & Cartographer Pass 3: Shorelines]
+```
+
+1. **Pass 1 (Macro-Terrain & Sinks)**: `Environator` emits multi-elevation `Environ` tiles; `Cartographer` places mandatory `ledges` along $\Delta E = 1$ south-facing interfaces plus `shelves`, `mesas`, `mounds`, and `holes`.
+2. **Hydrology Baseline**: `Perimeter.generate` builds tier hulls; `Actuator` propagates `Fluids` across multi-elevation drops and terminates on `sinks`, compiling the layer's `MoistureField`.
+3. **Pass 2 (Geologic Formations)**: Excluding active water corridors (`not board.fluid(...)`), `Cartographer` queries `TerrainIndex` against `(biome, elevation, moisture)` to place `limestone`/`feldspar`/`granite` formations first, then resolves `marble` formations within $R_{\text{marble}}$ of placed `limestone` in `tropic`/`desert`.
+4. **Finalization**: Rebuild `Perimeter`, re-validate `Actuator` if any static formation encroaches on a corridor, and run `Cartographer` shoreline contour synthesis via `TerrainIndex`.
+
+###### 2. Collision vs. Support Separation for Multi-Tier Geography
+
+In `CollisionMechanics.update` (Phase 2B), every hitbox returned by `asset.hitbox.get(props, state, elevation)` for a static asset ($m = 0$) is treated as a **solid collision obstacle**. If `ElevationHitbox.get()` returned the summit deck hitbox at $E + \Delta E$, entities standing on a `shelf`, `mesa`, `ridge`, or `plateau` would be immediately ejected by Phase 2B.
+
+To prevent this without breaking the `HitboxSchema` contract:
+
+* **Tiered Hitbox Keys (`properties.hitboxes: Dict[int, List[Hitbox]]`)** represent **relative elevation offsets** (`0` = base tier $E$, `1` = $E + 1$, `2` = $E + 2$):
+    * `shelves`, `ridges` ($\Delta E = 1$): Key `0` = solid base obstruction; Key `1` = walkable deck footprint.
+    * `mesas`, `plateaus` ($\Delta E = 2$): Key `0` = solid base obstruction; Key `1` = mid-cliff solid obstruction (blocks $E + 1$ entities from clipping through the cliff face); Key `2` = walkable deck footprint.
+* **Role Split**:
+    * `ElevationHitbox.get(props, state, elevation)`: Returns solid collision footprints for base/intermediate tiers (`elevation < E + delta`), and returns **`[]`** at the summit tier (`elevation == E + delta`).
+    * `fields._extract_tier_support_aabbs` & `Perimeter.extract`: Read the summit key (`delta = max(props.hitboxes)`) directly for walkable substrate support at `E + delta` (mirroring how `fields.py` treats non-obstacle `Struts` and `Stairs`).
+
+###### 3. `Ledges` (`family: differentials`) Hitbox & Traversal Alignment
+
+`ledges` ($96 \times 64$, $\Delta E = 1$, unidirectional north ascent) reuse the exact same `Dict[int, List[Hitbox]]` schema and `CollisionMechanics._traverse_stairs` hysteresis (`STAIR_ASCENT_HIGH = 0.85`, `STAIR_DESCENT_HIGH = 0.90`):
+
+* **Key `0` (Tier $E$ solid collision)**: Left and right flanking cliff walls (e.g., `x: [0, 32)` and `x: [64, 96)`), leaving the central vertical channel open for entry from the south.
+* **Key `1` (Tier $E + 1$ ascent tread & support)**: Single central tread hitbox spanning the ascent channel (e.g., `x: [32, 64), y: [0, 64)`).
+* **Consumer Wiring**:
+    * `CollisionMechanics` Phase 0 queries `Crafts.STAIRS` **and** `Geography.STRATA` where `family == GeographyFamilies.DIFFERENTIALS`, reading Key `1` as the tread bounds with implicit direction `Directions.UP` and `delta = 1`.
+    * `CollisionMechanics` Phase 2B collides tier-$E$ movers against Key `0` flanking walls and returns `[]` at tier $E + 1$.
+    * `fields._extract_tier_support_aabbs` reads Key `1` at tier $E + 1$ so entities remain supported throughout ascent and descent without triggering gravity freefall.
+
+###### 4. `GeographyProperties` Categorical Model & `priority` Calibration
+
+* **Schema**:
+
+```python
+@dataclass(slots=True)
+class GeographyRelations:
+    environ: Optional[Enumerated[Biomes]] = None
+    fluid: Optional[str] = None
+    biomes: Optional[List[Enumerated[Biomes]]] = None
+    elevation_min: Optional[int] = None
+    elevation_max: Optional[int] = None
+    moisture_min: Optional[float] = None
+    geologics: Optional[List[Enumerated[Geologics]]] = None
+
+@dataclass(slots=True)
+class GeographyProperties(AssetProperties):
+    family: Enumerated[GeographyFamilies] = GeographyFamilies.BANKS
+    relations: Optional[GeographyRelations] = None
+    mass: int = -1
+    hitboxes: Optional[Union[
+        Dict[int, List[Hitbox]],
+        List[Hitbox]
+    ]] = field(default_factory=list)
+```
+
+* **Priority & Substrate Audit (`app/assets/geography/main.yaml`)**:
+    * `shorelines` (`banks`): `substrate: -2`, `priority: -2`. Declare a single canonical strip hitbox (e.g., `pos(0, 0), dim(96, 16)`) so `thickness` resolves via `min(hb.w, hb.l) = 16` in `Cartographer` and `fields.py`.
+    * `landscapes` (`surfaces`, `sinks`): Assign `landscapes: -2` in `materials/main.yaml` and set `priority: 0` (currently `priority: 1`). On substrate `-2`, `mounds` and `holes` render above `Environ` (`-4`) and `Fluids` (`-3`) and strictly beneath coplanar `Sprites` (`0`).
+    * `formations` & `strata`: Assign `substrate: 0` (standard) and set `priority: 0` (currently `priority: 1`) so Y-sorting (`ground_y`) governs overlap with `Sprites` without artificially forcing rocks over characters sharing an identical `ground_y`.
+    * `holes` (`mass: 0`) & Projectiles: Update `ProjectileMechanics` to ignore `family == GeographyFamilies.SINKS` so arrows pass over pits while ground movers (`Players`, `Sprites`, `Crates`) are blocked by Phase 2B collisions and RRT navigation.
+
+###### 5. Multi-Elevation Fluid Immersion & Cache Isolation
+
+* Add `elevation: int = 0` to `Branch` (`src/app/models/state/assets/effects.py`).
+* Update `fields.py` (`_get_fluids_bundle`, `_update_rafts`, and Section 3 Fluid Immersion) to gate fluid intersections by matching elevation (`asset.elevation == fluid_segment_elevation`), preventing an entity on $E = 0$ from being swept by an elevated river at $E \gt 0$.
+
+##### User Review III
+
+- `biomes` and `environ` on GeographyProperties seem redundant. Why not just make `environ` a list? I suppose the issue is Shorelines map one-to-one with Environs, whereas Strata and Formations have a one-to-many relationship with Environs.
+- There's a lot of logic about to be added to the Migrator. Seems like there should be app.services.orchestration wrapper exclusively for orchestrating the procedural generation pipeline. Let's call it the "Designer".
+
+##### Architectural Analysis IV
+
+###### 1. Resolving `User Review III`: Unified `environ` List & Material vs. Asset Relations
+
+Replacing separate `environ` (scalar) and `biomes` (list) fields with a single `environ: Optional[List[Enumerated[Biomes]]] = None` on `GeographyRelations` eliminates schema redundancy without losing 1-to-1 expressiveness:
+
+* **`shorelines` (`banks`)** declare a 1-element list (e.g., `environ: [temperate]`). `TerrainIndex.from_properties()` iterates `for env in (props.relations.environ or ())` to register `(env, props.relations.fluid) -> shoreline_id`.
+* **`formations`, `strata`, and `landscapes**` declare either an explicit biome subset (e.g., `environ: [cave]` on `beds` and `tors`) or `None` (eligible across all non-cave overworld biomes).
+
+Two related schema adjustments follow directly from checking `src/assets/geography/main.yaml` and `ObjectFrame`:
+
+1. **Restore `material: Optional[Material] = None` on `GeographyProperties**`: `Architectural Analysis III` omitted `material` from its `GeographyProperties` snippet, and `src/assets/geography/main.yaml` currently omits it on all nine `formations`. Because `formations` reuse `ObjectFrame` to index columns over `MaterialGenera.GEOLOGICS`, `GeographyProperties` must carry `material: Optional[Material] = None` and each formation must declare `material: { genus: geologics }`.
+2. **Keep `Geologics` Eligibility at the Index Level**: Unlike `elevation_min` or `environ: [cave]` (which vary per formation asset), the four `Geologics` rules (`limestone`, `feldspar`, `granite`, `marble`) apply uniformly across all nine `formations`. Storing `geologics` eligibility tables directly in `TerrainIndex` (parameterized by `LIMESTONE_MOISTURE_THRESHOLD` and `MARBLE_LIMESTONE_RADIUS` in `app.static.settings`) avoids duplicating identical biome/moisture predicates across nine YAML entries.
+
+```python
+@dataclass(slots=True)
+class GeographyRelations:
+    environ: Optional[List[Enumerated[Biomes]]] = None
+    fluid: Optional[str] = None
+    elevation_min: Optional[int] = None
+    elevation_max: Optional[int] = None
+    moisture_min: Optional[float] = None
+
+@dataclass(slots=True)
+class GeographyProperties(AssetProperties):
+    family: Enumerated[GeographyFamilies] = GeographyFamilies.BANKS
+    relations: Optional[GeographyRelations] = None
+    material: Optional[Material] = None
+    mass: int = -1
+    hitboxes: Optional[Union[
+        Dict[int, List[Hitbox]],
+        List[Hitbox]
+    ]] = field(default_factory=list)
+
+```
+
+###### 2. Introducing `Designer` (`app.services.orchestration.designer`)
+
+Extracting procedural pipeline orchestration out of `Migrator` into `Designer` keeps `Migrator` responsible solely for time-sliced YAML deserialization, `Decomposer` unpacking, and `AssetFactory` hydration, while `Designer` owns the topological synthesis DAG across `Environator`, `Cartographer`, `Perimeter`, and `Actuator`:
+
+```mermaid
+flowchart LR
+    M[Migrator] -->|Load Static / Save| DH[Designer.hydrate]
+    M -->|New Procedural World| DD[Designer.design]
+
+    subgraph Designer.hydrate
+        H1[Perimeter.generate] --> H2[Actuator.pump + MoistureField]
+    end
+
+    subgraph Designer.design
+        D1[Environator: Biome Grid, Elevation & Coalesced Tiles]
+        D1 --> D2[Cartographer Pass 1: Ledges, Strata & Landscapes]
+        D2 --> D3[Environator: Seed Fluid Springs]
+        D3 --> D4[Perimeter Pass 1 & Actuator Pass 1 + MoistureField]
+        D4 --> D5[Cartographer Pass 2A: Non-Marble Formations]
+        D5 --> D6[Cartographer Pass 2B: Marble near Limestone]
+        D6 --> D7[Perimeter Pass 2, Actuator Refresh & Shorelines]
+    end
+
+```
+
+* **Time-Sliced Delegation**: Both `Designer.design(...)` and `Designer.hydrate(...)` expose generator methods that yield between stages so `Migrator.step(budget_ms=16)` continues to drive Loading Menu progress meters without stalling the frame loop.
+* **Dependency Ownership**: `Builder.build_board()` injects `TerrainIndex` and `Board` into `Designer` and passes `Designer` into `Migrator`, removing `Perimeter` and `Actuator` imports from `Migrator`.
+
+###### 3. Architectural Gaps Identified Against Codebase Ground Truth
+
+Auditing the Phase 11 specification against `src/app/` and `src/assets/geography/main.yaml` surfaced five concrete issues that must be resolved prior to implementation:
+
+**A. Hydrology Bootstrap in Fresh Procedural Worlds (Missing Fluid Springs)**
+
+* `Cartographer` Pass 2 relies on `MoistureField` (`limestone` requires `moisture >= theta_limestone`; alluvial `basements`/`boulders`/`stones` require `E == 0` and `moisture > 0`; `marble` requires nearby `limestone`).
+* In a fresh procedural world with no pre-authored YAML state, `board.instances(AssetInstances.FLUIDS)` is initially empty—meaning `MoistureField` evaluates to `0.0` everywhere and zero `limestone`, `marble`, alluvial formations, or `shorelines` can generate.
+* **Resolution**: Add a deterministic spring-seeding stage to `Environator` (invoked by `Designer.design` between Pass 1 `Strata`/`Landscapes` and Stage 3 `Actuator`) that places a bounded count of `water` emitters on elevated `highland`/`tundra` slopes and `marsh` basins directed down-gradient.
+
+**B. Elevated `Environ` Tiles Break `render.assemble` Unless `SeasonalFrame.keys` Is Self-Contained**
+
+* `Screen._prerender()` currently renders `Environ` tiles via `tile.frame.eras(tile.id, tile.properties, calendar)` and passes `tile.state.multiple` `(nx, ny)` directly into `render.construct`.
+* Moving $E \gt 0$ `Environ` tiles into `Board.renderables()` routes them through `Screen._assemble` (`render.assemble`), which calls `asset.frame.keys(asset.id, asset.state)` with **no** `calendar` parameter and **no** `(nx, ny)` tiling loop.
+* **Resolution**:
+1. Add cached calendar fields (or `era` key) and `_keys: Optional[List[Tuple[str, int, int]]] = None` to `MultiplierState` so `SeasonalFrame.keys(id, state)` emits memoized `(frame_key, ix * w, iy * l)` offsets across `(nx, ny)`—mirroring `CardinalFrame.keys` and `BiomeFrame.keys`—and invalidate `_keys` in `SeasonEventHandler` alongside `shorelines`/`strata`/`landscapes`.
+2. Have `Environator` coalesce contiguous same-`(biome, elevation)` cells into rectangular `Multiple(nx, ny)` tiles rather than spawning $10{,}000$ unit $1 \times 1$ `Environ` assets for a `medium` ($100 \times 100$) world.
+
+
+
+**C. Tier-0 Perimeter Containment Blocks `Ledge` Ascent Unless Tread Footprint Is Carved**
+
+* Excluding $E \gt 0$ `Environ` tiles from `Perimeter.extract(board, layer, elevation=0)` automatically generates tier-0 cliff walls around elevated plateaus—preventing tier-0 entities from walking underneath them.
+* However, that same contour wall will seal the southern mouth of any `ledge` sitting on the $E = 0 / E = 1$ border, blocking a Sprite at $E = 0$ from stepping far enough into the ascent channel to cross `STAIR_ASCENT_HIGH` in Phase 0.
+* **Resolution**: In `Perimeter.extract(board, layer, elevation)`, union the Key `1` ascent tread of `DIFFERENTIALS` (`ledges`) into the walkable footprint of **both** `base_e` and `base_e + 1`. `geometry.contours` then carves a passable channel through the tier-0 cliff perimeter while the `ledge`'s Key `0` flanking walls seal its left and right edges.
+
+**D. Multi-Elevation Fluid Drop Sorting & Per-Tier Shoreline Sweeps**
+
+* A single `Fluid` Asset sorts under a single primary key `asset.elevation`. If `Actuator` models a downward elevation drop as a `Branch(elevation=E_next)` inside the parent `Fluid` at `elevation = E`, `FluidFrame` will draw the lower-tier stream at `(E, -3, ...)`—**on top of** all Sprites, Formations, and Trees standing at `E_next`.
+* Furthermore, `Cartographer.generate` currently merges all layer water rectangles into one `elevation = 0` sweep and calls `_detect_flank_occlusions(..., elevation=0)` and `asset.hitboxes` (which ignores elevation arguments on multi-tier assets).
+* **Recommended Resolution**:
+1. When `Actuator` encounters an `Environ` tile drop ($E_{\text{next}} \lt E$), truncate the upper corridor and emit a managed, non-serialized continuation `Fluid` Asset at `elevation = E_next` (via `Cradle`, purged before re-propagation), rather than storing cross-tier `Branch` segments under the upper-tier `Fluid`. This preserves Painter's Algorithm sorting `(elevation, -3, ground, priority)` with zero Cython `render.assemble` changes, gives `fields.py` exact per-fluid `elevation` gating, and lets `Cartographer.generate` partition water sweeps cleanly by `elevation`.
+2. Update `Actuator._collect_obstacles` and `Cartographer._detect_flank_occlusions` to query `asset.hitbox.get(asset.properties, asset.state, elevation)` instead of `asset.hitboxes`, so mid-cliff tiers (e.g., `mesas`/`plateaus` Key `1`) accurately obstruct elevated fluids and shoreline flanks.
+
+**E. Data & Hitbox Defects in `src/assets/geography/main.yaml`**
+
+Auditing the drafted `src/assets/geography/main.yaml` against engine physics revealed six concrete discrepancies to fix in Task 1:
+
+| Asset / Section | Current YAML State | Issue & Required Correction |
+| --- | --- | --- |
+| **Formation IDs** | 9 bare plurals (`basements`, `beds`, `boulders`, `buttes`, `crags`, `stones`, `tors`, `plateaus`, `ridges`) | Spec/Tasks still reference 7 `formation-*` names. Standardize Spec, Tasks, and PNG files on the 9 YAML IDs. |
+| **Formation `material**` | Omitted on all 9 formations | Required by `ObjectFrame`. Add `material: { genus: geologics }` to all `formations`. |
+| **`mesas` & `plateaus` ($\Delta E = 2$)** | Only keys `0` and `1` defined; `mesas` Key `1` duplicates Key `0` (`y: 74`) | Deriving `delta = max(hitboxes)` yields `1` instead of `2`, and `mesas` has no summit deck. Define keys `0` (base solid), `1` (mid-cliff solid), and `2` (upper summit deck). |
+| **`shelves` & `ridges` Key `0**` | 4 hollow perimeter strips (`2px`–`4px` thick) | At $200\text{ px/s}$ ($\sim 3.3\text{ px/tick}$), fast bodies/projectiles can tunnel into the hollow base and get trapped. Replace Key `0` with a single solid AABB. |
+| **`buttes` dimensions** | `64x91` (`hitbox y: 25, l: 60`) vs. `User Review I` `64x61` | Verify actual `.png` height before finalizing `dimensions.l` so `ObjectFrame.index` does not crop out of bounds. |
+| **`ledges`, `shorelines`, `priority`, `substrates**` | `ledges` dims/hitboxes empty; `shorelines` use top-level `environ`/`fluid`/`thickness`; `priority: 1` on landforms; `landscapes` missing from `materials/main.yaml` | Populate `ledges` (`96x64`, Key `0` flanking walls, Key `1` central tread); move `environ: [<biome>]` and `fluid` under `relations` and replace `thickness` with `pos(0, 0), dim(96, 16)` strip hitbox on `banks`; normalize `priority: 0`; add `landscapes: -2` to `materials/main.yaml`. |
+
+##### User Review IV
+
+It seems like systems are being unnecessarily coupled. Let's back up.
+
+1. Migrator - Loads state files. 
+    - Called when user selected "Load Game"
+2. Designer - Creates state files. Technically, state schemas. They don't become state files until serialized by the board.
+    - Called when user selects "New Game"
+
+I don't think the Designer should be called inside the Migrator. Seems like an unnecessary dependency. Separate the duties. The Migrator should be in charge of loading pre-existing worlds from file. The Designer should create *new* ones. 
+
+- Note: at some point, I intend to introduce a character creation Wizard when user clicks new game, so Designer can run in the background during this process. Not directly relevant to current tasking, but should be kept in the back of the mind.
+
+Once the Designer yields up a new World, it should inject the Player. Keep everything as clean as possible. I don't want a mess of spaghetti.
+
+##### Architectural Analysis V
+
+###### 1. Strict Separation of Duties (`Migrator` $\perp$ `Designer`)
+
+`User Review IV` correctly flags the `Migrator` $\to$ `Designer` dependency proposed in `Architectural Analysis IV` as unnecessary coupling. Separating world **creation** from state **loading** yields two completely independent services sharing only the existing `StateSchema` data model:
+
+```mermaid
+flowchart LR
+    subgraph Load Game
+        LG[Load Game] --> L[Loader: YAML -> StateSchema]
+        L --> M[Migrator: StateSchema -> Board]
+    end
+
+    subgraph New Game
+        NG[New Game] --> D[Designer: Scratch Board Synthesis -> StateSchema]
+        W[Future: Character Creation Wizard] -.->|Optional PlayerState| P[Designer: Inject PlayerState]
+        D --> P
+        P -.->|StateSchema via StateEvent| M
+    end
+
+```
+
+* **`Migrator` (`app.services.orchestration.migrator`)**: Unchanged in core responsibility. Imports nothing from `Designer`, `Environator`, or `Cartographer`. When given a state key (`target: str`), it calls `Loader.load_state(target)` to obtain a `StateSchema`; when given an in-memory `StateSchema` directly (from `StateEvent`), it skips disk I/O and runs the exact same time-sliced `Decomposer` + `AssetFactory` + `Perimeter.generate` + `Actuator.pump` hydration loop.
+* **`Designer` (`app.services.orchestration.designer`)**: Imports nothing from `Migrator`. Produces a complete, self-contained `StateSchema` ready for either immediate hydration or serialization. It does not mutate the live `engine.board` at any point during synthesis.
+
+###### 2. Why `Designer` Uses a Disposable Scratch `Board`
+
+A subtle constraint exists in Pass 2 of procedural generation: `Cartographer.generate_formations` queries `MoistureField` (for `limestone` and alluvial obstacles) and active `Fluid` corridors (to avoid spawning rocks inside rivers). Both `Actuator.propagate` and `Perimeter.generate` read from a `Board` instance.
+
+Rather than duplicating spatial hash grids and raycasting outside `Board`—or mutating the live `engine.board` prematurely—`Designer` instantiates a lightweight, ephemeral **scratch `Board**` (`Board([], configurations, equipment)` with `cradle` attached) scoped strictly to the design run:
+
+1. **Stage 1 (`Environator`)**: Generates the $5 \times 3$ biome grid, elevation field $E(x, y)$, and coalesced `Environ` tiles onto the scratch `Board`.
+2. **Stage 2 (`Cartographer` Pass 1)**: Places deterministic south-facing `ledges` on $\Delta E = 1$ borders and probabilistic `shelves`, `mesas`, `mounds`, and `holes` onto the scratch `Board`.
+3. **Stage 3 (`Environator` Springs + Hydrology)**: Seeds down-gradient `water` emitters, runs `Perimeter.generate` and `Actuator.pump` to populate active `Fluid` geometry and `MoistureField`.
+4. **Stage 4 (`Cartographer` Pass 2A & 2B)**: Queries `TerrainIndex` against `(biome, elevation, moisture)` to place non-marble `Formations`, then resolves `marble` `Formations` within $R_{\text{marble}}$ of placed `limestone` in `tropic`/`desert`.
+5. **Stage 5 (Extraction & Player Injection)**:
+* Selects a valid, dry, non-occluded spawn coordinate on the scratch `Board` (see Section 3).
+* Packs the persistent states (`tiles.environ`, `geography.strata`, `geography.landscapes`, `geography.formations`, root non-derived `effects.fluids`, `calendar`, and the injected `sheets.players`) into a pure `StateSchema`.
+* Calls `scratch_board.clear()` and drops the reference, leaving zero residual state.
+
+
+
+**Background Compatibility with Future Character Creation Wizard**:
+Because `Designer` exposes a time-sliced `step(budget_ms=16)` interface operating exclusively on its private scratch `Board`, a future Character Creation Wizard can tick `designer.step()` during idle menu frames while `engine.board` stays untouched (`loaded == False`). If the user cancels out of the Wizard, discarding the scratch `Board` requires zero rollback logic on `engine.board`. Once the user confirms their character, `Designer.inject_player(schema, player_state)` drops the customized `PlayerState` into the ready `StateSchema` immediately.
+
+###### 3. Player Injection Invariant (`Designer.inject_player`)
+
+To guarantee every freshly generated world starts playable without spawning the Player inside a cliff, river, boulder, or pit:
+
+1. **Search Order**: Spiral outward from the center of the middle `temperate` band (`x = 1600, y = 1600` on `medium`), stepping on tile centers (`32 px` grid).
+2. **Validity Predicate**: A candidate tile center `(x, y)` is valid if and only if:
+* An `Environ` tile exists at `(x, y)` (preferring `elevation == 0`, falling back to any tier if needed).
+* `not scratch_board.fluid(layer, pos)` (dry ground, outside stream corridors, pools, and branches).
+* The Player's hitbox placed at `(x, y)` does not overlap any static `Strata`, `Formations`, or `Sinks` (`holes`) hitbox at `tile.elevation`.
+
+
+3. **Injection**: If a custom `PlayerState` is supplied (future Wizard path), clone/update its `layer`, `position`, and `elevation`; otherwise construct a default `PlayerState` from a canonical template, then insert into `schema.sheets.players`.
+
+###### 4. No Duplication on Hydration (`StateSchema` Extraction vs. `Board.serialize`)
+
+Both `Board.serialize()` (disk persistence) and `Designer._extract_schema()` (in-memory `StateSchema` assembly) skip the exact same transient/derived entities:
+
+* Skip `AssetInstances.SHORELINES` (re-derived from `Fluids` on load).
+* Skip derived elevation-drop `Fluid` continuations (`fluid.state.derived == True`), persisting only root emitters so `Actuator.pump` reconstructs the full waterfall cascade deterministically on hydration.
+* Persist procedural `strata`, `formations`, and `landscapes` verbatim so reloading a saved procedural world reproduces the exact terrain without re-running `Designer`.
+
+##### User Review V
+
+Hmm. Something seems off. Why would the Designer clear the Board after hydrating it? The end result of the Designer should be fully hydrated Board.
+
+Workflow:
+
+- MainController:
+    - User selects either NewGame or LoadGame.
+- Load Workflow:
+    - StateEvent
+    - LoadController
+- New Worfklow
+    - NewEvent (let's say)
+    - NewController
+- MenuMechanics loops over Controller.update
+
+##### Architectural Analysis VI
+
+###### 1. Parallel Menu & Hydration Flows (`Load` vs. `New`)
+
+Modeling `Designer` as a peer to `Migrator`—both directly hydrating `Board` under `board.loaded == False`—mirrors the existing `MainController` / `EventHandler` / `MenuController` design with zero cross-coupling:
+
+```mermaid
+flowchart LR
+    MC[MainController] -->|Selections.LOAD| SE[StateEvent]
+    MC -->|Selections.NEW| NE[NewEvent]
+
+    subgraph Load Workflow
+        SE --> SH[StateEventHandler]
+        SH --> LC[LoadController]
+        LC -->|step + prewarm| MIG[board.migrator]
+        MIG --> B1[Hydrated Board]
+        LC -->|rebake screens + loaded=True| TE1[TerminalEvent]
+    end
+
+    subgraph New Workflow
+        NE --> NH[NewEventHandler]
+        NH --> NC[NewController]
+        NC -->|step + prewarm| DES[board.designer]
+        DES --> B2[Hydrated Board + Player]
+        NC -->|rebake screens + loaded=True| TE2[TerminalEvent]
+    end
+
+```
+
+1. **Direct `Board` Hydration (Zero Double-Work)**:
+    * `Designer` takes `board`, `terrain_index`, and `properties` (injected in `Builder.build_board()` alongside `Migrator`, attached via `board.set_designer(designer)`).
+    * `Designer.step(budget_ms=16)` advances a time-sliced generator directly against `self.board`:
+1. `Environator` spawns coalesced multi-tier `Environ` tiles onto `board`.
+2. `Cartographer` Pass 1 spawns `ledges`, `shelves`, `mesas`, `mounds`, and `holes` onto `board`.
+3. `Environator` seeds down-gradient `water` springs onto `board`.
+4. `Perimeter.generate` + `Actuator.pump` build tier hulls, multi-tier fluid geometry, and `MoistureField`.
+5. `Cartographer` Pass 2A & 2B spawn non-marble `Formations` and then `marble` near `limestone` onto `board`.
+6. Final pass refreshes `Perimeter.generate`, `Actuator.pump`, and `Cartographer.generate` (`Shorelines`).
+7. `Designer.inject_player()` locates a dry, unobstructed `Environ` tile (spiraling outward from the central `temperate` band) and spawns the `Player` Asset onto `board` via `Cradle`.
+    * When `Designer.step()` returns `True`, `board` is immediately live, complete, and ready for `Screen` canvas rebaking—no scratch board, no intermediate `StateSchema`, and no `Migrator` handoff.
+    * `Board.serialize()` persists the procedurally generated world to disk only when the user actually saves.
+2. **Future Character Creation Wizard Compatibility**:
+    * Because `Engine._render()` and `Engine._play()` already gate world execution on `board.loaded` (which stays `False` until `NewController` finishes), `NewController.update()` can step `board.designer.step(budget_ms=16)` in the background during any future Character Creation Wizard without freezing UI traversal.
+    * `Designer` stops before `inject_player` if player configuration is pending (or accepts an optional `PlayerState` once the user confirms the Wizard), and if the user cancels out of "New Game" while `not board.loaded`, `NewController.close()` calls `board.clear()` and `board.designer.reset()` to leave a clean slate.
+3. **Eliminating Screen-Rebake Duplication Between `LoadController` and `NewController**`:
+    * Look at `LoadController.update()` (`src/app/game/menus/controllers/load.py`): stepping the hydrator and prewarming `registry` is 6 lines; salvaging/rebaking/destroying `Screen` VRAM canvases and flipping `board.loaded = True` + `TerminalEvent()` is ~30 lines.
+    * Extract a small shared helper (e.g. a shared `finalize_screens(board, context)` utility or lightweight `HydrationController(MenuController)` base) so `LoadController` and `NewController` share the exact VRAM salvage/destruction logic while keeping their controllers cleanly separated.
+4. **Progress Meter Binding**:
+    * `Designer` exposes the same `current: int` and `maximum: int` fields as `Migrator`, allowing the `Menus.NEW` loading screen (reusing the `Menus.LOAD` layout or a thin `new.yaml` binding to `board.designer`) to drive progress meters identically to `LoadController`.
+5. **Minimal Touchpoints on Existing Code**:
+    * `Migrator`: **Zero** architectural changes to `Migrator` (only ensuring `Actuator.pump` skips derived drop continuations during hydration).
+    * `MainController.select`: `Selections.NEW` emits `NewEvent()`, while `Selections.LOAD` continues emitting `StateEvent(id=settings.NEW_BOARD)` so `world-01` prototyping remains intact.
+    * `Engine.__init__`: Registers `NewEvent: NewEventHandler()` in `self.handlers`.
+
 ##### Goals
 
-###### Goal: Biome Semantics & Generalized Geography Schemas
+###### Goal: Biome Semantics, Unified Relations & Generalized Geography Schemas
 
-Establish `Biomes` and `WorldSizes` in application semantics, split `Geography` into `shorelines`, `strata`, `landscapes`, and `formations`, and formalize `GeographyProperties` and `GeographyState` subclasses. Configure `bank-tundra` and asset property entries in `src/assets/geography/main.yaml`, retiring `objects.obstacles` into `geography.formations`.
+* Induct `Biomes`, `GeographyFamilies`, `Relations.TERRAIN`, and the four `Geography` instances (`shorelines`, `strata`, `landscapes`, `formations`) into application semantics; retire `objects.obstacles`.
+* Generalize `GeographyProperties` (`family`, `relations` with unified `environ: Optional[List[Enumerated[Biomes]]]`, `material`, `mass`, tiered `hitboxes`) and `GeographyState` subclasses (`ShorelineState`, `StrataState`, `LandscapeState`, `FormationState`).
+* Replace `ShorelineIndex` with unified `TerrainIndex` (`Relations.TERRAIN`) compiled from all four `Geography` property tables, encapsulating shoreline resolution plus material-level (`Geologics`) and asset-level (`Formations`) eligibility queries.
 
-###### Goal: Biome-Seasonal & Multi-Tier ECS Components
+###### Goal: Biome-Seasonal, Multi-Tier & Elevated-Tile ECS Components
 
-Implement `BiomeFrame` to index `(Row: Biomes, Column: Seasons)` atlases with memoized key caching on `state._keys`, reuse `ObjectFrame` for `Geologics`-indexed `Formations`, and implement `ElevationHitbox` to resolve multi-tier participation ($[E]$ vs. $[E, E + \Delta E]$) and base/deck footprints aligned with the $60^\circ$ orthographic drop law.
+* Implement `BiomeFrame` for `(Row: Biomes, Column: Seasons)` atlases with memoized `state._keys`, reuse `ObjectFrame` for `Geologics`-indexed `Formations`, and extend `SeasonalFrame.keys` + `MultiplierState` so elevated ($E \gt 0$) `Environ` tiles render through standard Painter's Algorithm sorting.
+* Implement `ElevationHitbox` with solid-vs-deck separation (`get()` returns base/intermediate solid tiers for `elevation < E + delta` and `[]` at summit `E + delta`, with a dedicated helper exposing summit/tread footprints for `fields.py`, `CollisionMechanics`, and `Perimeter`).
 
-###### Goal: Multi-Elevation Tiles, Ledge Ascent & Hydrological Sinks
+###### Goal: Multi-Elevation Tiles, Ledge Ascent, Hydrological Sinks & Fluid Falls
 
-Support arbitrary `elevation >= 0` on `Environ` tiles across `Screen` rendering, `Perimeter` extraction, and `MotionMechanics` substrate support. Generalize Phase 0 incline traversal in `CollisionMechanics` so `ledges` transition dynamic bodies between $E$ and $E + 1$, and update `Actuator` + `Cache.get_obstacles()` so `holes` act as zero-pool Fluid sinks excluded from Sprite RRT pathfinding.
+* Support arbitrary `elevation >= 0` on `Environ` tiles across `Screen`, `Board`, `Perimeter` (including carved tier-0 `ledge` doorway footprints), and `MotionMechanics` substrate support.
+* Generalize `CollisionMechanics` Phase 0 incline traversal for `GeographyFamilies.DIFFERENTIALS` (`ledges`), update `ProjectileMechanics` to pass over `GeographyFamilies.SINKS` (`holes`), and update `Cache.get_obstacles()` so RRT routes around `strata`, `formations`, and `holes` while ignoring `mounds`.
+* Update `Actuator` for zero-pool sink termination on `holes` and multi-elevation `Fluid` drops (spawning managed derived lower-tier continuation `Fluid` assets), and update `Cartographer` and `fields.py` for elevation-partitioned shorelines and fluid immersion.
 
-###### Goal: Procedural World & Landform Synthesis (`Environator` & `Cartographer`)
+###### Goal: Standalone Procedural World Synthesis (`Environator`, `Cartographer`, `Designer`)
 
-Implement `Environator` to partition configurable world sizes (`small`, `medium`) into the $5 \times 3$ latitudinal `Biomes` grid and generate topologically valid elevation fields respecting $G \le S \le M$ ordering. Extend `Cartographer` to synthesize mandatory cliff/ledge transitions at $\Delta E \neq 0$ boundaries and sample `Strata`, `Formations`, and `Landscapes` along the elevation-proportional and faultline probability distribution.
+* Implement `Environator` hardcoded to `medium` ($3200 \times 3200$, $5 \times 3$ latitudinal biome grid with column widths `[33, 34, 33]`), coalesced multi-tier `Environ` tiles honoring $G \le S \le M$ mean elevation ordering, and down-gradient `water` spring seeding.
+* Extend `Cartographer` with two-stage geological synthesis: Pass 1 (`ledges` on south-facing $\Delta E = 1$ borders, plus elevation/faultline-weighted `shelves`, `mesas`, `mounds`, `holes`) and Pass 2 (post-`MoistureField` non-marble `Formations`, followed by `marble` within $R_{\text{marble}}$ of placed `limestone` in `tropic`/`desert`).
+* Implement `Designer` in `app.services.orchestration.designer` as a standalone time-sliced `Board` hydrator (`step(budget_ms=16)`, `current`, `maximum`, `inject_player(...)`, `reset()`) with zero dependency on `Migrator`.
 
-###### Goal: Non-Destructive "New Game" Flow & Save Persistence
+###### Goal: Parallel "New Game" Workflow & Save Persistence
 
-Connect Main Menu "New Game" to a World Size selection flow backed by `Environator`, leaving `data/state/world-01` and `world-testbed` intact for prototyping. Update `Board.serialize()` to retain procedural `strata`, `formations`, and `landscapes` in saved states while keeping `shorelines` dynamically regenerated.
+* Wire the parallel `NewEvent` $\to$ `NewEventHandler` $\to$ `NewController` pipeline from `MainController` (`Selections.NEW`) while keeping `Selections.LOAD` on `StateEvent` $\to$ `LoadController` (`world-01` untouched).
+* Update `Board.serialize()` to persist procedural `strata`, `formations`, and `landscapes` while skipping derived `shorelines` and derived drop `Fluid` continuations.
 
 ##### Tasks
 
-**1. Task: Semantics, Properties, States, and Asset Configuration**
+**1. Task: Semantics, Properties, States, TerrainIndex, and Asset Configuration**
 
-*Objective*: Induct `Biomes`, `WorldSizes`, and the four `Geography` instances into semantics, Pydantic schemas, recipes, materials, and asset property manifests.
+*Objective*: Induct `Biomes`, `Families`, `TerrainIndex`, and the four `Geography` instances into semantics, Pydantic schemas, recipes, materials, and asset manifests, resolving all YAML hitbox and schema discrepancies.
 
-* [ ] Subtask: Add `Biomes`, `WorldSizes`, and `AssetInstances` (`STRATA`, `LANDSCAPES`, `FORMATIONS`), `FrameTypes.BIOME`, and `HitboxTypes.ELEVATION` to `src/app/static/semantics.py`.
-* [ ] Subtask: Generalize `GeographyProperties` in `src/app/models/properties/assets.py` with `delta`, `sink`, `ascent`, `material`, and tiered `hitboxes`, and register `strata`, `landscapes`, and `formations` on `GeographyPropertiesSchema` and `GeographyStateSchema`.
-* [ ] Subtask: Refactor `src/app/models/state/assets/geography.py` into `GeographyState` with subclasses `ShorelineState`, `StrataState` (`biome`, `season`, `delta`), `LandscapeState` (`biome`, `season`), and `FormationState` (`material`).
-* [ ] Subtask: Register `geography.strata`, `geography.landscapes`, and `geography.formations` in `src/data/configurations/assets/recipes/main.yaml` and substrate mappings in `src/data/configurations/assets/materials/main.yaml`.
-* [ ] Subtask: Populate `src/assets/geography/main.yaml` with `bank-tundra`, `ledges`, `shelves`, `mesas`, `mounds`, `holes`, and all seven `formation-*` assets once pixel dimensions and tier hitboxes are finalized; migrate legacy `objects.obstacles` references to `geography.formations`.
+* [x] Subtask: Add `Biomes`, `Families` (`banks`, `surfaces`, `sinks`, `obstacles`, `rostrums`, `platforms`, `differentials`), `Relations.TERRAIN` (replacing `Relations.SHORELINES`), `AssetInstances` (`STRATA`, `LANDSCAPES`, `FORMATIONS`), `FrameRecipes.BIOME`, `HitboxRecipes.ELEVATED`, and `Menus.NEW` to `src/app/static/semantics.py`; remove `AssetInstances.OBSTACLES`.
+* [ ] Subtask: Refactor `GeographyProperties` in `src/app/models/properties/assets.py` to declare `family`, `relations: Optional[GeographyRelations]` (with unified `environ: Optional[List[Enumerated[Biomes]]]`, `fluid`, `elevation_min`, `elevation_max`, `moisture_min`), `material: Optional[Material]`, `mass`, and `hitboxes: Optional[Union[Dict[int, List[Hitbox]], List[Hitbox]]]` (removing top-level `thickness`, `environ`, `fluid`).
+* [ ] Subtask: Refactor `src/app/models/state/assets/geography.py` into base `GeographyState` with subclasses `ShorelineState`, `StrataState` (`biome`, `season`), `LandscapeState` (`biome`, `season`), and `FormationState` (`material`). Add cached seasonal era and `_keys` fields to `MultiplierState` for elevated `Environ` rendering, and add `derived: bool = False` on `FluidState` for elevation-drop continuations.
+* [x] Subtask: Register `geography.strata`, `geography.landscapes`, and `geography.formations` in `src/data/configurations/assets/recipes/main.yaml` (removing `objects.obstacles`), and add `landscapes: -2` under `substrates` in `src/data/configurations/assets/materials/main.yaml`.
+* [ ] Subtask: Fix and finalize `src/assets/geography/main.yaml`:
+    * Move `environ: [<biome>]` and `fluid` under `relations` and replace `thickness: 16` with canonical strip hitbox `pos(0, 0), dim(96, 16)` on all 7 `banks`.
+    * Add `material: { genus: geologics }` and appropriate `relations` (`environ: [cave]` on `beds`/`tors`; `elevation_min` on `buttes`/`crags`; `elevation_max: 0` + `moisture_min` on alluvial `basements`/`boulders`/`stones`) across all 9 `formations`.
+    * Normalize `priority: 0` on `landscapes`, `formations`, and `strata`.
+    * Verify `buttes` PNG height (`64x91` vs. `64x61`); replace hollow Key `0` strips on `shelves` and `ridges` with solid AABBs; define `0`/`1`/`2` tiered hitboxes on `mesas` and `plateaus`; populate `ledges` (`96x64`, Key `0` flanking walls, Key `1` central tread).
+    * Migrate any legacy `objects.obstacles` references in state files or fixtures to `geography.formations`.
+* [ ] Subtask: Implement `TerrainIndex` in `src/app/game/logic/relations/terrain.py` (`from_properties(shorelines, strata, formations, landscapes)`), absorbing `ShorelineIndex.resolve` and exposing material-level (`Geologics`) and asset-level (`Formations`) eligibility queries backed by `LIMESTONE_MOISTURE_THRESHOLD` and `MARBLE_LIMESTONE_RADIUS` in `src/app/static/settings.py`. Wire `Relations.TERRAIN` in `Builder.build_relations` and `FluidMechanics`.
 
 **2. Task: ECS Frame, Hitbox, and Cradle Spawning Components**
 
-*Objective*: Implement `BiomeFrame` and `ElevationHitbox`, register them in `AssetFactory`, and expose spawning interfaces on `Cradle`.
+*Objective*: Implement `BiomeFrame`, `ElevationHitbox`, and elevated `SeasonalFrame` key projection, register them in `AssetFactory`, and expose spawning interfaces on `Cradle`.
 
-* [ ] Subtask: Implement `BiomeFrame` in `src/app/assets/frames/geography.py` indexing `(Biomes, Seasons)` with `state._keys` caching.
-* [ ] Subtask: Implement `ElevationHitbox` in `src/app/assets/hitboxes/geography.py` emitting `[E]` or `[E, E + delta]` and resolving tier-specific obstacle, ascent, and walkable deck hitboxes calibrated against `TIER_DROP_DISTANCE`.
-* [ ] Subtask: Register `BiomeFrame` and `ElevationHitbox` in `AssetFactory` and add `strata`, `landscapes`, and `formations` to `SpawnableGroup`.
-* [ ] Subtask: Implement `Cradle.spawn_strata`, `Cradle.spawn_landscape`, `Cradle.spawn_formation`, and `Cradle.spawn_tile` in `src/app/services/generators/game/cradle.py`.
+* [ ] Subtask: Implement `BiomeFrame` in `src/app/assets/frames/geography.py` indexing `(Row: Biomes, Column: Seasons)` with memoized `state._keys` caching.
+* [ ] Subtask: Extend `SeasonalFrame.keys` so `Environ` tiles at `elevation > 0` emit memoized `(era_key, ix * w, iy * l)` offsets across `state.multiple` without requiring `calendar` inside `render.assemble`.
+* [ ] Subtask: Implement `ElevationHitbox` in `src/app/assets/hitboxes/geography.py` deriving `delta = max(properties.hitboxes)` so `get(props, state, elevation)` returns solid base/intermediate footprints for `elevation < E + delta` and `[]` at summit tier `E + delta`; expose a dedicated `surface(props, state, elevation)` helper returning summit deck / ascent tread footprints for `fields.py`, `CollisionMechanics`, and `Perimeter`.
+* [ ] Subtask: Register `BiomeFrame` and `ElevationHitbox` in `AssetFactory` and add `strata`, `landscapes`, `formations`, `environ`, `fluids`, and `players` (as needed) to `SpawnableGroup`.
+* [ ] Subtask: Implement `Cradle.spawn_strata`, `Cradle.spawn_landscape`, `Cradle.spawn_formation`, `Cradle.spawn_tile`, `Cradle.spawn_fluid`, and `Cradle.spawn_player` in `src/app/services/generators/game/cradle.py`.
 
 **3. Task: Multi-Elevation Tiles, Physics, Rendering, and Hydrological Sinks**
 
-*Objective*: Integrate elevated `Environ` tiles, `Strata`/`Formation` platforms, `ledge` ascents, and `hole` Fluid sinks into `Board`, `Screen`, `Perimeter`, `MotionMechanics`, `CollisionMechanics`, `Actuator`, and `SeasonMechanics`.
+*Objective*: Integrate elevated `Environ` tiles, `Strata`/`Formation` platforms, `ledge` ascents, `hole` sinks, and multi-elevation `Fluid` falls across `Board`, `Screen`, `Perimeter`, `MotionMechanics`, `CollisionMechanics`, `ProjectileMechanics`, `Actuator`, `Cartographer`, and `SeasonEventHandler`.
 
-* [ ] Subtask: Update `Cache.get_obstacles()` to include static `strata`, `formations`, and `sink` `landscapes`, and update `Board.serialize()` to persist non-shoreline `Geography` assets.
-* [ ] Subtask: Update `Screen._prerender()` and `Board.renderables()` so `Environ` tiles at `elevation > 0` participate in Painter's Algorithm sorting at substrate `-4` while `elevation == 0` tiles remain baked on `bg_canvas`.
-* [ ] Subtask: Update `Perimeter.extract` and `Perimeter.generate` to extract elevated `Environ` tiles, `Strata`, and elevated `Formations` across their active elevation tiers and enclose impassable cliff/north-edge boundaries.
-* [ ] Subtask: Update `MotionMechanics` (`fields.update`) substrate support checks to recognize `Environ` tiles at $E > 0$, `Strata` decks, and elevated `Formations`.
-* [ ] Subtask: Generalize `CollisionMechanics` Phase 0 incline traversal to transition dynamic bodies across `strata` assets with `ascent == True` (`ledges`) in addition to `Crafts.STAIRS`.
-* [ ] Subtask: Update `Actuator._collect_obstacles`, `propagate`, and `_propagate_branches` to detect `properties.sink == True` (`holes`) and terminate Fluid flow without pooling or bifurcating.
-* [ ] Subtask: Update `SeasonEvent` handling to synchronize `state.season` and invalidate `_keys` on all seasonal `Geography` instances (`shorelines`, `strata`, `landscapes`).
+* [ ] Subtask: Update `Cache.index_batch()` / `Board.renderables()` so `Environ` tiles at `elevation > 0` participate in Painter's Algorithm sorting at substrate `-4` while `elevation == 0` tiles remain baked on `bg_canvas` in `Screen._prerender()`.
+* [ ] Subtask: Update `Cache.get_obstacles()` to include `STRATA`, `FORMATIONS`, and `LANDSCAPES` where `family == GeographyFamilies.SINKS` (excluding walkable `SURFACES`), and update `Board.serialize()` to persist non-shoreline `Geography` assets while skipping `SHORELINES` and derived drop `FLUIDS`.
+* [ ] Subtask: Update `Perimeter.extract` and `Perimeter.generate` to extract `Environ` tiles at their actual `tile.elevation`, include `Strata`/`Formations` summit decks at `E + delta`, and union `DIFFERENTIALS` (`ledges`) Key `1` treads into both `base_e` and `base_e + 1` so tier-0 cliff perimeters open a passable ascent doorway.
+* [ ] Subtask: Update `fields.py` to: (a) derive shoreline drop-nudge thickness from `shore.properties.hitboxes` (removing `.thickness`), (b) include elevated `Environ` tiles and `platforms`/`rostrums`/`differentials` summit/tread footprints in `_extract_tier_support_aabbs`, and (c) gate `Fluid` immersion and `Raft` drift by matching `elevation`.
+* [ ] Subtask: Generalize `CollisionMechanics._traverse_stairs` to evaluate `Geography.STRATA` assets with `family == GeographyFamilies.DIFFERENTIALS` using Key `1` tread bounds and implicit `Directions.UP`; update `ProjectileMechanics` to ignore `family == GeographyFamilies.SINKS` so projectiles pass over `holes`.
+* [ ] Subtask: Update `Actuator` to: (a) query `asset.hitbox.get(asset.properties, asset.state, elevation)` in `_collect_obstacles`, (b) terminate streams with zero pool and zero branches when striking `family == GeographyFamilies.SINKS`, and (c) detect downward `Environ` tile drops (`next_e < elevation`) during raycasting, truncating the upper corridor and spawning a managed derived `Fluid` continuation at `elevation = next_e` (purging prior derived continuations before re-propagation).
+* [ ] Subtask: Update `Cartographer` to derive bank thickness from `shore_props.hitboxes`, partition `water_rects` and shoreline contour sweeps by `elevation`, and pass `elevation` into `_detect_flank_occlusions` (using `asset.hitbox.get(..., elevation)`), `Cradle.spawn_shoreline`, and `board.tile`.
+* [ ] Subtask: Update `SeasonEventHandler` (`src/app/game/menus/handlers/seasons.py`) to synchronize `state.season` and invalidate `_keys` across `shorelines`, `strata`, `landscapes`, and elevated `Environ` tiles on `SeasonEvent`.
 
-**4. Task: Procedural World & Landform Generation (`Environator` & `Cartographer`)**
+**4. Task: Procedural World Synthesis (`Environator`, `Cartographer`, `Designer`)**
 
-*Objective*: Build `Environator` for biome/elevation world synthesis and extend `Cartographer` for cliff/ledge alignment and probabilistic geological placement.
+*Objective*: Build `Environator` for biome/elevation synthesis and spring seeding, extend `Cartographer` for two-stage geological generation, and implement `Designer` as a standalone time-sliced `Board` hydrator with Player injection and zero coupling to `Migrator`.
 
-* [ ] Subtask: Implement `Environator` in `src/app/services/generators/game/environator.py` supporting `small` and `medium` world sizes (with remainder-safe $5 \times 3$ biome grid partitioning) and discrete elevation field generation satisfying $G \le S \le M$ ordering.
-* [ ] Subtask: Implement `Cartographer._collect_faultlines` to extract interior biome borders and elevation discontinuity segments ($\Delta E \neq 0$) across generated `Environ` tiles.
-* [ ] Subtask: Implement `Cartographer.generate_geology` to enforce deterministic cliff/`ledge` placement along $\Delta E = 1$ south-facing borders and probabilistically spawn non-occluded `shelves`, `mesas`, `formations`, `mounds`, and `holes` weighted by elevation and faultline proximity.
-* [ ] Subtask: Wire `Environator` and `Cartographer.generate_geology` into `Migrator` hydration strictly before `Perimeter.generate`, `Actuator.pump`, and `Cartographer.generate` (Shorelines).
+* [ ] Subtask: Implement `Environator` in `src/app/services/generators/game/environator.py` hardcoded to `medium` ($3200 \times 3200$, $100 \times 100$ tiles, $5 \times 3$ latitudinal biome grid with column widths `[33, 34, 33]` and row heights `20`), generating a discrete elevation field honoring $G \le S \le M$ mean ordering, coalescing contiguous `(biome, elevation)` cells into `Multiple(nx, ny)` `Environ` tiles, and exposing down-gradient `water` spring seeding.
+* [ ] Subtask: Extend `Cartographer` with two-stage geological synthesis:
+1. `generate_strata_and_landscapes(layer, board, terrain_index)`: Deterministic `ledges` on south-facing $\Delta E = 1$ borders; elevation- and faultline-weighted `shelves`, `mesas`, `mounds`, and `holes`.
+2. `generate_formations(layer, board, terrain_index)`: Post-`MoistureField` pass (excluding active fluid corridors) placing alluvial (`E == 0`, wet), mountain (`buttes` $E \gt 1$, `crags` $E \gt 3$), and `rostrums` (`plateaus`, `ridges`), resolving `limestone`/`feldspar`/`granite` in Pass 2A and `marble` within $R_{\text{marble}}$ of placed `limestone` in `tropic`/`desert` in Pass 2B.
 
-**5. Task: Main Menu "New Game" Workflow Integration**
 
-*Objective*: Expose procedural world generation through the UI without disturbing static prototype or testbed states.
+* [ ] Subtask: Implement `Designer` in `src/app/services/orchestration/designer.py` as a time-sliced `Board` hydrator (`active: bool`, `current: int`, `maximum: int`, `step(budget_ms=16)`, `reset()`, `inject_player(player_state=None)`) executing directly on `self.board`:
+1. `Environator` tiles $\to$ `Cartographer` Pass 1 (`Strata`/`Landscapes`) $\to$ `Environator` springs $\to$ `Perimeter` & `Actuator` + `MoistureField` $\to$ `Cartographer` Pass 2A/2B (`Formations`) $\to$ `Perimeter`, `Actuator`, and `Cartographer` (`Shorelines`) finalization.
+2. Resolves a dry, unobstructed `Environ` tile (spiraling outward from the central `temperate` band) and spawns the `Player` Asset onto `self.board` via `Cradle`.
 
-* [ ] Subtask: Add a World Size selection step (`small`, `medium`; disable or gate `large` until `Phase 02.08: World Chunks`) to the Main Menu "New Game" flow.
-* [ ] Subtask: Route "New Game" `StateEvent` dispatch to trigger `Environator`-backed procedural hydration in `Migrator` while keeping "Load Game" bound to serialized saves and `data/state/world-01`.
+
+* [ ] Subtask: Add `board.designer` / `board.set_designer(designer)` to `Board` and wire `Designer` independently in `Builder.build_board()`. Guard `Migrator`'s `Actuator.pump` loop to iterate only root non-derived `Fluid` emitters.
+
+**5. Task: Parallel "New Game" Event, Handler, and Controller Pipeline**
+
+*Objective*: Expose `Designer` through a dedicated `NewEvent` $\to$ `NewEventHandler` $\to$ `NewController` path parallel to `LoadController`, keeping `world-01` intact on "Load Game" and deferring World Size selection and Character Creation UI.
+
+* [ ] Subtask: Define `NewEvent` (and context, or reuse `LoadContext`) in `src/app/models/menus/` and implement `NewEventHandler` in `src/app/game/menus/handlers/` to activate `data.board.designer` and emit `MenuEvent` for `NewController`; register `NewEvent: NewEventHandler()` in `Engine.__init__`.
+* [ ] Subtask: Extract shared `Screen` canvas salvage/rebake/teardown logic out of `LoadController.update` into a shared helper (or base `HydrationController`) and implement `NewController` in `src/app/game/menus/controllers/new.py` stepping `board.designer.step(budget_ms=16)` + `registry.prewarm(budget_ms=16)`, finalizing `Screen` canvases, setting `board.loaded = True`, and emitting `TerminalEvent()` (and clearing `board` / resetting `designer` in `close()` if aborted before `board.loaded`).
+* [ ] Subtask: Update `MainController.select` (`src/app/game/menus/controllers/main.py`) so `Selections.NEW` emits `NewEvent()` while `Selections.LOAD` continues emitting `StateEvent(id=settings.NEW_BOARD)`; register the `Menus.NEW` menu configuration/controller binding.
+* [!: Deferred to refactor phase] Subtask: Add World Size selection (`small`, `medium`; gate `large` on `Phase 02.08: World Chunks`) and a Character Creation Wizard to `NewController`, stepping `board.designer` in the background and passing the configured `PlayerState` into `designer.inject_player(...)` upon confirmation.
 
 **6. Task: Test Fixtures & Unit Verification**
 
-*Objective*: Verify multi-tier hitboxes, sink termination, elevation ordering invariants, and procedural synthesis in `tests/unit/`.
+*Objective*: Verify multi-tier hitboxes, sink termination, elevation ordering invariants, and parallel `Designer`/`NewController` hydration in `tests/unit/`.
 
-* [ ] Subtask: Update `tests/unit/fixtures/` (`structures.py`, `components.py`) with `strata`, `landscapes`, and `formations` spawnables and mock properties.
-* [ ] Subtask: Add unit tests verifying `BiomeFrame` indexing/seasonal invalidation, `ElevationHitbox` tier participation and landing-offset invariants, and `CollisionMechanics` `ledge` traversal.
-* [ ] Subtask: Add unit tests for `Actuator` sink termination on `holes` (zero pool, zero branches) and `NavigationMechanics` path exclusion around `holes` and `formations`.
-* [ ] Subtask: Add unit tests for `Environator` biome grid coverage, mean elevation ordering ($G \le S \le M$), and deterministic seeded synthesis in `Cartographer`.
-
----
-
-## Documentation Drafts
-
-##### Draft: Geography Substrate and Environ Relation Alignment
-
-* **Page**: `docs/01-assets.md`
-* **Heading**: `Category: Geography`
-
-###### Drift
-
-The Geography category section specifies Shoreline rendering on substrate `-3` (conflicting with the `-2` plane defined in `docs/12-architecture.md` and `materials/main.yaml`, where `-3` is reserved for Fluids) and names the Environ binding field `tile` instead of `environ`.
-
-###### Update
-
-Geography Assets represent structural and topographical landforms. Application services generate Geography procedurally rather than reading individual deployments from initial world State.
-
-**Behavior: Rendering**
-
-Shorelines render on substrate `-2`, placing them above Environ Tiles (`-4`) and Fluids (`-3`) and below Bridges (`-1`) and standard Assets (`0`).
-
-**Atlas: (row: Direction, column: Season)**
-
-* columns: `spring`, `summer`, `autumn`, `winter`
-* rows: `up`, `left`, `down`, `right`
-
-**Properties: GeographyProperties(AssetProperties)**
-
-* `mass: int`
-* `thickness: int`
-* `hitboxes: List[Hitbox]`
-* `environ: str` (Primary key)
-* `fluid: Optional[str]` (Secondary key)
-
-**Hitbox: DynamicHitbox**
-
-* Resolves active footprints from `state.hitboxes`.
-
-##### Draft: Shoreline State Season Field and Relation Key
-
-* **Page**: `docs/09-ecology.md`
-* **Heading**: `Geography: Shorelines`
-
-###### Drift
-
-`ShorelineIndex` lists `tile` instead of `environ`, and `ShorelineState` omits the `season` field synchronized during seasonal transitions.
-
-###### Update
-
-**Relation: ShorelineIndex**
-
-Shorelines bridge Environ Tiles and Fluid Effects by binding secondary keys on their Properties:
-
-$$\text{Index}[\text{environ}, \text{fluid}, \text{season}] \to \text{shoreline}$$
-
-* `environ: str`: Identifier of the bordering Environ Tile.
-* `fluid: Optional[str]`: Optional identifier of the bordering Fluid Effect.
-
-**State: ShorelineState**
-
-* `layer: str`
-* `position: Position`
-* `orientation: Directions`
-* `season: Seasons`
-* `length: int`
-* `hitboxes: List[Hitbox]`
-
-##### Draft: Board Physics Queries Separation
-
-* **Page**: `docs/00-overview.md`
-* **Heading**: `Component: Board`
-
-###### Drift
-
-The Board query interface omits dynamic/static body partitioning and optional elevation filtering now present in `Board`.
-
-###### Update
-
-* Physics Queries
-1. `bridges(layer)`: Returns Bridge Assets on a Layer.
-2. `weights(layer, elevation)`: Returns Assets with non-negative mass ($m \ge 0$) on a Layer, optionally filtered by Elevation.
-3. `dynamics(layer, elevation)`: Returns movable bodies ($m \gt 0$) on a Layer, optionally filtered by Elevation.
-4. `statics(layer, elevation)`: Returns immovable bodies ($m = 0$) on a Layer, indexed by Elevation.
-5. `obstacles(layer, elevation)`: Returns navigational Obstacle Assets on a Layer, optionally filtered by Elevation.
-
-
+* [!: Dependent on User Acceptance Testing] Subtask: Replace `mock_shoreline_index` with `mock_terrain_index` across `tests/unit/fixtures/` and verify backward-compatible shoreline resolution plus all geologic/formation eligibility rules (`limestone` via moisture, `marble` via limestone radius, alluvial/mountain elevation bounds).
+* [!: Dependent on User Acceptance Testing] Subtask: Add unit tests verifying `BiomeFrame` indexing and seasonal invalidation, elevated `SeasonalFrame.keys` tiling, `ElevationHitbox` tier participation and summit non-ejection, and `CollisionMechanics` `ledge` traversal across carved tier-0 perimeters.
+* [!: Dependent on User Acceptance Testing] Subtask: Add unit tests for `Actuator` sink termination on `holes` (zero pool, zero branches), `ProjectileMechanics` pass-through over `holes`, and `NavigationMechanics` path exclusion around `holes` and `formations`.
+* [!: Dependent on User Acceptance Testing] Subtask: Add unit tests verifying `Environator` biome grid coverage, mean elevation ordering ($G \le S \le M$), tile coalescing, `Designer` time-sliced direct `Board` hydration with dry non-occluded `Player` injection, `NewEventHandler`/`NewController` lifecycle (including abort cleanup), and `Board.serialize()` round-trip persistence.
+* [!: Dependent on User Acceptance Testing] Subtask: Add unit tests verifying multi-elevation `Fluid` drop continuations in `Actuator`, per-tier shoreline synthesis in `Cartographer`, and elevation-isolated Fluid immersion in `fields.py`.
 
 ---
 
-## Bug Reports
+##### Draft: Direct Board Synthesis in Designer
 
-##### Bug B-GEO-01: Missing `bank-tundra` Shoreline and Empty Dimension Anchors in Geography Properties
+* **Page**: `docs/09-world.md`
+* **Heading**: `Service: Designer`
 
-**STATUS**: OPEN
-**SEVERITY**: MEDIUM
+###### Drift
 
-**Description**
+The previous draft described the Designer as emitting an intermediate state schema and discarding its working Board. The Designer instead hydrates the active Board directly as a parallel counterpart to the Migrator.
 
-`src/assets/tiles/main.yaml` defines seven `environ` biomes including `tundra`, but `src/assets/geography/main.yaml` defines `bank-*` shorelines for only six biomes, omitting `bank-tundra`. Any Fluid stream bordering a `tundra` tile fails `ShorelineIndex.resolve` and spawns no shoreline. Additionally, `themes.dimensions.mesa-grass` and `themes.dimensions.mesa-bare` declare null `w` and `l` fields that will fail Pydantic `Dimensions` validation if referenced.
+###### Update
 
-**Steps to Replicate**
+###### Service: Designer
 
-1. Deploy a `tundra` Environ Tile adjacent to an active `water` Fluid emitter.
-2. Run `FluidMechanics` / `Cartographer.generate`.
-3. Observe `ShorelineIndex.resolve("tundra", "water", season)` returning `None` and emitting no shoreline along the tundra margin.
+The Designer procedurally hydrates a new World directly onto the Board across the Environator, Cartographer, Perimeter, and Actuator in topological order:
 
-**Proposed Remediation**
+```mermaid
+flowchart LR
+    A[Environator: Biomes & Elevated Tiles] --> B[Cartographer: Strata & Landscapes]
+    B --> C[Environator: Fluid Springs]
+    C --> D[Perimeter & Actuator: Multi-Tier Fluids & Moisture Field]
+    D --> E[Cartographer: Non-Marble Formations]
+    E --> F[Cartographer: Marble Formations]
+    F --> G[Perimeter, Actuator Refresh & Shorelines]
+    G --> H[Inject Player on Valid Dry Tile]
 
-Add `bank-tundra` (`environ: tundra`, `fluid: water`) under `geography.shorelines` in `src/assets/geography/main.yaml`, and either populate concrete dimensions for the `Strata` anchors or remove unused null anchors (`mesa-grass`, `mesa-bare`).
+```
 
-##### Bug B-GEO-02: `Frame.eras` Base Signature Mismatch with `Screen._prerender`
+Once geological and hydrological passes finish, the Designer locates an unobstructed dry Tile, injects the Player onto the Board at that coordinate and Elevation, and marks synthesis complete. The generated World exists only in memory until the Board serializes it to the State Directory. The Designer operates independently of the Migrator.
 
-**STATUS**: OPEN
-**SEVERITY**: HIGH
+##### Draft: Parallel Load and New Game Hydration Flows
 
-**Description**
+* **Page**: `docs/12-architecture.md`
+* **Heading**: `Phase 2: Hydration`
 
-`Frame.eras` in `src/app/assets/base.py` declares signature `(self, id: str, calendar: CalendarState)`, while `Screen._prerender` in `src/app/game/screen.py` invokes `tile.frame.eras(tile.id, tile.properties, calendar)` with three arguments. Any Tile whose `Frame` class does not override `eras` with the 3-argument signature (e.g., `Canopy` or `Grid` tiles using `SingleFrame`) will raise a `TypeError` during screen initialization or seasonal reconstruction.
+###### Drift
 
-**Steps to Replicate**
+`Phase 2: Hydration` currently routes both "*New Game*" and "*Load*" through the Migrator and LoadController. Separating new World generation from file loading splits hydration into two parallel menu workflows that converge on canvas allocation and Engine unpausing.
 
-1. Instantiate a `Screen` with any Tile Asset whose `Frame` inherits the default `Frame.eras` implementation from `src/app/assets/base.py`.
-2. Observe `TypeError` when `Screen._prerender` calls `tile.frame.eras(tile.id, tile.properties, calendar)`.
+###### Update
 
-**Proposed Remediation**
+###### Phase 2: Hydration
 
-Update `Frame.eras` in `src/app/assets/base.py` to accept `(self, id: str, properties: AssetProperties, calendar: CalendarState)` and verify all overriding subclasses match this signature.
+Selecting "*Load*" or "*New Game*" from the Main Menu enters one of two parallel hydration paths:
 
-##### Bug B-GEO-03: `Cache.get_obstacles` Excludes `AssetInstances.OBSTACLES`
+```mermaid
+flowchart LR
+    M[MainMenu] -->|Load| SE[StateEvent]
+    M -->|New Game| NE[NewEvent]
+    SE --> LC[LoadController + Migrator]
+    NE --> NC[NewController + Designer]
+    LC --> S[Canvas Allocation & Board Activation]
+    NC --> S
+    S --> E[Engine]
 
-**STATUS**: OPEN
-**SEVERITY**: MEDIUM
+```
 
-**Description**
+1. **Generation**:
+* **Load**: The LoadController steps the Migrator each frame, reading a saved State file and instantiating Assets onto the Board via the AssetFactory, followed by Perimeter generation and Fluid propagation.
+* **New Game**: The NewController steps the Designer each frame, procedurally generating Biomes, Elevation, Landforms, Fluids, Shorelines, and the Player directly onto the Board.
 
-`Cache.get_obstacles` in `src/app/game/board/modules/cache.py` hardcodes `(CRATES, GATES, STRUTS, SIGNS, CHESTS)` and omits `AssetInstances.OBSTACLES`. As a result, static `objects.obstacles` deployments are invisible to `board.obstacles()` queries used by `NavigationMechanics` RRT pathfinding (though they still participate in `weights`).
 
-**Steps to Replicate**
-
-1. Deploy an `objects.obstacles` Asset between a Sprite and its navigation Goal on the same Layer and Elevation.
-2. Query `board.obstacles(layer, elevation)`.
-3. Observe the obstacle Asset is absent from the returned list, causing RRT pathfinding to plan trajectories directly through it.
-
-**Proposed Remediation**
-
-Include `AssetInstances.OBSTACLES` until retired in Phase 11, then replace with `AssetInstances.FORMATIONS`, `AssetInstances.STRATA`, and sink `AssetInstances.LANDSCAPES` (or derive obstacle membership declaratively via `MaterialIndex` / properties rather than a hardcoded instance tuple).
+2. **Prewarming**: Concurrently, the Registry parses queued keys and loads Asset textures into memory.
+3. **Allocation**: Once hydration and prewarming finish, the active Controller reallocates Screen canvases for each Layer on the Board.
+4. **Execution**: The Controller marks the Board loaded and emits a TerminalEvent, dismissing the menu and unpausing World Mechanics.

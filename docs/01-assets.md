@@ -610,8 +610,10 @@ Expressions are "Phantom States" used as visual decorators. Unlike most Assets, 
 
 Due to the nature of Expressions as representations of a Sprite's internal state, there exists a hard dependency between Expression image files and their properties and the possible Expression frame enumerations. Each file name must exist and the following frames must be indexed by the Expression property index,
 
-* bubbles: `agreement`, `anger`, `confusion`, `disagreement`, `loquacity`, `surprise`, `tired`
-* buffs: TODO
+* speech: `agreement`, `anger`, `confusion`, `disagreement`, `loquacity`, `surprise`, `drowsy`
+* buffs: `doused`, `poisoned`, `frozen`, `regenerating`, `defended`, `quickened`, `impeded`, `ignited`, `strengthened`, `weakened`, `enraged`, `petrified`, `snoozed`, `shocked`
+* commands: `inform`, `persuade`, `confuse`, `reprimand`, `calm`, `engage`, `follow`, `stay`, `create`, `comfort` 
+* terms: `target`, `love`, `wealth`, `chemical`, `resource`, `town`, `material`
 
 **Animation: None**
 
@@ -690,9 +692,13 @@ In other words, the State Model determines the function of the Effect, but the F
 --8<-- "static/mmd/models-effect.mmd"
 ```
 
+**Semantics: Frequencies**
+
+*  `continuous`, `periodic`, `temporary`
+
 **Model: Frequency**
 
-* `type: str` (`continuous`, `periodic`, `temporary`)
+* `type: Frequencies`
 * `delay: int` (tick pacing between frames)
 * `amount: int` (tick interval for periodic resets)
 * `persist: bool` (whether temporary effects persist on their final frame)
@@ -704,9 +710,9 @@ In other words, the State Model determines the function of the Effect, but the F
 
 **Animation: FrequencyAnimation**
 
-- `if properties.frequency.type == 'temporary': if animation.state.frame < properties.count: animation.state.frame += 1`
-- `if properties.frequency.type== 'continuous': if animation.state.frame >= properties.count: animation.state.frame = 0`
-- `if properties.frequency.type== 'periodic': if animation.state.frame > properties.frequency.amount: animation.state.frame = 0 `
+* `if properties.frequency.type == Frequencies.TEMPORARY: if animation.state.frame < properties.count: animation.state.frame += 1`
+* `if properties.frequency.type == Frequencies.CONTINUOUS: if animation.state.frame >= properties.count: animation.state.frame = 0`
+* `if properties.frequency.type == Frequencies.PERIODIC: if animation.state.frame > properties.frequency.amount: animation.state.frame = 0 `
 
 **Frame: IterableFrame**
 
@@ -818,11 +824,18 @@ Fluids play a vital role in Seasons and Ecology. They are covered in more detail
 
 * Property File: `/src/assets/geography/**/*.yaml`
 
-Geography Assets encapsulate structural and topographical landforms. Geography is not deployed onto the Board in an analogous fashion to other Asset Categories. Instead, Geography is procedurally generated using applications services (e.g. Actuator, Cartographer). See [Ecology documentation](./09-ecology.md#instance-fluids) for more information.
+Geography Assets represent procedural landforms generated during [World](./09-world.md) synthesis and environmental simulation. Geography is divided into four Instances, grouped internally by functional Families:
+
+* **Shorelines** (`banks`): Margins generated along Fluid contours. Render on Substrate $-2$.
+* **Landscapes** (`surfaces`, `sinks`): Ground-plane terrain features rendered on Substrate $-2$. Surfaces are walkable; Sinks terminate intersecting Fluid streams and exclude Sprite navigation while allowing Projectiles to pass overhead.
+* **Formations** (`obstacles`, `rostrums`): Geologic landforms indexed over Geologic Materials on Substrate $0$. Obstacles block movement at their base Elevation; Rostrums provide a walkable summit deck at Elevation $E + \Delta E$.
+* **Strata** (`platforms`, `differentials`): Biome-bound landforms indexed over Biomes and Seasons on Substrate $0$. Platforms provide a walkable summit deck at $E + \Delta E$; Differentials bridge adjacent Elevations along a central ascent channel.
+
+See [World documentation](./09-world.md) for more information.
 
 **Behavior: Rendering**
 
-Shorelines belong to a dedicated Substrate, `substrate = -3`, to guarantee the correct ordering.
+Shorelines belong to a dedicated Substrate, `substrate = -2`, to guarantee the correct ordering.
 
 **Atlas: (row: Direction, column: Season)**
 
@@ -831,11 +844,11 @@ Shorelines belong to a dedicated Substrate, `substrate = -3`, to guarantee the c
 
 **Properties: GeographyProperties(AssetProperties)**
 
-* `mass: int`
-* `thickness: int`
-* `hitboxes: List[Hitbox]`
-* `tile: str` (Primary key)
-* `fluid: str` (Secondary key)
+* `family`: Functional Family governing Hitbox resolution and mechanical behavior.
+* `relations`: Optional relational constraints binding the Asset to Biomes, Fluids, Elevation bounds, and Moisture thresholds.
+* `material`: Optional Material Genus for Material-indexed Formations.
+* `mass: int`: Physical mass class ($0$ for solid obstructions and sinks; $-1$ for walkable surfaces and banks).
+* `hitboxes`: Static Hitbox list for single-tier Assets, or a mapping from relative Elevation offset $k \in \{0, \dots, \Delta E\}$ to Hitboxes for multi-tier Assets. Offsets $k \lt \Delta E$ form solid obstructions; offset $k = \Delta E$ defines the walkable summit deck or ascent tread.
 
 **Hitbox: DynamicHitbox**
 
@@ -849,7 +862,7 @@ Resources are biological Assets deployed onto the Board that progress through di
 
 **Behavior: Ecological**
 
-Resources form the core of [SeasonMechanics](./05-mechanics.md#seasonmechanics) and possess many unique interactions across Asset classes. They are covered in more detail in the [Ecology documentation](./09-ecology.md#category-resources)
+Resources form the core of [SeasonMechanics](./05-mechanics.md#seasonmechanics) and possess many unique interactions across Asset classes. They are covered in more detail in the [World documentation](./09-world.md#category-resources)
 
 **Semantics: Loot**
 

@@ -92,7 +92,10 @@ class Reactions(StrEnum):
     
 class Relations(StrEnum):
     """Enumeration of Relations"""
+    # TODO: to be deprecated
     SHORELINES      = "shorelines"
+    # 
+    TERRAIN         = "terrain"
     MATERIALS       = "materials"
     PROJECTILES     = "projectiles"
 

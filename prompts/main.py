@@ -558,31 +558,32 @@ def logs(path: str) -> str:
 
 @macro
 def markdown(
-    path: str, 
-    exclude: list | tuple | str | None = None, 
+    path: str,
+    include: list | tuple | str | None = None,
     recursive: bool = False
 ) -> list:
     """
-    Returns an alphabetized list of all Markdown (.md) files contained in the 
-    specified path, excluding specified filenames.
+    Returns an alphabetized list of all Markdown (.md) files contained in the
+    specified path, optionally filtered to only specified filenames or relative paths.
 
     Args:
         path (str): The directory path to inspect. Supports `~` expansion.
-        exclude (list | tuple | str | None): File name(s) or relative paths to exclude. 
-                                             Defaults to ['index.md'].
+        include (list | tuple | str | None): File name(s) or relative paths to include.
+                                             If None, all Markdown files are returned.
         recursive (bool): Whether to traverse subdirectories. Defaults to False.
 
     Returns:
-        list: An alphabetized list of filenames (or relative paths if recursive=True) 
-              ending in '.md'. Returns an empty list if the path is invalid, 
+        list: An alphabetized list of filenames (or relative paths if recursive=True)
+              ending in '.md'. Returns an empty list if the path is invalid,
               not a directory, or unreadable.
     """
-    if exclude is None:
-        exclude = ['index.md']
-    elif isinstance(exclude, str):
-        exclude = [exclude]
+    if include is None:
+        include_set = None
+    else:
+        if isinstance(include, str):
+            include = [include]
+        include_set = {name.replace(os.sep, '/').lower() for name in include}
 
-    exclude_set = {name.lower() for name in exclude}
     full_path = os.path.expanduser(path)
 
     if not os.path.exists(full_path) or not os.path.isdir(full_path):
@@ -592,8 +593,8 @@ def markdown(
         if not recursive:
             md_files = [
                 f for f in os.listdir(full_path)
-                if f.lower().endswith('.md') 
-                and f.lower() not in exclude_set
+                if f.lower().endswith('.md')
+                and (include_set is None or f.lower() in include_set)
                 and os.path.isfile(os.path.join(full_path, f))
             ]
         else:
@@ -604,8 +605,9 @@ def markdown(
                         rel_path = os.path.relpath(os.path.join(root, f), full_path)
                         rel_path_norm = rel_path.replace(os.sep, '/')
                         if (
-                            f.lower() not in exclude_set 
-                            and rel_path_norm.lower() not in exclude_set
+                            include_set is None
+                            or f.lower() in include_set
+                            or rel_path_norm.lower() in include_set
                         ):
                             md_files.append(rel_path_norm)
         return sorted(md_files)

@@ -93,6 +93,7 @@ class Frame(Singleton):
 
     def eras(self, 
         id: str, 
+        properties: AssetProperties,
         calendar: CalendarState
     ) -> List[Tuple[str, int, int]]:
         """

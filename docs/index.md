@@ -16,7 +16,7 @@
 * [Widgets](./06-widgets.md)
 * [Acoustics](./07-acoustics.md)
 * [Narratives](./08-narratives.md)
-* [Ecology](./09-ecology.md)
+* [World](./09-world.md)
 * [Chemistry](./10-chemistry.md)
 * [Emergence](./11-emergence.md)
 * [Architecture](./12-architecture.md)

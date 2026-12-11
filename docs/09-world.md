@@ -1,15 +1,34 @@
-# Ontology Docs: Ecology
+# Ontology Docs: World
  
-The Ecology of the [Board](./00-overview.md#component-board) is a collection of interacting systems. [Assets](./01-assets.md) form the "particles" of this system, while [Mechanics](./05-mechanics.md) play the role of "natural laws". 
+The [Board](./00-overview.md#component-board) World is a collection of interacting systems. [Assets](./01-assets.md) form the "particles" of this system, while [Mechanics](./05-mechanics.md) play the role of "natural laws". 
 
 **References**
 
 * See [FluidMechanics](./05-mechanics.md#world-mechanic-fluidmechanics) for more information on Fluid logic.
 * See [SeasonMechanics](./05-mechanics.md#world-mechanic-seasonmechanics) for more information on Season mechanics.
 
-## Ecology: Overview
+## World: Overview
 
-## Ecology: Categories
+**Semantics: Biomes**
+
+* `cave`, `desert`, `highland`, `marsh`, `temperate`, `tropic`, `tundra`
+
+## World: Relations
+
+### Relation: TerrainIndex
+
+#### TerrainIndex: Shoreline Environ Mapping
+
+The Frame of a [Shoreline](#geography-shorelines) is dependent on the [Environ Tile](./01-assets.md#tile-environ) in which is embedded. To account for this inter-Asset dependency, Shorelines declare secondary keys referencing the [Environ Tile](./01-assets.md#tile-environ) and (*optionally*) [Fluid Effect](#effect-fluids) Assets they border:
+
+$
+\text{Index}[(tile_id, fluid_id)] \to shoreline_id
+$
+
+* `environ: str`: Asset ID of the [Environ Tile](#environ) to which the Shoreline binds.
+* `fluid: Optional[str]`: Optional Asset ID of the [Fluid Effect](#effect-fluids) required to activate this Shoreline.
+
+## World: Categories
 
 ### Category: Effects
 
@@ -64,18 +83,7 @@ Shorelines are Geographic sensors instantiated along Fluid margins. Shorelines a
 
 **Behavior: Seasonal Caching**
 
-Frame keys are computed and cached on Geography Stat`. When [SeasonMechanics](./05-mechanics.md#world) emits a SeasonEvent, active Shorelines are synchronized and their frame caches invalidated and repopulated.
-
-**Relation: ShorelineIndex**
-
-Shoreline Assets act as relational bridges across environmental Categories and Instances. Specifically, Shorelines declare secondary keys referencing the [Environ Tile](#environ) and (*optionally*) [Fluid Effect](#effect-fluids) Assets they border:
-
-$
-\text{Index}[(tile_id, fluid_id)] \to shoreline_id
-$
-
-* `tile: str`: Asset ID of the [Environ Tile](#environ) to which the Shoreline binds.
-* `fluid: Optional[str]`: Optional Asset ID of the [Fluid Effect](#effect-fluids) required to activate this Shoreline.
+Frame keys are computed and cached on GeographyState. When [SeasonMechanics](./05-mechanics.md#world) emits a SeasonEvent, active Shorelines are synchronized and their frame caches invalidated and repopulated.
 
 **Atlas: (row: Direction, column: Season)**
 
@@ -103,6 +111,46 @@ $
 **Hitbox: DynamicHitbox**
 
 * `get(properties, state, frame): returns state.hitboxes`
+
+#### Geography: Strata
+
+TODO
+
+**Atlas: (row: Biome, column: Season)**
+
+* columns: `^(?:[spring|summer|autumn|winter])`
+* rows: `^(?:[up|left|down|right])`
+
+**Semantics: Strata Families**
+
+* `platforms`: Self-contained elevated surfaces (`shelves` at $E + 1$, `mesas` at $E + 2$) with solid base and cliff obstructions beneath a walkable summit deck.
+* `differentials`: Unidirectional elevation transitions (`ledges`) whose southern base sits at Elevation $E$ and whose northern exit meets Elevation $E + 1$. Flanking walls obstruct tier $E$, while the central tread transitions traversing Assets between $E$ and $E + 1$.
+
+#### Geography: Formations
+
+
+**Atlas: (column: Gelogics)**
+
+* columns: `^(?:[limestone|feldspar|granite|marble])`
+
+**Semantics: Formation Families**
+
+* **Obstacles**: Impassable rock formations governed by Elevation and hydrology during World initialization. Alluvial Obstacles form on dry land adjacent to Moisture at $E = 0$; Mountain Obstacles form at higher Elevations; Cave Obstacles form in `cave` Biomes.
+* **Rostrums**: Geologic analogues of Platforms (`ridges` at $E + 1$, `plateaus` at $E + 2$) with solid lower tiers and a walkable summit deck.
+
+#### Geography: Landscapes
+
+Landscapes are Biome-indexed ground features deployed on Substrate $-2$ across `(Row: Biomes, Column: Seasons)` atlases. Landscapes belong to two Families:
+
+**Atlas: (row: Biome, column: Season)**
+
+* columns: `^(?:[spring|summer|autumn|winter])`
+* rows: `^(?:[up|left|down|right])`
+
+**Sematnics: Landscape Families**
+
+* `surfaces`: Walkable terrain features (`mounds`) that do not alter Elevation or obstruct movement.
+* `sinks`: Hydrological drains (`holes`) that terminate intersecting Fluid streams without forming annular pools or child branches. Sinks block ground movement and Sprite pathfinding but do not obstruct Projectiles.
 
 ### Category: Resources
 
@@ -167,9 +215,7 @@ Ores are mineral resources that transition through structural stages when acted 
 
 * `trace`, `deposit`, `nugget`, `vein`, `crystal`, `alloy`
 
-## Ecology: Principles
-
-This section contains the Ecological Principles of the game engine.
+## World: Principles
 
 ### Principle: Seasonality
 
@@ -248,6 +294,17 @@ $$
 \Phi(\mathbf{x}) = \sum_{i \in \text{Streams}} \Phi_i(\mathbf{x}) + \sum_{j \in \text{Pools}} \Phi_j(\mathbf{x})
 $$
 
+### Principle: Orogeny
+
+#### Corollary: Geologic Formations
+
+Geologic Material assignment follows initialization rules:
+
+* `limestone` forms where Moisture potential meets or exceeds the limestone threshold $\theta_{\text{limestone}}$.
+* `feldspar` forms in `marsh` and `tropic` Biomes.
+* `granite` forms in `tundra` and `highland` Biomes.
+* `marble` forms in `tropic` and `desert` Biomes within radius $R_{\text{marble}}$ of an existing `limestone` Formation.
+
 ### Principle: Ontogenesis
 
 #### Corollary: Crop Growth
@@ -309,3 +366,49 @@ Trees cycle through three epicycles:
 ```
 
 --8<-- "static/md/executor-centennial-transitions.md"
+
+## World: Services
+
+**Service: Designer**
+
+The Designer is a high-level orchestration service responsible for ordering the procedural synthesis across the Environator, Cartographer, Perimeter, and Actuator service.
+
+```mermaid
+flowchart LR
+    A[Environator: Biomes & Elevated Tiles] --> B[Cartographer: Strata & Landscapes]
+    B --> C[Environator: Fluid Springs]
+    C --> D[Perimeter & Actuator: Multi-Tier Fluids & Moisture Field]
+    D --> E[Cartographer: Non-Marble Formations]
+    E --> F[Cartographer: Marble Formations]
+    F --> G[Perimeter, Actuator Refresh & Shorelines]
+```
+
+### Service: Actuator
+
+TODO
+
+### Service: Cartographer
+
+TODO
+
+### Service: Environator
+
+The Environator partitions a Layer into a $5 \times 3$ latitudinal grid of Biomes,
+
+| biome | biome | biome|
+| - | - | - |
+| highland | tundra | marsh |
+| temperate | temperate | temperate |
+| tropic | desert | tropic |
+| temperate | temperate | temperate |
+| highland | tundra | marsh |
+
+For each Biome, IT computes a discrete Elevation field $E(\mathbf{x}) \in \mathbb{Z}_{\ge 0}$ whose means satisfy the ordering:
+
+$$\bar{E}(\text{desert}) \le \bar{E}(\text{marsh}) \le \bar{E}(\text{tropic}) \le \bar{E}(\text{temperate}) \le \bar{E}(\text{tundra}) \le \bar{E}(\text{highland})$$
+
+The Environator deploys Environ Tiles at their assigned Elevations and seeds initial Fluid sources down-gradient to establish World hydrology.
+
+### Service: Perimeter
+
+TODO
