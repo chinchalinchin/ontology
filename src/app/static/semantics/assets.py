@@ -56,7 +56,6 @@ class AssetInstances(StrEnum):
     DEVICES         = "devices"
     DOORS           = "doors"
     GATES           = "gates"
-    OBSTACLES       = "obstacles"
     PLATES          = "plates"
     SIGNS           = "signs"
     RAFTS           = "rafts"

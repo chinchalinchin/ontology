@@ -32,7 +32,8 @@ from dataclasses import (
 from app.static.semantics import (
     Actions,
     Lifespans,
-    Blueprints
+    Blueprints,
+    Biomes
 )
 from app.models.adapters import (
     PydanticHitbox as Hitbox,
@@ -82,7 +83,6 @@ class EffectProperties(AssetProperties):
 class GeographyProperties(AssetProperties):
     environ: str = None
     fluid: Optional[str] = None
-    thickness: int = 8
     mass: int = -1
     hitboxes: Optional[List[Hitbox]] = field(default_factory=list)  # type: ignore
 

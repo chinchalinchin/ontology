@@ -16,39 +16,38 @@ materials:
     organics:
       hosts: []
       partitions:
-        cotton: 5.0
-        thatches: 1.0
-        wood: 2.0
+        cotton: { density: 5.0, scarcity: 5.0 }
+        thatches: { density: 1.0, scarcity: 1.0 }
+        wood: { density: 2.0, scarcity: 1.6 }
     ceramics:
       hosts: []
       partitions:
-        clay: 1.5
+        clay: { demsity: 1.5, scarcity: 1.0 }
     geologics:
       hosts: []
       partitions:
-        limestone: 3.0
-        feldspar: 3.5
-        granite: 4.5
-        marble: 6.0
+        limestone: { density: 2.0, scarcity: 1.5, moisture: 0.25 }
+        feldspar:  { density: 2.0, scarcity: 1.75, biomes: [marsh, tropic] }
+        granite:   { density: 2.25, scarcity: 2.20, biomes: [tundra, highland] }
+        marble:    { density: 2.4, scarcity: 2.5, biomes: [tropic, desert], adjacent: limestone }
     metallics:
       hosts: []
       partitions:
-        copper: 5.0
-        iron: 7.5
-        gold: 15.0
+        copper: { density: 2.5, scarcity: 2.0 }
+        iron: { density: 2.5, scarcity: 3.0 }
+        gold: { density: 3.0, scarcity: 6.0 }
     chromatics:
       hosts:
         - organics
         - ceramics
       partitions:
-        neutral: 0.0
-        blue: 1.0
-        red: 1.0
-        yellow: 1.0
-        green: 1.0
-
+        neutral: { density: 0.0, scarcity: 0.0 }
+        blue: { density: 1.0, scarcity: 1.0 }
+        red: { density: 1.0, scarcity: 1.0 }
+        yellow: { density: 1.0, scarcity: 1.0 }
+        green: { density: 1.0, scarcity: 1.0 }
   # ---------------------------------------------------
-  # ORDERED BLUEPRINT SCHEMAS (Rows r in [0, R))
+  # ORDERED BLUEPRINT SCHEMAS
   # ---------------------------------------------------
   blueprints:
     buildings:

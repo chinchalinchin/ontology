@@ -6,6 +6,10 @@
 # Ontology: Source - app.services.markets.materializer
 
 Service for calculating dynamic crafting and construction costs via MaterialIndex.
+
+## TODOs
+
+- Phase 11.xx Refactors: Material Weight is actually Material Value, i.e. it used by the Materializer as a proxy for the "worth" of a Material. Concept of valuation needs work. Should break down into `density` and `scarcity`.
 """
 # Standard Libraries
 from typing import (

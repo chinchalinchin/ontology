@@ -12,8 +12,10 @@ Material Configuration Models.
 # Standard Libraries
 from typing import (
     Dict,
+    List,
     Union,
-    Optional
+    Optional,
+    Tuple
 )
 from dataclasses import (
     dataclass, 
@@ -23,6 +25,7 @@ from dataclasses import (
 # Application Libraries
 from app.static.semantics import (
     AssetInstances,
+    Biomes,
     Blueprints,
     Materials,
     Organics,
@@ -52,15 +55,25 @@ class Cost:
     quantity: int
 
 @dataclass(slots=True, frozen=True)
+class MaterialPartition:
+    density: float = 1.0
+    scarcity: float = 1.0
+    biomes: Tuple[Enumerated[Biomes], ...] = ()
+    moisture: Optional[float] = None
+    adjacent: Optional[Enumerated[Geologics]] = None
+
+@dataclass(slots=True, frozen=True)
 class MaterialSpace:
-    host: Optional[Enumerated[Materials]] = None
+    hosts: Optional[
+        List[Enumerated[Materials]]
+    ] = None
     partitions: Dict[Union[
         Enumerated[Organics], 
         Enumerated[Chromatics], 
         Enumerated[Ceramics], 
         Enumerated[Metallics],
         Enumerated[Geologics]
-    ], float] = field(default_factory=dict)
+    ], MaterialPartition] = field(default_factory=dict)
 
 @dataclass(slots=True, frozen=True)
 class BlueprintPartition:

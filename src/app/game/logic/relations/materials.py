@@ -9,6 +9,11 @@
 
 Relational index mapping Material Genera, Blueprint schemas, multiplication
 strategies, obstacle predicates, and intra-tier Substrates.
+
+## TODOs
+
+- Phase 11.xx Refactors: Material Weight is actually Material Value, i.e. it used by the Materializer as a proxy for the "worth" of a Material. Concept of valuation needs work. Should break down into `density` and `scarcity`.
+
 """
 from __future__ import annotations
 
@@ -88,6 +93,8 @@ class MaterialIndex(Singleton):
         for genus, mat_part in config.genera.items():
             ordered_keys = tuple(mat_part.partitions.keys())
             index._material_partitions[genus] = ordered_keys
+            # TODO: needs updated for new data model:
+            #   partitions.<partition>.{ density, scarcity }
             index._material_weights[genus] = dict(mat_part.partitions)
             index._genus_host[genus] = mat_part.host
             for mat_key in ordered_keys:

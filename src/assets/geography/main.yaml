@@ -94,7 +94,7 @@ geography:
       dimensions: 
         w: 96
         l: 96
-      priority: 1
+      priority: 0
       mass: -1
       material: null
       hitboxes: []
@@ -105,7 +105,7 @@ geography:
       dimensions:
         w: 96
         l: 96
-      priority: 1
+      priority: 0
       mass: 0
       material: null
       hitboxes: 
@@ -126,7 +126,7 @@ geography:
       dimensions:
         w: 55
         l: 32
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes: 
         - position:
@@ -141,7 +141,7 @@ geography:
       dimensions:
         w: 138
         l: 104
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         - position:
@@ -167,7 +167,7 @@ geography:
       dimensions:
         w: 59
         l: 54
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         - position: 
@@ -181,7 +181,7 @@ geography:
       dimensions:
         w: 64
         l: 91
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes: 
         - position:
@@ -195,7 +195,7 @@ geography:
       dimensions:
         w: 50
         l: 64
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes: 
         - position:
@@ -209,7 +209,7 @@ geography:
       dimensions:
         w: 29
         l: 24
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         - position:
@@ -223,7 +223,7 @@ geography:
       dimensions:
         w: 61
         l: 79
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes: 
         - position:
@@ -238,7 +238,7 @@ geography:
       dimensions:
         w: 96
         l: 160
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         0: 
@@ -260,7 +260,7 @@ geography:
       dimensions: 
         w: 96
         l: 96
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         0:
@@ -304,7 +304,7 @@ geography:
       dimensions:
         w: 96
         l: 160
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         0: 
@@ -327,7 +327,7 @@ geography:
       dimensions:
         w: 96
         l: 96
-      priority: 1
+      priority: 0
       mass: 0
       hitboxes:
         0:
@@ -369,6 +369,20 @@ geography:
       dimensions:
         w:
         l:
-      priority: 1
+      priority: 0
       mass: 0
-      hitboxes: []
+      hitboxes: 
+        0:
+          - position:
+              x: 21
+              y: 21
+            dimensions:
+              w: 42
+              l: 42
+        1: 
+          - position:
+              x: 0
+              y: 0
+            dimensions: 
+              w: 92
+              l: 21

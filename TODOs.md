@@ -1,5 +1,75 @@
+Separating the single scalar $\mu$ into **density** ($\rho$, physical mass/packing per unit area) and **scarcity** ($\sigma$, extraction and refinement rarity) untangles the physical and economic roles without requiring any literal string lookups in code. Because `MaterialPartition` is a typed dataclass validated by Pydantic—mirroring `BlueprintPartition` in `src/app/models/configurations/assets/materials.py`—`MaterialIndex` reads typed attributes (`spec.density`, `spec.scarcity`) directly, with no new string semantics needed.
+
+### 1. Exact Factorization ($\mu = \rho \cdot \sigma$)
+
+Factoring the current `materials/main.yaml` scalars as $\mu_m = \rho_m \cdot \sigma_m$ reproduces every existing value and preserves both intra-genus and global orderings verbatim:
+
+| Genus | Material | Current $\mu$ | Density ($\rho$) | Scarcity ($\sigma$) | $\rho \cdot \sigma$ | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| **organics** | `thatches` | `1.0` | `1.0` | `1.0` | `1.0` | Lightest baseline; ubiquitous |
+| **organics** | `wood` | `2.0` | `1.25` | `1.6` | `2.0` | Structural timber; felling and milling effort |
+| **organics** | `cotton` | `5.0` | `1.0` | `5.0` | `5.0` | Light woven textile; high spinning/weaving labor |
+| **ceramics** | `clay` | `1.5` | `1.5` | `1.0` | `1.5` | Denser than timber; abundant surface earth |
+| **geologics** | `limestone` | `3.0` | `2.0` | `1.5` | `3.0` | Common sedimentary rock (moisture-bound) |
+| **geologics** | `feldspar` | `3.5` | `2.0` | `1.75` | `3.5` | Silicate rock (`marsh`, `tropic`) |
+| **geologics** | `granite` | `4.5` | `2.25` | `2.0` | `4.5` | Dense intrusive stone (`tundra`, `highland`) |
+| **geologics** | `marble` | `6.0` | `2.4` | `2.5` | `6.0` | Dense metamorphic stone (`tropic`/`desert` near `limestone`) |
+| **metallics** | `copper` | `5.0` | `2.5` | `2.0` | `5.0` | Base non-ferrous metal |
+| **metallics** | `iron` | `7.5` | `2.5` | `3.0` | `7.5` | Ferrous metal; higher smelting difficulty |
+| **metallics** | `gold` | `15.0` | `3.0` | `5.0` | `15.0` | Densest and rarest precious metal |
+| **chromatics** | `neutral` | `0.0` | `0.0` | `0.0` | `0.0` | Un-dyed baseline |
+| **chromatics** | `blue` / `red` / `yellow` / `green` | `1.0` | `1.0` | `1.0` | `1.0` | Standard dye pigment |
+
+**Physical & Geological Monotonicity**
+
+* **Density ($\rho$)** is strictly ordered across physical classes: `thatches`/`cotton` (`1.0`) $<$ `wood` (`1.25`) $<$ `clay` (`1.5`) $<$ `limestone`/`feldspar` (`2.0`) $<$ `granite` (`2.25`) $<$ `marble` (`2.4`) $<$ `copper`/`iron` (`2.5`) $<$ `gold` (`3.0`).
+* **Scarcity ($\sigma$)** is strictly monotonic within every genus, including `geologics` (`1.5 < 1.75 < 2.0 < 2.5`) and `metallics` (`2.0 < 3.0 < 5.0`).
+
+**One Mathematical Constraint to Note (`cotton` vs. `gold`)**
+Because `materials/main.yaml` currently places `cotton` at `5.0` and `gold` at `15.0`, their ratio is fixed at $3.0$:
+
+$$\frac{\rho(\text{gold})}{\rho(\text{cotton})} \cdot \frac{\sigma(\text{gold})}{\sigma(\text{cotton})} = \frac{15.0}{5.0} = 3.0$$
+
+Keeping `gold` at $3\times$ the density of `cotton` (`3.0` vs. `1.0`) forces $\sigma(\text{cotton}) = \sigma(\text{gold}) = 5.0$ under exact reproduction. If you want `gold` strictly scarcer than `cotton` while keeping the exact same global ordering (`granite < cotton = copper < marble < iron < gold`), bumping `gold` alone to `density: 3.0, scarcity: 6.0` ($\mu = 18.0$) breaks the tie cleanly without disturbing any other material.
+
+---
+
+### 2. Model, Index, and Downstream Payoff
+
+**`MaterialPartition` (`src/app/models/configurations/assets/materials.py`)**
+
+```python
+@dataclass(slots=True, frozen=True)
+class MaterialPartition:
+    density: float = 1.0
+    scarcity: float = 1.0
+    biomes: Tuple[Enumerated[Biomes], ...] = ()
+    moisture: Optional[float] = None
+    adjacent: Optional[Enumerated[Geologics]] = None
+
+```
+
+**`MaterialIndex` (`src/app/game/logic/relations/materials.py`)**
+Replace `_material_weights` / `material_weight(...)` with three focused accessors compiled directly from `MaterialPartition`:
+
+* `density(material_key, genus=None) -> float`: Returns $\rho_m$.
+* `scarcity(material_key, genus=None) -> float`: Returns $\sigma_m$.
+* `valuation(material_key, genus=None) -> float`: Returns $\rho_m \cdot \sigma_m$ (preserving the composite $\mu_m$ for `Materializer.cost`).
+
+
+
+**Direct Phase 11 & Economy Payoff**
+
+* **`Cartographer` (Phase 11)**: When multiple `Geologics` are eligible at a coordinate (e.g., `limestone` and `feldspar` on a wet `tropic` tile, or `feldspar` and `marble` near limestone), `Cartographer` can sample inversely by scarcity ($P(m) \propto 1 / \sigma_m$) using `materials.scarcity(m)` instead of introducing separate spawn-weight constants.
+* **`Materializer` & `Commerce` (Phase `n`)**: Right now `Materializer.cost` uses `valuation` ($\rho \cdot \sigma$) so existing crafting quantities stay unchanged. Once `Commerce` introduces unit prices, `Materializer` can cleanly decouple raw physical quantity ($\propto N \cdot \rho \cdot \delta$) from unit market price ($\propto \sigma$).
+
+Do you want `Materializer.cost` to keep using the composite product $\rho \cdot \sigma$ through Phase 11 (preserving exact current item quantities), or switch raw crafting quantities to `density` ($\rho$) right away?
+
+---
+
 - spawn falling leaves effects under trees during autumn.
 
+---
 
 ## 1. Engine Profile Analysis (`world-01` UAT)
 

@@ -93,10 +93,6 @@ recipes:
       frame: binary
       animation: none
       hitbox: switch
-    obstacles:
-      frame: single
-      animation: none
-      hitbox: static
     plates:
       frame: binary
       animation: none

@@ -817,6 +817,82 @@ flowchart LR
     * `MainController.select`: `Selections.NEW` emits `NewEvent()`, while `Selections.LOAD` continues emitting `StateEvent(id=settings.NEW_BOARD)` so `world-01` prototyping remains intact.
     * `Engine.__init__`: Registers `NewEvent: NewEventHandler()` in `self.handlers`.
 
+##### User Review VI
+
+These properties on GeographyProperties are going to need explaining:
+
+```
+ `elevation_min`, `elevation_max`, `moisture_min`
+```
+
+I don't believe the first two are required. Nor are they "relations". They can be derived from the hitboxes. The last is needed for alluvial formations. However, that seems more like a property of the Material itself, not the Formation, e.g. in reality the formation of limestone around alluival plains is not dependent on the structure of formation; that's a reversal of the causal chain. it is because limestone has certain properties that is predisposed to exist in formations around alluvial plains. So, what I am saying is, it seems like this should be a configuration in the MaterialIndex. However, I am not sure how this will alter the tasking. I suppose the Designer will need to be injected with the MaterialIndex.
+
+##### Architectural Analysis VII
+
+`elevation_min`, `elevation_max`, and `moisture_min` were introduced to encode the formation spawn rules from `User Review II` (`basements`/`boulders`/`stones` at $E = 0$ near fluid; `buttes` at $E \gt 1$; `crags` at $E \gt 3$). You are right that none of the three are cross-asset relations, and moving material genesis into `MaterialIndex` fixes the causal direction cleanly.
+
+###### A. `elevation_min` & `elevation_max` vs. Hitbox Derivation
+
+There are two separate elevation concepts in Phase 11:
+
+1. **Structural height ($\Delta E$)** on multi-tier assets (`shelves`, `mesas`, `ridges`, `plateaus`, `ledges`): Derived directly from `max(properties.hitboxes.keys())`.
+2. **Spawn elevation band ($E$)** on single-tier obstacles (`List[Hitbox]`, $\Delta E = 0$): Hitboxes carry no elevation tier keys, and hitbox area alone cannot separate all seven obstacle formations globally—alluvial `stones` ($16 \times 15 = 240\text{ px}^2$ at $E = 0$) and `basements` ($52 \times 11 = 572\text{ px}^2$ at $E = 0$) are smaller than mountain `crags` ($31 \times 36 = 1116\text{ px}^2$ at $E \gt 3$) and `buttes` ($49 \times 60 = 2940\text{ px}^2$ at $E \gt 1$).
+
+However, **once `GeographyRelations` partitions obstacles by cross-asset relation**, hitbox area *does* handle the remaining elevation ordering without `elevation_min` / `elevation_max`:
+
+| Formation Group | `GeographyRelations` | Spawn Rule |
+| --- | --- | --- |
+| **Cave** (`beds`, `tors`) | `environ: [cave]` | Excluded from overworld generation. |
+| **Alluvial** (`basements`, `boulders`, `stones`) | `fluid: water` | Ground tier ($E = 0$) where `moisture > 0`. |
+| **Upland / Mountain** (`buttes`, `crags`) | `null` | Elevated tiles ($E \gt 0$), ranked/weighted inversely by **hitbox area** (`buttes` $2940\text{ px}^2$ favored at lower elevated tiers; `crags` $1116\text{ px}^2$ favored at higher tiers). |
+
+`GeographyRelations` collapses back to pure foreign keys:
+
+```python
+@dataclass(slots=True)
+class GeographyRelations:
+    environ: Optional[List[Enumerated[Biomes]]] = None
+    fluid: Optional[str] = None
+
+```
+
+###### B. Moving Genesis Rules to `MaterialIndex` (Morphology vs. Composition)
+
+Separating **Formation shape** from **Geologic material** aligns the data model with the physical causal chain:
+
+* **`TerrainIndex`** answers *which shape can form here* using `family`, `relations` (`environ`, `fluid`), and hitbox-derived size/tier.
+* **`MaterialIndex`** answers *which Geologic material forms here* using genesis constraints declared on `MaterialsConfiguration`.
+
+In `src/app/models/configurations/assets/materials.py`, `BlueprintSpace.partitions` already maps each key to a structured `BlueprintPartition(delta, substrate, obstacle)`. Promoting `MaterialSpace.partitions` from bare `float` weights to an analogous `MaterialPartition` keeps the configuration schema symmetric:
+
+```python
+@dataclass(slots=True, frozen=True)
+class MaterialPartition:
+    weight: float = 1.0
+    biomes: Tuple[Enumerated[Biomes], ...] = ()
+    moisture: Optional[float] = None
+    adjacent: Optional[Enumerated[Geologics]] = None
+
+```
+
+In `src/data/configurations/assets/materials/main.yaml`:
+
+```yaml
+    geologics:
+      partitions:
+        limestone: { weight: 3.0, moisture: 0.25 }
+        feldspar:  { weight: 3.5, biomes: [marsh, tropic] }
+        granite:   { weight: 4.5, biomes: [tundra, highland] }
+        marble:    { weight: 6.0, biomes: [tropic, desert], adjacent: limestone }
+
+```
+
+`MaterialIndex.material_weight()` simply reads `spec.weight` (preserving backward compatibility with `Materializer`), while a new query—e.g. `MaterialIndex.geologics(biome, moisture, adjacent_present=())`—evaluates eligibility directly from `materials/main.yaml` instead of hardcoding geologic rules in `TerrainIndex` or `settings.py`.
+
+###### Summary
+
+Injecting `MaterialIndex` into `Designer` mirrors `Migrator.__init__(board, properties, configurations, decomposer, materials)` in `Builder.build_board()`, so no new plumbing is required. `Designer` passes `self.terrain` and `self.materials` into stateless `Cartographer.generate_formations(...)`.
+
 ##### Goals
 
 ###### Goal: Biome Semantics, Unified Relations & Generalized Geography Schemas
@@ -854,16 +930,13 @@ flowchart LR
 *Objective*: Induct `Biomes`, `Families`, `TerrainIndex`, and the four `Geography` instances into semantics, Pydantic schemas, recipes, materials, and asset manifests, resolving all YAML hitbox and schema discrepancies.
 
 * [x] Subtask: Add `Biomes`, `Families` (`banks`, `surfaces`, `sinks`, `obstacles`, `rostrums`, `platforms`, `differentials`), `Relations.TERRAIN` (replacing `Relations.SHORELINES`), `AssetInstances` (`STRATA`, `LANDSCAPES`, `FORMATIONS`), `FrameRecipes.BIOME`, `HitboxRecipes.ELEVATED`, and `Menus.NEW` to `src/app/static/semantics.py`; remove `AssetInstances.OBSTACLES`.
-* [ ] Subtask: Refactor `GeographyProperties` in `src/app/models/properties/assets.py` to declare `family`, `relations: Optional[GeographyRelations]` (with unified `environ: Optional[List[Enumerated[Biomes]]]`, `fluid`, `elevation_min`, `elevation_max`, `moisture_min`), `material: Optional[Material]`, `mass`, and `hitboxes: Optional[Union[Dict[int, List[Hitbox]], List[Hitbox]]]` (removing top-level `thickness`, `environ`, `fluid`).
+* [x] Subtask: Refactor `GeographyProperties` in `src/app/models/properties/assets.py` to declare `family`, `relations: Optional[GeographyRelations]` (with unified `environ: Optional[List[Enumerated[Biomes]]]`, `fluid`), `material: Optional[Material]`, `mass`, and `hitboxes: Optional[Union[Dict[int, List[Hitbox]], List[Hitbox]]]` (removing top-level `thickness`, `environ`, `fluid`).
 * [ ] Subtask: Refactor `src/app/models/state/assets/geography.py` into base `GeographyState` with subclasses `ShorelineState`, `StrataState` (`biome`, `season`), `LandscapeState` (`biome`, `season`), and `FormationState` (`material`). Add cached seasonal era and `_keys` fields to `MultiplierState` for elevated `Environ` rendering, and add `derived: bool = False` on `FluidState` for elevation-drop continuations.
 * [x] Subtask: Register `geography.strata`, `geography.landscapes`, and `geography.formations` in `src/data/configurations/assets/recipes/main.yaml` (removing `objects.obstacles`), and add `landscapes: -2` under `substrates` in `src/data/configurations/assets/materials/main.yaml`.
 * [ ] Subtask: Fix and finalize `src/assets/geography/main.yaml`:
-    * Move `environ: [<biome>]` and `fluid` under `relations` and replace `thickness: 16` with canonical strip hitbox `pos(0, 0), dim(96, 16)` on all 7 `banks`.
-    * Add `material: { genus: geologics }` and appropriate `relations` (`environ: [cave]` on `beds`/`tors`; `elevation_min` on `buttes`/`crags`; `elevation_max: 0` + `moisture_min` on alluvial `basements`/`boulders`/`stones`) across all 9 `formations`.
-    * Normalize `priority: 0` on `landscapes`, `formations`, and `strata`.
-    * Verify `buttes` PNG height (`64x91` vs. `64x61`); replace hollow Key `0` strips on `shelves` and `ridges` with solid AABBs; define `0`/`1`/`2` tiered hitboxes on `mesas` and `plateaus`; populate `ledges` (`96x64`, Key `0` flanking walls, Key `1` central tread).
-    * Migrate any legacy `objects.obstacles` references in state files or fixtures to `geography.formations`.
+    * replace hollow Key `0` strips on `shelves` and `ridges` with solid AABBs; define `0`/`1`/`2` tiered hitboxes on `mesas` and `plateaus`; populate `ledges` (`96x64`, Key `0` flanking walls, Key `1` central tread).
 * [ ] Subtask: Implement `TerrainIndex` in `src/app/game/logic/relations/terrain.py` (`from_properties(shorelines, strata, formations, landscapes)`), absorbing `ShorelineIndex.resolve` and exposing material-level (`Geologics`) and asset-level (`Formations`) eligibility queries backed by `LIMESTONE_MOISTURE_THRESHOLD` and `MARBLE_LIMESTONE_RADIUS` in `src/app/static/settings.py`. Wire `Relations.TERRAIN` in `Builder.build_relations` and `FluidMechanics`.
+    * **NOTE**: Compile purely from `(shorelines, strata, formations, landscapes)` using `family`, `relations` (`environ`, `fluid`), and hitbox-derived metrics (tier `delta`, obstacle hitbox area). Remove all `Geologics` material logic from `TerrainIndex` and drop `LIMESTONE_MOISTURE_THRESHOLD` from `settings.py` (only `MARBLE_LIMESTONE_RADIUS` remains a spatial radius constant in `settings.py`, or optional radius field on `MaterialPartition`).
 
 **2. Task: ECS Frame, Hitbox, and Cradle Spawning Components**
 
@@ -894,15 +967,11 @@ flowchart LR
 
 * [ ] Subtask: Implement `Environator` in `src/app/services/generators/game/environator.py` hardcoded to `medium` ($3200 \times 3200$, $100 \times 100$ tiles, $5 \times 3$ latitudinal biome grid with column widths `[33, 34, 33]` and row heights `20`), generating a discrete elevation field honoring $G \le S \le M$ mean ordering, coalescing contiguous `(biome, elevation)` cells into `Multiple(nx, ny)` `Environ` tiles, and exposing down-gradient `water` spring seeding.
 * [ ] Subtask: Extend `Cartographer` with two-stage geological synthesis:
-1. `generate_strata_and_landscapes(layer, board, terrain_index)`: Deterministic `ledges` on south-facing $\Delta E = 1$ borders; elevation- and faultline-weighted `shelves`, `mesas`, `mounds`, and `holes`.
-2. `generate_formations(layer, board, terrain_index)`: Post-`MoistureField` pass (excluding active fluid corridors) placing alluvial (`E == 0`, wet), mountain (`buttes` $E \gt 1$, `crags` $E \gt 3$), and `rostrums` (`plateaus`, `ridges`), resolving `limestone`/`feldspar`/`granite` in Pass 2A and `marble` within $R_{\text{marble}}$ of placed `limestone` in `tropic`/`desert` in Pass 2B.
-
-
+    1. `generate_strata_and_landscapes(layer, board, terrain_index)`: Deterministic `ledges` on south-facing $\Delta E = 1$ borders; elevation- and faultline-weighted `shelves`, `mesas`, `mounds`, and `holes`.
+    2. `generate_formations(layer, board, terrain_index)`: Post-`MoistureField` pass (excluding active fluid corridors) placing alluvial (`E == 0`, wet), mountain (`buttes` $E \gt 1$, `crags` $E \gt 3$), and `rostrums` (`plateaus`, `ridges`), resolving `limestone`/`feldspar`/`granite` in Pass 2A and `marble` within $R_{\text{marble}}$ of placed `limestone` in `tropic`/`desert` in Pass 2B.
 * [ ] Subtask: Implement `Designer` in `src/app/services/orchestration/designer.py` as a time-sliced `Board` hydrator (`active: bool`, `current: int`, `maximum: int`, `step(budget_ms=16)`, `reset()`, `inject_player(player_state=None)`) executing directly on `self.board`:
-1. `Environator` tiles $\to$ `Cartographer` Pass 1 (`Strata`/`Landscapes`) $\to$ `Environator` springs $\to$ `Perimeter` & `Actuator` + `MoistureField` $\to$ `Cartographer` Pass 2A/2B (`Formations`) $\to$ `Perimeter`, `Actuator`, and `Cartographer` (`Shorelines`) finalization.
-2. Resolves a dry, unobstructed `Environ` tile (spiraling outward from the central `temperate` band) and spawns the `Player` Asset onto `self.board` via `Cradle`.
-
-
+    1. `Environator` tiles $\to$ `Cartographer` Pass 1 (`Strata`/`Landscapes`) $\to$ `Environator` springs $\to$ `Perimeter` & `Actuator` + `MoistureField` $\to$ `Cartographer` Pass 2A/2B (`Formations`) $\to$ `Perimeter`, `Actuator`, and `Cartographer` (`Shorelines`) finalization.
+    2. Resolves a dry, unobstructed `Environ` tile (spiraling outward from the central `temperate` band) and spawns the `Player` Asset onto `self.board` via `Cradle`.
 * [ ] Subtask: Add `board.designer` / `board.set_designer(designer)` to `Board` and wire `Designer` independently in `Builder.build_board()`. Guard `Migrator`'s `Actuator.pump` loop to iterate only root non-derived `Fluid` emitters.
 
 **5. Task: Parallel "New Game" Event, Handler, and Controller Pipeline**
@@ -923,6 +992,40 @@ flowchart LR
 * [!: Dependent on User Acceptance Testing] Subtask: Add unit tests for `Actuator` sink termination on `holes` (zero pool, zero branches), `ProjectileMechanics` pass-through over `holes`, and `NavigationMechanics` path exclusion around `holes` and `formations`.
 * [!: Dependent on User Acceptance Testing] Subtask: Add unit tests verifying `Environator` biome grid coverage, mean elevation ordering ($G \le S \le M$), tile coalescing, `Designer` time-sliced direct `Board` hydration with dry non-occluded `Player` injection, `NewEventHandler`/`NewController` lifecycle (including abort cleanup), and `Board.serialize()` round-trip persistence.
 * [!: Dependent on User Acceptance Testing] Subtask: Add unit tests verifying multi-elevation `Fluid` drop continuations in `Actuator`, per-tier shoreline synthesis in `Cartographer`, and elevation-isolated Fluid immersion in `fields.py`.
+
+
+
+
+
+
+
+
+
+Below are the exact adjustments to Tasks 1, 4, and 6 (Tasks 2, 3, and 5 are unaffected):
+
+#### Task 1 Updates (Semantics, Properties, Materials & `TerrainIndex`)
+
+
+* **Promote `MaterialSpace.partitions` to `MaterialPartition**`:
+* Add `MaterialPartition(weight, biomes, moisture, adjacent)` in `src/app/models/configurations/assets/materials.py` (and reconcile the `host` vs. `hosts` field mismatch on `MaterialSpace`).
+* Update `src/data/configurations/assets/materials/main.yaml` to encode `limestone` (`moisture`), `feldspar` (`biomes`), `granite` (`biomes`), and `marble` (`biomes`, `adjacent: limestone`) alongside `landscapes: -2` under `substrates`.
+* Update `MaterialIndex` (`src/app/game/logic/relations/materials.py`) to compile genesis metadata in `from_configuration()` and expose `geologics(biome, moisture, adjacent_present)` while keeping `material_weight()` unchanged.
+
+
+#### Task 4 Updates (`Cartographer`, `Designer`, `Builder`)
+
+* **`Cartographer.generate_formations(layer, board, terrain_index, materials)`**:
+* Queries `terrain_index` for eligible formation *shapes* (alluvial `fluid`-bound obstacles at $E = 0$ with `moisture > 0`; upland `obstacles` at $E \gt 0$ weighted inversely by hitbox area; `rostrums` following elevation/faultline nucleation).
+* Queries `materials.geologics(biome, moisture, adjacent_present)` to resolve the `Geologics` *material* for each placement (Pass 2A without `adjacent_present`, Pass 2B with `limestone` within $R_{\text{marble}}$).
+
+
+* **`Designer.__init__`**: Accept `materials: MaterialIndex` alongside `board`, `terrain_index`, and `properties`, wired in `Builder.build_board()` from `self.relations[Relations.MATERIALS]`.
+
+#### Task 6 Updates (Unit Verification)
+
+* Split eligibility tests across the two indices:
+* `MaterialIndex` tests verify `MaterialPartition` weight compatibility and `geologics(biome, moisture, adjacent_present)` eligibility (`limestone`, `feldspar`, `granite`, `marble`).
+* `TerrainIndex` tests verify shoreline resolution, `environ`/`fluid` filtering (cave exclusion, alluvial vs. upland partitioning), and hitbox-area ordering across upland obstacles (`buttes` vs. `crags`).
 
 ---
 
