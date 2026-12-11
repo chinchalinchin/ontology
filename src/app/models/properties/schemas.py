@@ -16,7 +16,7 @@ from dataclasses import (
 )
 
 # Application Libraries
-from app.models.properties.assets import (
+from app.models.properties.assets.assets import (
     CraftProperties,
     CursorProperties,
     EffectProperties,
@@ -54,6 +54,9 @@ class EffectPropertyInstances:
 @dataclass(slots=True)
 class GeographyPropertyInstances:
     shorelines: Dict[str, GeographyProperties] = field(default_factory=dict)
+    strata: Dict[str, GeographyProperties] = field(default_factory=dict)
+    landscapes: Dict[str, GeographyProperties] = field(default_factory=dict)
+    formations: Dict[str, GeographyProperties] = field(default_factory=dict)
 
 @dataclass(slots=True)
 class ObjectPropertyInstances:

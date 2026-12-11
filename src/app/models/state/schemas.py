@@ -40,7 +40,10 @@ from app.models.state.assets import (
     CharacterState,
     CraftState,
     ResourceState,
-    StairState
+    StairState,
+    StrataState,
+    LandscapeState,
+    FormationState
 )
 
 # --------------------------------------------------------------
@@ -66,6 +69,12 @@ class EffectStateInstances:
     reactables: List[ReactableState] = field(default_factory=list)
     fluids: List[FluidState] = field(default_factory=list)
 
+@dataclass(slots=True)
+class GeographyStateInstances:
+    strata: List[StrataState] = field(default_factory=list)
+    formations: List[FormationState] = field(default_factory=list)
+    landscapes: List[FormationState] = field(default_factory=list)
+    
 @dataclass(slots=True)
 class ObjectStateInstances:
     chests: List[ContainerState] = field(default_factory=list)
