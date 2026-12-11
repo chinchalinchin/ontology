@@ -20,7 +20,7 @@ import logging
 import app.static.settings as settings
 from app.assets.base import Frame
 from app.models.properties import GeographyProperties
-from app.models.state import ShorelineState
+from app.models.state import ShorelineState, AssetState
 from app.static.semantics import (
     Directions,
     Seasons,
@@ -29,6 +29,24 @@ from app.static.semantics import (
 logger = logging.getLogger(__name__)
 
 
+class BiomeFrame(Frame):
+    """
+    ## BiomeFrame
+    """
+
+    def index(
+        self,
+        id: str,
+        properties: GeographyProperties,
+    ) -> Dict[str, Tuple[int, int, int, int]]:
+        """"""
+        pass
+
+    def keys(self, id: str, state: AssetState) -> List[Tuple[str, int, int]]:
+        """"""
+        pass
+
+        
 class CardinalFrame(Frame):
     """
     ## CardinalFrame

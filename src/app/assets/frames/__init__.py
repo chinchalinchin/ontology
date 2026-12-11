@@ -15,6 +15,7 @@ from app.assets.frames.effects import (
     FluidFrame
 )
 from app.assets.frames.geography import (
+    BiomeFrame,
     CardinalFrame
 )
 from app.assets.frames.objects import (
@@ -47,6 +48,7 @@ __all__ = [
     'FluidFrame',
     'TraversalFrame',
     'CardinalFrame',
+    'BiomeFramem',
     'MeterFrame',
     'IconFrame',
     'PaneFrame',

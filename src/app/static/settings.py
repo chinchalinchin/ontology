@@ -26,8 +26,11 @@ TIME_FORMAT: Final[str] = "%Y%m%d_%H%M%S"
 SEPARATOR: Final[str] = os.getenv("ONTOLOGY_SEPARATOR", "-")
 """Separator used by registry indexing to separate asset keys."""
 
-NEW_BOARD: Final[str] = os.getenv("ONTOLOGY_NEW_BOARD", "world-01")
-"""Key used to instantiate new game states."""
+PROTOTYPE_BOARD: Final[str] = os.getenv("ONTOLOGY_PROTOTYPE", "world-prototype")
+"""Dedicated Board for prototyping Assets."""
+
+NEW_BOARD: Final[str] = os.getenv("ONTOLOGY_NEW", "world-new")
+"""Placeholder name for new games until naming conventions are in place."""
 
 MIGRATOR_DELAY: Final[int] = int(os.getenv("ONTOLOGY_MIGRATOR_DELAY", "1"))
 """Delay interval in seconds for state migrations."""

@@ -1,4 +1,3 @@
-
 """
 @domain.model
 @app.config
@@ -12,13 +11,12 @@ Material Configuration Models.
 # Standard Libraries
 from typing import (
     Dict,
-    List,
     Union,
     Optional,
     Tuple
 )
 from dataclasses import (
-    dataclass, 
+    dataclass,
     field
 )
 
@@ -64,13 +62,11 @@ class MaterialPartition:
 
 @dataclass(slots=True, frozen=True)
 class MaterialSpace:
-    hosts: Optional[
-        List[Enumerated[Materials]]
-    ] = None
+    hosts: Tuple[Enumerated[Materials], ...] = ()
     partitions: Dict[Union[
-        Enumerated[Organics], 
-        Enumerated[Chromatics], 
-        Enumerated[Ceramics], 
+        Enumerated[Organics],
+        Enumerated[Chromatics],
+        Enumerated[Ceramics],
         Enumerated[Metallics],
         Enumerated[Geologics]
     ], MaterialPartition] = field(default_factory=dict)
@@ -98,14 +94,14 @@ class BlueprintSpace:
 @dataclass(slots=True, frozen=True)
 class MaterialsConfiguration(Configuration):
     genera: Dict[
-        Enumerated[Materials], 
+        Enumerated[Materials],
         MaterialSpace
     ] = field(default_factory=dict)
     blueprints: Dict[
-        Enumerated[Blueprints], 
+        Enumerated[Blueprints],
         BlueprintSpace
     ] = field(default_factory=dict)
     substrates: Dict[
-        Enumerated[AssetInstances], 
+        Enumerated[AssetInstances],
         Substrates
     ] = field(default_factory=dict)

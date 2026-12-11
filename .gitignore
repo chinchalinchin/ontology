@@ -12,7 +12,6 @@ site/**
 **/.pytest_cache/**
 **/.vscode/**
 **/logs/**
-**/new.py
 **/*.pstats
 !**/latest.pstats
 **/*.o

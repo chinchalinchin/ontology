@@ -35,23 +35,21 @@ Selecting "*Load*" reads a persisted World State from the State Directory and pa
 When the User selects "*New Game*" or "*Load Game*" from the [Main Menu](./06-widgets.md#menu-data), an [Event](./06-widgets.md#concept-asychronicity) is thrown to the [Engine Bus](./00-overview.md#component-engine), signaling the onset of the hydration phase.
 
 1. **Generation**: 
-    - **Load Flow**: The [LoadController](./06-widgets.md#controllers) calls the Migrator each frame. The Migrator applies calls the [AssetFactory](./00-overview.md#service-factories) to generate batches of Assets from the State file. As it does so, the AssetFactory injects Frame, Animation, Hitbox, Properties, and State components, and then yields execution back to the Engine.
-    - **New Flow**: TODO
-2. **Prewarming**: Concurrently, the Registry parses a queue of keys, loading Asset files into memory.
-3. **Allocation**: 
-    - **Load Flow**: Once hydration is complete, the Migrator triggers the Screen to reallocate canvases for rendering.
-4. **Execution**: 
-    - **Load Flow**: The LoadController emits a [TerminalEvent](./06-widgets.md#events), popping the loading screen, activating the Board, and unpausing the [World Mechanics](./05-mechanics.md#mechanics-world).
-    - **New Flow**: TODO
+    * **Load**: The [LoadController](./06-widgets.md#menus-controllers) steps the Migrator each frame, reading a saved State file and instantiating Assets onto the Board via the AssetFactory, followed by Perimeter generation and [Fluid](./09-world.md#effect-fluids) propagation.
+    * **New**: The [NewController](./06-widgets.md#menus-controllers) steps the Designer each frame, procedurally generating [Environ Tiles](./01-assets.md#tile-environ), [Fluids](./09-world.md#effect-fluids), [Geography](./09-world.md#category-geography), and the Player directly onto the Board.
+
+2. **Prewarming**: Concurrently, the Registry parses queued keys and loads Asset textures into memory.
+3. **Allocation**: Once hydration and prewarming finish, the active Controller reallocates Screen canvases for each Layer on the Board.
+4. **Execution**:  The Controller emits a [TerminalEvent](./06-widgets.md#events),dimssing the [Menu](./06-widgets.md#configuration-menus) and unpausing the [World Mechanics](./05-mechanics.md#mechanics-world).
 
 ### Specification: Engine Loop
 
-The Engine delegates behavior to [Mechanics](./05-mechanics.md). Rather than the [Engine](./00-overview.md#component-engine) passing arguments to a system, a Mechanic is responsible for querying the [Board](./00-overview.md#component=board) for the exact data it requires, processing the state, and optionally pushing Events to the Engine Bus.
+The Engine delegates behavior to [Mechanics](./05-mechanics.md). Rather than the [Engine](./00-overview.md#component-engine) passing arguments to a system, a Mechanic is responsible for querying the [Board](./00-overview.md#component=board) for the exact data it requires, processing the state, and optionally pushing Events back to the Engine Bus for processing.
 
-Mechanics are segregated into `core` pipelines and `world` pipelines by the [Engine](./00-overview.md#component-engine).
+Mechanics are segregated into `core` and `world` pipelines by the [Engine](./00-overview.md#component-engine).
 
-* **Core Mechanics:** Systems that must execute every tick regardless of the Board State. This includes [MenuMechanics](./05-mechanics.md#core) (to process input and layout traversals), [AnimationMechanics](./05-mechanics.md#core) (to keep Assets animating), and RemoveMechanics (to optimize memory).
-* **World Mechanics:** Systems that govern logic, physics, and behavior. This includes [MotionMechanics, CombatMechanics, and PlayerMechanics](./05-mechanics.md). These Mechanics only execute if the Board is unpaused. When an [Event](./06-widgets.md#events) fires and a [Menu](./06-widgets.md#configuration-menus) is pushed to the [Screen](./00-overview.md#component-screen), the [Board](./00-overview.md#component-board) is paused. The Engine skips the World Mechanics loop entirely. The World freezes, but Core Mechanics continue ticking, allowing the User to navigate the Menu.
+* **Core Mechanics:** Systems that execute every tick regardless of the Board State. This includes [MenuMechanics](./05-mechanics.md#core) (to process input and layout traversals), [AnimationMechanics](./05-mechanics.md#core) (to keep Assets animating), and RemoveMechanics (to optimize memory).
+* **World Mechanics:** Systems that govern logic, physics, and behavior. This includes [MotionMechanics, CombatMechanics, and PlayerMechanics](./05-mechanics.md). These Mechanics only execute if the Board is unpaused. When an [Event](./06-widgets.md#events) fires and a [Menu](./06-widgets.md#configuration-menus) is pushed to the [Screen](./00-overview.md#component-screen), the [Board](./00-overview.md#component-board) is paused. When this occurs, the Engine skips the World Mechanics loop entirely. The World freezes, but Core Mechanics continue ticking, allowing the User to navigate the Menu.
 
 ### Specification: Board Caches
 
@@ -75,7 +73,7 @@ $$
 
 #### Rendering: Sort
 
-The [Screen](./00-overview.md#component-screen) calculates rendering order using Elevations, Substrates, ground baseline, and a static priority:
+The [Screen](./00-overview.md#component-screen) calculates rendering order of Assets using Elevations, Substrates, the Asset's "footprint" (vertical position + vertical dimension), and a static co-planar priority,
 
 $$
 \text{sortkey}(A) = \Big(A.\text{elevation}, A.\text{substrate}, \text{ground}(A), A.\text{properties.priority}\Big)

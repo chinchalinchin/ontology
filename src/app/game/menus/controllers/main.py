@@ -23,6 +23,7 @@ from app.game.menus.controllers.base import MenuController
 from app.game.menus.core import Menu
 from app.models.menus import (
     StateEvent, 
+    NewEvent,
     TerminalEvent,
     MenuEvent
 )
@@ -54,12 +55,12 @@ class MainController(MenuController):
         if selection == Selections.NEW:
             # Terminate the Main Menu before triggering the State transition
             bus.append(TerminalEvent())
-            bus.append(StateEvent(id=settings.NEW_BOARD))
+            bus.append(NewEvent(id=settings.NEW_BOARD))
             
         elif selection == Selections.LOAD:
             # TODO: scan save slots and present StateMenu
             bus.append(TerminalEvent())
-            bus.append(StateEvent(id=settings.NEW_BOARD))
+            bus.append(StateEvent(id=settings.PROTOTYPE_BOARD))
 
         elif selection == Selections.MENU:
             bus.append(MenuEvent(

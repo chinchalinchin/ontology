@@ -106,6 +106,12 @@ tools:
               app: [ asset ]
               asset: [ frame ]
               category: [ objects ]
+          - title: 'Asset - Hitbox: Crafts'
+            scan:
+              domain: [ concrete ]
+              app: [ asset ]
+              asset: [ hitbox ]
+              category: [ ]
           - title: 'Relations - Terrain'
             scan:
               domain: [ logic ]

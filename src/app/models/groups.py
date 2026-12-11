@@ -21,7 +21,8 @@ from app.models.properties import (
     CursorProperties,
     EffectProperties,
     CraftProperties,
-    GeographyProperties
+    GeographyProperties,
+    SheetProperties
 )
 
 @dataclass(slots=True)
@@ -41,4 +42,10 @@ class SpawnableGroup:
     hazards: Dict[str, EffectProperties] = field(default_factory=dict)
     passive: Dict[str, EffectProperties] = field(default_factory=dict)
     struts: Dict[str, CraftProperties] = field(default_factory=dict)
+    strata:  Dict[str, GeographyProperties] = field(default_factory=dict)
+    landscapes: Dict[str, GeographyProperties] = field(default_factory=dict)
+    formations: Dict[str, GeographyProperties] = field(default_factory=dict)
+    environ: Dict[str, GeographyProperties] = field(default_factory=dict)
+    fluids:  Dict[str, GeographyProperties] = field(default_factory=dict)
     shorelines: Dict[str, GeographyProperties] = field(default_factory=dict)
+    players: Dict[str, SheetProperties] = field(default_factory=dict)

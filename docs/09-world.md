@@ -381,7 +381,11 @@ flowchart LR
     D --> E[Cartographer: Non-Marble Formations]
     E --> F[Cartographer: Marble Formations]
     F --> G[Perimeter, Actuator Refresh & Shorelines]
+    G --> H[Inject Player on Valid Dry Tile]
+
 ```
+
+Once geological and hydrological passes finish, the Designer locates an unobstructed dry Tile, injects the Player onto the Board at that coordinate and Elevation, and marks synthesis complete. The generated World exists only in memory until the Board serializes it to the State Directory. The Designer operates independently of the Migrator.
 
 ### Service: Actuator
 
