@@ -1,6 +1,6 @@
 
 {% set action = tools.parameters.manager.board.action %}
-{% set phase = tools.parameters.manager.board.phase %}
+{% set phase = tools.parameters.manager.board.phase | string %}
 {% set path = properties.paths.root + properties.paths.phases + action + "/" + action + "-" + phase + ".md" %}
 {# -------------------------------------------------  #}
 ### View: Task Board

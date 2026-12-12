@@ -45,11 +45,9 @@ from app.game.logic.relations import (
     TerrainIndex
 )
 
-# TODO: This should not be happening. Nothing should be type-checking the hitbox!
-from app.assets.hitboxes.crafts import (
-    ElevatedHitbox,
-    MaterialHitbox
-)
+# TODO: This should not be happening. 
+#       Nothing should be type-checking the hitbox!
+from app.assets.hitboxes import MaterialHitbox
 
 if TYPE_CHECKING:
     from app.game.board import Board
@@ -283,8 +281,6 @@ def _extract_tier_support_aabbs(
 
     # 2. Walkable Multi-Tier Geography (platforms, rostrums, differentials)
     for geo in board.categories(AssetCategories.GEOGRAPHY, layer):
-        if not isinstance(geo.hitbox, ElevatedHitbox):
-            continue
         surface_hbs = geo.hitbox.surface(geo.properties, geo.state, elevation)
         if not surface_hbs:
             continue

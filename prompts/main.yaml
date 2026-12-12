@@ -7,12 +7,16 @@ context: true
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
-  template: iterate/groom.md.j2
+  template: index.md.j2
 # ----------------------------------------------------
   parameters:
     description: |
-      todo
-    title: todo
+      Phase 11 has been paused to simplify some of the underlying systems before continuing with the implementation. 
+
+      The goal is to move the cache in fields.py to a dedicated module. Additionally, identify any calculations that should be pushed down into the Cython layer of the application.
+
+      Use the [Backlog Template](#template-backlog) to propose Phase 11.01 - Field Cache for User Approval before proceeding onto the implementation of Phase 11.01.
+    title: Fields Cache Refactor
 # ----------------------------------------------------
 # ----------------------------------------------------
 # ---------------------------------------------- TOOLS
@@ -28,7 +32,7 @@ tools:
       board: true
       bugs: false
       docs: true
-      templates: false
+      templates: true
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: METRICS
     # --------------------------------------------
@@ -38,13 +42,13 @@ tools:
     # ------------------------ TOOL VIEWS: METRICS
     # --------------------------------------------
     package:
-      cloud: true
-      pipeline: true
+      cloud: false
+      pipeline: false
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: SOURCE
     # --------------------------------------------
     source:
-      data: false
+      data: true
       filter: true
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: SHELL
@@ -66,28 +70,20 @@ tools:
     # --------------------------------------------
     manager:
       board:
-        phase: mcp
+        phase: 11
         action: implement
       bugs: []
       docs:
-        exclude:
-          # - 00-overview
-          # - 01-assets
-          - 02-sprites
-          - 03-compositions
-          - 04-intentions
+        include:
+          - 00-overview
+          - 01-assets
           - 05-mechanics
-          - 06-widgets
-          - 07-acoustics
-          - 08-narratives
-          - 09-ecology
-          - 10-chemistry
-          - 11-emergence
-          # - 12-architecture
+          - 09-world
+          - 12-architecture
       templates:
         # - template-docs
         - template-backlog
-        - template-bug
+        # - template-bug
         # - template-design
         # - template-merge
         # - template-review
@@ -105,57 +101,65 @@ tools:
       filter:
         default: AND
         queries:
-          - title: 'Script - Context'
+          - title: 'Application - Core'
             scan:
-              script: [ context ]
-          # - title: 'Application - Core'
-          #   scan:
-          #     domain: [ system ]
-          #     app: [ core, component ]
-          # - title: 'Application - Devices'
-          #   scan:
-          #     domain: [ user ]
-          #     app: [ device ]
-          # - title: 'Asset - Abstract'
-          #   scan:
-          #     domain: [ abstract ]
-          #     app: [ asset ]
-          # - title: 'Mechanic - Abstract'
-          #   scan:
-          #     domain: [ abstract] 
-          #     app: [ mechanic ]
-          # - title: 'Asset - Models'
-          #   scan:
-          #     domain: [ model ]
-          #     app: [ asset, core ]
-          # - title: 'Asset - Models: Sheet'
-          #   scan:
-          #     domain: [ model ]
-          #     app: [ asset ]
-          #     category: [ sheets ]
-          # - title: 'Asset - Implementations: Sheets'
-          #   scan:
-          #     domain: [ concrete ]
-          #     app: [ asset ]
-          #     category: [ sheets ]
-          # - title: 'Automata - Intentional Transitions'
-          #   scan: 
-          #     domain: [ automata ]
-          #     modality: [ intention ]
-          # - title: 'Mechanics - Intentional'
-          #   scan:
-          #     domain: [ concrete ]
-          #     app: [ mechanic ]
-          #     modality: [ intention ]
-          # - title: 'Libraries - Navigation'
-          #   scan: 
-          #     domain: [ system ]
-          #     app: [ library ]
-          #     workflows: [ navigation ]
+              domain: [ system ]
+              app: [ core, component ]
+          - title: 'Application - Board: Cache'
+            scan:
+              domain: [ system ]
+              app: [ board, module ]
+          - title: 'Application - Abstract: Asset'
+            scan:
+              domain: [ abstract ]
+              app: [ asset ]
+          - title: 'Application - Abstract: Mechanics'
+            scan: 
+              domain: [ abstract ]
+              app: [ mechanic ]
+          - title: 'Asset - Hitbox: Core'
+            scan:
+              domain: [ concrete ]
+              app: [ asset, core ]
+              asset: [ hitbox ]
+          - title: 'Logic - Predicates'
+            scan:
+              domain: [ logic ]
+              app: [ module, semantics ]
+          - title: 'Mechanics - Motion'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic ]
+              physics: [ motion ]
+          - title: 'Module - Motion: Fields'
+            scan:
+              domain: [ logic ]
+              app: [ module ]
+              physics: [ fields ]
+          - title: 'Relations - Terrain'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              workflows: [ generation ]
+          - title: 'Relations - Material'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              modality: [ material ]
+          - title: 'Library - Core: Physics'
+            scan:
+              domain: [ system ]
+              app: [ library ]
+              physics: [ motion ]
+          - title: 'Library - Core: Space'
+            scan:
+              domain: [ system ]
+              app: [ library ]
+              physics: [ space ]
       data:
-        properties: [ ]
+        properties: [ tiles, geography ]
         state: [ ]
-        configurations: [  ]
+        configurations: [ assets/materials ]
         templates: [ ]
     # --------------------------------------------
     # --------------------- TOOL PARAMETERS: SHELL

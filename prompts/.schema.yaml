@@ -165,7 +165,7 @@ tools:
       bugs: 
         - <bug-id>
       docs:
-        exclude:
+        include:
           - <doc-page>
       templates: 
         - <template>

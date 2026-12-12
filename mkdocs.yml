@@ -22,7 +22,7 @@ nav:
   - Widgets: 06-widgets.md
   - Acoustics: 07-acoustics.md
   - Plots: 08-narratives.md
-  - Ecology: 09-ecology.md
+  - World: 09-world.md
   - Chemistry: 10-chemistry.md
   - Emergence: 11-emergence.md
   - Architecture: 12-architecture.md
@@ -54,6 +54,10 @@ nav:
         - Phase 12 - Chemistry: board/phases/implement/implement-12.md
         - Phase 13 - Acoustics: board/phases/implement/implement-13.md
         - Phase 14 - Narratives: board/phases/implement/implement-14.md
+        - Phase 15 - Constructs: board/phases/implement/implement-15.md
+        - Phase 16 - Commands: board/phases/implement/implement-16.md
+        - Phase 17 - Forges: board/phases/implement/implement-17.md
+        - Phase n-1 - Knowledge: board/phases/implement/implement-n-1.md
         - Phase n - Commerce: board/phases/implement/implement-n.md
         - Phase n+1 - Towns: board/phases/implement/implement-n+1.md
       - Refactor:
@@ -89,7 +93,8 @@ nav:
         - Phase 07.03 - Gravity: board/phases/refactor/refactor-07-03.md
         - Phase 07.04 - Materialization: board/phases/refactor/refactor-07-04.md
         - Phase 07.05 - Composite Compositions: board/phases/refactor/refactor-07-05.md
-        - Phase 07.06 - Crafting: board/phases/refactor/refactor/refactor-07-06.md
+        - Phase 07.06 - Crafting: board/phases/refactor/refactor-07-06.md
+        - Phase 07.07 - Chromatization: board/phases/refactor/refactor-07-07.md
         - Phase 08.01 - Obstacle Geometry: board/phases/refactor/refactor-08-01.md
         - Phase 08.02 - Navigation Mechanics: board/phases/refactor/refactor-08-02.md
         - Phase 08.03 - Trajectory Optimization: board/phases/refactor/refactor-08-03.md
@@ -102,10 +107,14 @@ nav:
         - Phase 09.06 - Cythonization: board/phases/refactor/refactor-09-06.md
         - Phase 09.07 - Frame Caching: board/phases/refactor/refactor-09-07.md
         - Phase 09.08 - Transverse Fluid Submersion: board/phases/refactor/refactor-09-08.md
+        - Phase 09.09 - Fluid Reactables: board/phases/refactor/refactor-09-09.md
+        - Phase 09.10 - Shoreline Edges: board/phases/refactor/refactor-09-10.md
         - Phase 10.01 - Stage Hitboxes: board/phases/refactor/refactor-10-01.md
         - Phase 10.02 - Shoreline Seasonal Indexing: board/phases/refactor/refactor-10-02.md
         - Phase 10.03 - Flowers, Pixies & Reproduction: board/phases/refactor/refactor-10-03.md
         - Phase 10.04 - Cythonization: board/phases/refactor/refactor-10-04.md
+        - Phase 11.01 - Parcels: board/phases/refactor/refactor-11-01.md
+        - Phase 11.02 - Field Cache: board/phases/refactor/refactor-11-02.md
   - Appendix: 
     - Index: appendices/index.md
     - References: appendices/00-references.md

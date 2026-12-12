@@ -71,16 +71,20 @@ tools:
               domain: [ abstract ]
               app: [ menu ]
               menu: [ controller ]
-          - title: 'Mechanic - World'
+          - title: 'Logic - Predicates'
+            scan:
+              domain: [ logic ]
+              app: [ module, semantics ]
+          - title: 'Mechanics - World'
             scan:
               domain: [ concrete ]
               app: [ mechanic, world ]
-          - title: 'Mechanic - Collisions'
+          - title: 'Mechanics - Collisions'
             scan:
               domain: [ concrete ]
               app: [ mechanic ]
               workflows: [ collisions ]
-          - title: 'Mechanic - Module: Fields'
+          - title: 'Module - Motion: Fields'
             scan:
               domain: [ logic ]
               app: [ module ]
