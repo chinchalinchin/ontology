@@ -72,15 +72,23 @@ class Cartographer:
             board.remove(list(shores))
 
     @classmethod
-    def _collect_water_rectangles(cls, layer: str, board: Board) -> List[Tuple[int, int, int, int]]:
+    def _collect_water_rectangles(
+        cls,
+        layer: str,
+        board: Board,
+    ) -> Dict[int, List[Tuple[int, int, int, int]]]:
         """
         Extracts active fluid stream corridors, annular pools, and child branch
-        corridors into primitive (min_x, min_y, max_x, max_y) AABB tuples for contour sweeps.
+        corridors partitioned by discrete elevation into (min_x, min_y, max_x, max_y)
+        AABB tuples for per-tier contour sweeps.
         """
         fluids = board.instances(AssetInstances.FLUIDS, layer)
-        rects: List[Tuple[int, int, int, int]] = []
+        rects_by_elevation: Dict[int, List[Tuple[int, int, int, int]]] = {}
 
         for fluid in fluids:
+            elevation = max(0, fluid.elevation)
+            rects = rects_by_elevation.setdefault(elevation, [])
+
             fx = fluid.state.position.x
             fy = fluid.state.position.y
             fw = fluid.properties.dimensions.w
@@ -133,7 +141,7 @@ class Cartographer:
                     if rect not in rects:
                         rects.append(rect)
 
-        return rects
+        return rects_by_elevation
 
     @classmethod
     def _resolve_fluid_id(
@@ -143,12 +151,14 @@ class Cartographer:
         axis: str,
         sample_c: int,
         water_coord: int,
+        elevation: int = 0,
     ) -> Optional[str]:
         """
-        Identifies the fluid entity occupying the interior water coordinate adjacent to the margin.
+        Identifies the fluid entity occupying the interior water coordinate adjacent
+        to the margin on the specified elevation tier.
         """
         water_pos = Position(sample_c, water_coord) if axis == 'x' else Position(water_coord, sample_c)
-        fluids = board.instances(AssetInstances.FLUIDS, layer)
+        fluids = board.instances(AssetInstances.FLUIDS, layer, elevation=elevation)
 
         for fluid in fluids:
             fx = fluid.state.position.x
@@ -167,10 +177,10 @@ class Cartographer:
             # if pool and pool.w > 0 and pool.l > 0:
             #     if geometry.inside(water_pos.x, water_pos.y, [(pool.x, pool.y, pool.x + pool.w, pool.y + pool.l)]):
             #         return fluid.id
-            
+
             if predicates.in_pool(water_pos, fluid):
                 return fluid.id
-            
+
             if fluid.state.length > 0 and predicates.in_stream(water_pos, fluid):
                 return fluid.id
 
@@ -209,14 +219,16 @@ class Cartographer:
         start_c: int,
         length: int,
         fixed_coord: int,
+        elevation: int = 0,
     ) -> bool:
         """
-        Samples whether the 1D interval along active axis intersects water on the layer.
+        Samples whether the 1D interval along active axis intersects water on the layer
+        at the specified elevation tier.
         """
         mid_c = start_c + length // 2
         for c in (mid_c, start_c + 1, start_c + length - 1):
             pos = Position(c, fixed_coord) if axis == 'x' else Position(fixed_coord, c)
-            if board.fluid(layer, pos):
+            if board.fluid(layer, pos, elevation=elevation):
                 return True
         return False
 
@@ -258,7 +270,7 @@ class Cartographer:
 
         for asset in candidates:
             if asset.category in (
-                AssetCategories.SHEETS, 
+                AssetCategories.SHEETS,
                 AssetCategories.EFFECTS
             ):
                 continue
@@ -269,7 +281,7 @@ class Cartographer:
             if asset.properties.mass != 0:
                 continue
 
-            for hb in asset.hitboxes:
+            for hb in asset.hitbox.get(asset.properties, asset.state, elevation):
                 candidate_obstacles.append((
                     asset.state.position.x + hb.position.x,
                     asset.state.position.y + hb.position.y,
@@ -278,7 +290,7 @@ class Cartographer:
                 ))
 
         return bool(
-            candidate_obstacles and 
+            candidate_obstacles and
             geometry.occluded(x, y, w, l, candidate_obstacles)
         )
 
@@ -292,6 +304,7 @@ class Cartographer:
         board: Board,
         index: TerrainIndex,
         season: Optional[str],
+        elevation: int = 0,
     ) -> Optional[str]:
         """
         Evaluates a single step along a contour descriptor and returns the resolved
@@ -301,11 +314,11 @@ class Cartographer:
         probe_coord = desc['probe_coord']
         water_coord = desc.get('water_coord', desc['margin_coord'] + 16)
 
-        # 1. Water-to-water junction: skip if land-side probe intersects water
-        if cls.is_step_fluid(board, layer, axis, c, step_len, probe_coord):
+        # 1. Water-to-water junction: skip if land-side probe intersects coplanar water
+        if cls.is_step_fluid(board, layer, axis, c, step_len, probe_coord, elevation=elevation):
             logger.info(
                 f"Telemetry:Cartographer:SkipWaterJunction orientation={desc['orientation']} "
-                f"axis={axis} c={c} probe_coord={probe_coord}"
+                f"axis={axis} c={c} probe_coord={probe_coord} elevation={elevation}"
             )
             return None
 
@@ -315,20 +328,37 @@ class Cartographer:
         else:
             probe_x, probe_y, probe_w, probe_l = probe_coord, c, 1, step_len
 
-        if cls._detect_flank_occlusions(probe_x, probe_y, probe_w, probe_l, layer, board, axis=axis):
+        if cls._detect_flank_occlusions(
+            probe_x,
+            probe_y,
+            probe_w,
+            probe_l,
+            layer,
+            board,
+            axis=axis,
+            elevation=elevation,
+        ):
             return None
 
-        # 3. Adjacent background substrate tile at step midpoint
+        # 3. Adjacent coplanar background substrate tile at step midpoint
         sample_c = c + step_len // 2
         probe_pos = Position(sample_c, probe_coord) if axis == 'x' else Position(probe_coord, sample_c)
         tile = board.tile(layer, probe_pos)
-        if not tile:
+        if not tile or max(0, tile.elevation) != elevation:
             return None
 
         # 4. Relational shoreline lookup for (tile, fluid, season)
-        fluid_id = cls._resolve_fluid_id(board, layer, axis, sample_c, water_coord)
+        fluid_id = cls._resolve_fluid_id(
+            board,
+            layer,
+            axis,
+            sample_c,
+            water_coord,
+            elevation=elevation,
+        )
         return index.resolve(tile.id, fluid_id, season=season)
 
+    
     @classmethod
     def _shoreline_position(
         cls,
@@ -371,6 +401,7 @@ class Cartographer:
             orientation=segment['orientation'],
             length=segment['length'],
             hitboxes=[hb],
+            elevation=segment['elevation'],
         )
         if segment['season']:
             shore_asset.state.season = segment['season']
@@ -378,7 +409,8 @@ class Cartographer:
         logger.debug(
             f"Cartographer: Spawned shoreline '{shore_asset.name}' "
             f"(id='{shore_asset.id}', orientation='{segment['orientation']}', "
-            f"length={segment['length']}, season='{shore_asset.state.season}')"
+            f"length={segment['length']}, elevation={segment['elevation']}, "
+            f"season='{shore_asset.state.season}')"
         )
         return shore_asset
 
@@ -389,10 +421,11 @@ class Cartographer:
         layer: str,
         board: Board,
         index: TerrainIndex,
+        elevation: int = 0,
     ) -> List[Asset]:
         """
         Evaluates descriptors against substrate terrain and occluders, coalescing
-        contiguous runs into unified Shoreline entities.
+        contiguous runs into unified Shoreline entities on the target elevation tier.
         """
         if not board.cradle:
             return []
@@ -405,7 +438,16 @@ class Cartographer:
 
             for c in range(desc['start'], desc['end'], STEP_SIZE):
                 step_len = min(STEP_SIZE, desc['end'] - c)
-                shoreline_id = cls._resolve_step(desc, c, step_len, layer, board, index, season)
+                shoreline_id = cls._resolve_step(
+                    desc,
+                    c,
+                    step_len,
+                    layer,
+                    board,
+                    index,
+                    season,
+                    elevation=elevation,
+                )
 
                 if not shoreline_id:
                     if curr_seg is not None:
@@ -434,6 +476,7 @@ class Cartographer:
                     'thickness': TerrainIndex.thickness(shore_props),
                     'dimensions': shore_props.dimensions,
                     'season': season,
+                    'elevation': elevation,
                 }
 
             if curr_seg is not None:
@@ -488,15 +531,28 @@ class Cartographer:
     ) -> List[Asset]:
         """
         Synthesizes procedural shoreline assets across the aggregate water boundaries
-        of the specified layer using contour analysis.
+        of the specified layer partitioned by discrete elevation tier.
         """
-        water_rects = cls._collect_water_rectangles(layer, board)
-        if not water_rects:
+        rects_by_elevation = cls._collect_water_rectangles(layer, board)
+        if not rects_by_elevation:
             return []
 
-        logger.info(f"Telemetry:Cartographer:{layer}:CollectedWaterRects={water_rects}")
-        boundaries = geometry.contours(water_rects)
-        logger.info(f"Telemetry:Cartographer:{layer}:DerivedContours={boundaries}")
+        all_shorelines: List[Asset] = []
+        for elevation, water_rects in rects_by_elevation.items():
+            if not water_rects:
+                continue
 
-        descriptors = [cls._build_descriptor(*b) for b in boundaries]
-        return cls._coalesce_segments(descriptors, layer, board, index)
+            logger.info(
+                f"Telemetry:Cartographer:{layer}:Elevation={elevation}:CollectedWaterRects={water_rects}"
+            )
+            boundaries = geometry.contours(water_rects)
+            logger.info(
+                f"Telemetry:Cartographer:{layer}:Elevation={elevation}:DerivedContours={boundaries}"
+            )
+
+            descriptors = [cls._build_descriptor(*b) for b in boundaries]
+            all_shorelines.extend(
+                cls._coalesce_segments(descriptors, layer, board, index, elevation=elevation)
+            )
+
+        return all_shorelines

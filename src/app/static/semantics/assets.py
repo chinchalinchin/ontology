@@ -141,6 +141,7 @@ class Biomes(StrEnum):
 
 class Families(StrEnum):
     """"""
+    EMBANKMENTS     = "embankments"
     BANKS           = "banks"
     SURFACES        = "surfaces"
     SINKS           = "sinks"
@@ -148,6 +149,14 @@ class Families(StrEnum):
     ROSTRUMS        = "rostrums"
     PLATFORMS       = "platforms"
     DIFFERENTIALS   = "differentials"
+
+class Cliffs(StrEnum):
+    """"""
+    NORTH           = "north"
+    SOUTH           = "south"
+    EAST            = "east"
+    WEST            = "west"
+    FACADE          = "facade"
 
 class Frequencies(StrEnum):
     """Enumeration of Asset Frequencies."""

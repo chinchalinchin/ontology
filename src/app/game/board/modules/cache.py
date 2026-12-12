@@ -26,6 +26,7 @@ from app.models.state.core import AssetState
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
+    Families,
     Directions
 )
 
@@ -68,24 +69,6 @@ class Cache:
         """Initializes all categorical, instance, spatial grid, and layer-scoped stores."""
         self.clear()
 
-    @staticmethod
-    def _affects_statics(asset: Asset) -> bool:
-        """
-        Returns True if adding, removing, or relayering this asset alters
-        static colliders, navigational obstacles, or static environmental sensors.
-        Excludes transient effects (splashes), projectiles, and dynamic bodies (m > 0).
-        """
-        if predicates.is_weight(asset):
-            return asset.properties.mass == 0
-        return (
-            asset.category in (
-                AssetCategories.CRAFTS,
-                AssetCategories.GEOGRAPHY,
-                AssetCategories.TILES,
-                AssetCategories.RESOURCES,
-            )
-            or asset.instance == AssetInstances.FLUIDS
-        )
 
     @staticmethod
     def _asset_extent(asset: Asset) -> Tuple[int, int]:
@@ -111,6 +94,7 @@ class Cache:
 
         return (0, 0)
 
+
     def _index_static_elevations(self, layer: str, asset: Asset) -> None:
         """Registers a single static weight (m == 0) into its normalized elevation tier lists."""
         elevs = asset.hitbox.elevations(asset.properties, asset.state)
@@ -128,6 +112,7 @@ class Cache:
             if tier not in seen_tiers:
                 seen_tiers.add(tier)
                 tier_map.setdefault(tier, []).append(asset)
+
 
     def _rebuild_statics(self, layer: str) -> None:
         """Re-indexes all static weights (m == 0) by normalized elevation tier for a layer."""
@@ -148,6 +133,7 @@ class Cache:
                         tier_map.setdefault(tier, []).append(asset)
         self.cached_statics[layer] = tier_map
         self._statics_dirty.discard(layer)
+
 
     def init_layer(self, layer: str) -> None:
         """
@@ -286,12 +272,8 @@ class Cache:
             if asset.name:
                 self.assets_by_name[asset.name] = asset
 
-            if cat == AssetCategories.SHEETS and inst in (
-                AssetInstances.SPRITES,
-                AssetInstances.PLAYERS
-            ):
-                if asset.name:
-                    self.cached_characters[asset.name] = asset.state
+            if predicates.is_character(asset):
+                self.cached_characters[asset.name] = asset.state
 
             # Layerless assets (e.g., stateless Equipment wrappers) skip layer-scoped caches
             if layer is None:
@@ -307,7 +289,7 @@ class Cache:
             if asset.name:
                 self.cached_states[layer][asset.name] = asset.state
 
-            if cat != AssetCategories.TILES:
+            if predicates.is_renderable(asset):
                 self.cached_renderables[layer].append(asset)
 
             if predicates.is_weight(asset):
@@ -319,7 +301,8 @@ class Cache:
                     if layer not in self._statics_dirty:
                         self._index_static_elevations(layer, asset)
                     affected_static_layers.add(layer)
-            elif self._affects_statics(asset):
+                    
+            elif predicates.is_recurrent(asset):
                 affected_static_layers.add(layer)
 
             if inst == AssetInstances.SHORELINES:
@@ -392,7 +375,7 @@ class Cache:
         }
         affected_static_layers = {
             a.state.layer for a in removals
-            if a.state and a.state.layer and self._affects_statics(a)
+            if a.state and a.state.layer and predicates.is_recurrent(a)
         }
         affected_categories = {
             a.category for a in removals 
@@ -519,7 +502,7 @@ class Cache:
         cat = asset.category
         inst = asset.instance
         is_weight = predicates.is_weight(asset)
-        affects_static = self._affects_statics(asset)
+        affects_static = predicates.is_recurrent(asset)
 
         if old_layer is not None:
             if old_layer in self.cached_categories and cat in self.cached_categories[old_layer]:
@@ -580,7 +563,7 @@ class Cache:
         if asset.name:
             self.cached_states[new_layer][asset.name] = asset.state
 
-        if cat != AssetCategories.TILES:
+        if predicates.is_renderable(asset):
             self.cached_renderables[new_layer].append(asset)
 
         if is_weight:
@@ -744,24 +727,32 @@ class Cache:
         return self.static_versions.get(layer, 0)
 
     def get_obstacles(self, layer: Optional[str] = None) -> List[Asset]:
-        """Retrieves navigational obstacle assets for a specific layer or across all layers."""
+        """Retrieves navigational obstacle assets (including Strata, Formations, and Sinks)."""
         obstacle_keys = (
             AssetInstances.CRATES,
             AssetInstances.GATES,
             AssetInstances.STRUTS,
             AssetInstances.SIGNS,
-            AssetInstances.CHESTS
+            AssetInstances.CHESTS,
+            AssetInstances.STRATA,
+            AssetInstances.FORMATIONS,
         )
         obstacles: List[Asset] = []
         if layer is not None:
             layer_inst = self.cached_instances.get(layer, {})
             for inst_key in obstacle_keys:
                 obstacles.extend(layer_inst.get(inst_key, []))
+            for landscape in layer_inst.get(AssetInstances.LANDSCAPES, ()):
+                if landscape.properties.family == Families.SINKS:
+                    obstacles.append(landscape)
             return obstacles
 
         for layer_inst in self.cached_instances.values():
             for inst_key in obstacle_keys:
                 obstacles.extend(layer_inst.get(inst_key, []))
+            for landscape in layer_inst.get(AssetInstances.LANDSCAPES, ()):
+                if landscape.properties.family == Families.SINKS:
+                    obstacles.append(landscape)
         return obstacles
 
     def get_shorelines(self, layer: Optional[str] = None) -> List[Asset]:

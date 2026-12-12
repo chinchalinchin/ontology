@@ -10,6 +10,7 @@ Geography Property Models.
 """
 # Standard Libraries
 from typing import (
+    Dict,
     List, 
     Optional,
     Union

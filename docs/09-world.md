@@ -57,6 +57,7 @@ Fluids belong to a dedicated [Substrate](./01-assets.md#concept-appearance), `su
 * `branches: List[Branch]`
 * `hitboxes: List[Hitbox]`
 * `dirty: bool = True`
+* `derived: bool = True`
 * `_keys: Dict[int, List[Tuple[str, int, int]]] = field(default_factory=dict)` (*Cache for pre-computing fluid keys*)
 
 **Model: Branch**

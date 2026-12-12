@@ -24,7 +24,7 @@ materials:
     ceramics:
       hosts: []
       partitions:
-        clay: { demsity: 1.5, scarcity: 1.0 }
+        clay: { density: 1.5, scarcity: 1.0 }
     geologics:
       hosts: []
       partitions:

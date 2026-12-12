@@ -30,6 +30,7 @@ from app.assets.base import Singleton
 from app.static.semantics import (
     AssetInstances,
     LayerProjections,
+    Cliffs,
     Materials,
     MultiplicationStrategies,
     Substrates
@@ -254,8 +255,11 @@ class MaterialIndex(Singleton):
         self,
         instance: str,
         blueprint: Optional[str] = None,
-        projection: Optional[str] = None
+        projection: Optional[str] = None,
+        asset_id: Optional[str] = None,
+        part: Optional[str] = None
     ) -> int:
+        """Resolves intra-elevation rendering substrate across instances, blueprints, and Strata parts."""
         if (
             instance == AssetInstances.DOORS
             and projection == LayerProjections.OUT
@@ -263,6 +267,11 @@ class MaterialIndex(Singleton):
             return Substrates.OVERLAYS
         if instance == AssetInstances.STRUTS and blueprint:
             return self._blueprint_substrates.get(blueprint, Substrates.STANDARD)
+        if instance == AssetInstances.STRATA:
+            if part == Cliffs.FACADE:
+                return Substrates.STANDARD
+            if asset_id and asset_id in self._instance_substrates:
+                return self._instance_substrates[asset_id]
         return self._instance_substrates.get(instance, Substrates.STANDARD)
 
     def blueprint_delta(

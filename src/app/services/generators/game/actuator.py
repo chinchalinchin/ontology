@@ -22,16 +22,19 @@ from typing import (
 )
 
 # Application Libraries
+import app.static.settings as settings
 from app.assets.base import Asset
 from app.game.logic.modules.fields import MoistureField
 from app.models.state import (
     Branch,
+    MultiplierState,
     Pool,
 )
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
     Directions,
+    Families,
 )
 
 if TYPE_CHECKING:
@@ -51,8 +54,28 @@ logger = logging.getLogger(__name__)
 class Actuator:
     """
     Stateless service calculating raycast stream truncation, annular pooling,
-    and downstream flank bifurcation networks.
+    hydrological sink termination, multi-elevation fluid falls, and downstream
+    flank bifurcation networks.
     """
+
+    @staticmethod
+    def _is_sink(asset: Optional[Asset]) -> bool:
+        """Returns True if the struck asset is a hydrological sink Landscape."""
+        return (
+            asset is not None
+            and asset.category == AssetCategories.GEOGRAPHY
+            and asset.properties.family == Families.SINKS
+        )
+
+    @classmethod
+    def purge_derived(cls, layer: str, board: Board) -> None:
+        """Removes all managed elevation-drop continuation Fluid assets on the layer."""
+        derived = [
+            f for f in board.instances(AssetInstances.FLUIDS, layer)
+            if f.state.derived
+        ]
+        if derived:
+            board.remove(derived)
 
     @classmethod
     def _collect_obstacles(
@@ -69,7 +92,79 @@ class Actuator:
         fy = origin_y if origin_y is not None else fluid.state.position.y
         obstacle_tuples: List[Tuple] = []
 
-        # 1. Map boundaries from procedural perimeter sweep for current elevation tier
+        # 1. Environmental physical assets strictly restricted to immovable static bodies (mass == 0)
+        # Collected ahead of perimeters so static obstacles flush with tier edges trigger pooling.
+        candidates = set(board.weights(layer, elevation=elevation))
+        candidates.update(board.obstacles(layer, elevation=elevation))
+
+        for asset in candidates:
+            if asset is fluid:
+                continue
+
+            if asset.category in (
+                AssetCategories.SHEETS,
+                AssetCategories.EFFECTS,
+            ):
+                continue
+
+            if asset.instance == AssetInstances.RAFTS:
+                continue
+
+            if asset.instance == AssetInstances.GATES and (
+                asset.state.switch
+            ):
+                continue
+
+            if asset.properties.mass != 0:
+                continue
+
+            for hb in asset.hitbox.get(asset.properties, asset.state, elevation):
+                ox = asset.state.position.x + hb.position.x
+                oy = asset.state.position.y + hb.position.y
+                ow = hb.dimensions.w
+                ol = hb.dimensions.l
+
+                if direction == Directions.UP and (
+                    oy >= fy
+                ):
+                    continue
+                elif direction == Directions.DOWN and (
+                    (oy + ol) <= fy
+                ):
+                    continue
+                elif direction == Directions.LEFT and (
+                    ox >= fx
+                ):
+                    continue
+                elif direction == Directions.RIGHT and (
+                    (ox + ow) <= fx
+                ):
+                    continue
+
+                obstacle_tuples.append((ox, oy, ow, ol, asset))
+
+        # 2. Uphill Environ tiles (tile.elevation > elevation) act as static obstacles for bifurcation
+        for tile in board.instances(AssetInstances.ENVIRON, layer):
+            if tile.elevation <= elevation:
+                continue
+
+            tx = tile.state.position.x
+            ty = tile.state.position.y
+            tw = tile.dimensions.w * tile.state.multiple.nx
+            tl = tile.dimensions.l * tile.state.multiple.ny
+
+            if direction == Directions.UP and ty >= fy:
+                continue
+            elif direction == Directions.DOWN and (ty + tl) <= fy:
+                continue
+            elif direction == Directions.LEFT and tx >= fx:
+                continue
+            elif direction == Directions.RIGHT and (tx + tw) <= fx:
+                continue
+
+            obstacle_tuples.append((tx, ty, tw, tl, tile))
+
+        # 3. Map boundaries from procedural perimeter sweep for current elevation tier
         perimeters = board.perimeters.get(layer, {}).get(elevation, [])
         for b in perimeters:
             if direction == Directions.DOWN and (
@@ -96,56 +191,6 @@ class Actuator:
                 b.dimensions.l,
                 None,
             ))
-
-        # 2. Environmental physical assets strictly restricted to immovable static bodies (mass == 0)
-        candidates = set(board.weights(layer, elevation=elevation))
-        candidates.update(board.obstacles(layer, elevation=elevation))
-
-        for asset in candidates:
-            if asset is fluid:
-                continue
-
-            if asset.category in (
-                AssetCategories.SHEETS,
-                AssetCategories.EFFECTS,
-            ):
-                continue
-
-            if asset.instance == AssetInstances.RAFTS:
-                continue
-
-            if asset.instance == AssetInstances.GATES and (
-                asset.state.switch
-            ):
-                continue
-
-            if asset.properties.mass != 0:
-                continue
-
-            for hb in asset.hitboxes:
-                ox = asset.state.position.x + hb.position.x
-                oy = asset.state.position.y + hb.position.y
-                ow = hb.dimensions.w
-                ol = hb.dimensions.l
-
-                if direction == Directions.UP and (
-                    oy >= fy
-                ):
-                    continue
-                elif direction == Directions.DOWN and (
-                    (oy + ol) <= fy
-                ):
-                    continue
-                elif direction == Directions.LEFT and (
-                    ox >= fx
-                ):
-                    continue
-                elif direction == Directions.RIGHT and (
-                    (ox + ow) <= fx
-                ):
-                    continue
-
-                obstacle_tuples.append((ox, oy, ow, ol, asset))
 
         return obstacle_tuples
 
@@ -174,6 +219,143 @@ class Actuator:
             return max(0, x)
 
         return 10000
+
+    @classmethod
+    def _detect_elevation_drop(
+        cls,
+        layer: str,
+        board: Board,
+        ox: int,
+        oy: int,
+        fw: int,
+        fl: int,
+        direction: str,
+        max_len: int,
+        elevation: int,
+        probe_beyond: bool = False,
+    ) -> Optional[Tuple[int, int, Position]]:
+        """
+        Scans forward along a corridor at `elevation > 0` for the first Environ tile
+        with `tile.elevation < elevation`. When `probe_beyond` is True, also samples
+        one tile step past `max_len` to detect cliff drops coinciding with tier perimeters.
+        Returns `(drop_distance, next_elevation, continuation_origin)` or `None`.
+        """
+        if elevation <= 0:
+            return None
+
+        step = settings.TILE_HASH_SIZE
+        half = step // 2
+        scan_limit = max_len + step if probe_beyond else max_len
+        if scan_limit <= 0:
+            return None
+
+        if direction == Directions.DOWN:
+            xs = [ox + x_off for x_off in range(half, max(fw, half + 1), step)]
+            for dist in range(0, scan_limit, step):
+                py = oy + dist + half
+                for px in xs:
+                    tile = board.tile(layer, Position(px, py))
+                    if tile is not None and tile.elevation < elevation:
+                        edge_y = (py // step) * step
+                        drop_dist = max(0, edge_y - oy)
+                        facade_offset = (elevation - tile.elevation) * step
+                        return (
+                            drop_dist,
+                            tile.elevation,
+                            Position(ox, edge_y + facade_offset),
+                        )
+
+        elif direction == Directions.UP:
+            xs = [ox + x_off for x_off in range(half, max(fw, half + 1), step)]
+            for dist in range(0, scan_limit, step):
+                py = oy - dist - half
+                if py < 0:
+                    break
+                for px in xs:
+                    tile = board.tile(layer, Position(px, py))
+                    if tile is not None and tile.elevation < elevation:
+                        edge_y = ((py // step) + 1) * step
+                        drop_dist = max(0, oy - edge_y)
+                        return (
+                            drop_dist,
+                            tile.elevation,
+                            Position(ox, edge_y),
+                        )
+
+        elif direction == Directions.RIGHT:
+            ys = [oy + y_off for y_off in range(half, max(fl, half + 1), step)]
+            for dist in range(0, scan_limit, step):
+                px = ox + dist + half
+                for py in ys:
+                    tile = board.tile(layer, Position(px, py))
+                    if tile is not None and tile.elevation < elevation:
+                        edge_x = (px // step) * step
+                        drop_dist = max(0, edge_x - ox)
+                        return (
+                            drop_dist,
+                            tile.elevation,
+                            Position(edge_x, oy),
+                        )
+
+        elif direction == Directions.LEFT:
+            ys = [oy + y_off for y_off in range(half, max(fl, half + 1), step)]
+            for dist in range(0, scan_limit, step):
+                px = ox - dist - half
+                if px < 0:
+                    break
+                for py in ys:
+                    tile = board.tile(layer, Position(px, py))
+                    if tile is not None and tile.elevation < elevation:
+                        edge_x = ((px // step) + 1) * step
+                        drop_dist = max(0, ox - edge_x)
+                        return (
+                            drop_dist,
+                            tile.elevation,
+                            Position(edge_x, oy),
+                        )
+
+        return None
+
+    @classmethod
+    def _discharge_drop(
+        cls,
+        fluid: Asset,
+        board: Board,
+        origin: Position,
+        direction: str,
+        flow: int,
+        next_elevation: int,
+    ) -> None:
+        """
+        Spawns and propagates a managed derived Fluid continuation at `next_elevation`
+        when an elevated stream drops over a cliff edge within layer bounds.
+        """
+        if not board.cradle or flow <= 0:
+            return
+
+        layer = fluid.state.layer
+        sizes = board.size(layer)
+        layer_size = sizes[0] if sizes else None
+        if layer_size and layer_size.w > 0 and layer_size.l > 0:
+            if (
+                origin.x < 0
+                or origin.y < 0
+                or origin.x >= layer_size.w
+                or origin.y >= layer_size.l
+            ):
+                return
+
+        continuation = board.cradle.spawn_fluid(
+            id=fluid.id,
+            layer=layer,
+            position=origin,
+            source=direction,
+            flow=flow,
+            elevation=next_elevation,
+            derived=True,
+        )
+        board.add([continuation])
+        cls.propagate(continuation, board)
 
     @classmethod
     def _build_stream_hitbox(
@@ -213,6 +395,9 @@ class Actuator:
         oy = obstacle.state.position.y
         ow = obstacle.dimensions.w
         ol = obstacle.dimensions.l
+        if isinstance(obstacle.state, MultiplierState):
+            ow *= obstacle.state.multiple.nx
+            ol *= obstacle.state.multiple.ny
 
         fw = fluid.properties.dimensions.w
         fl = fluid.properties.dimensions.l
@@ -271,7 +456,7 @@ class Actuator:
             left_pos = Position(pool.x, y)
             right_pos = Position(max(pool.x, pool.x + pool.w - fw), y)
             return [
-                (left_pos, direction, child_flow), 
+                (left_pos, direction, child_flow),
                 (right_pos, direction, child_flow)
             ]
         elif direction == Directions.UP:
@@ -279,7 +464,7 @@ class Actuator:
             left_pos = Position(pool.x, y)
             right_pos = Position(max(pool.x, pool.x + pool.w - fw), y)
             return [
-                (left_pos, direction, child_flow), 
+                (left_pos, direction, child_flow),
                 (right_pos, direction, child_flow)
             ]
         elif direction == Directions.RIGHT:
@@ -287,7 +472,7 @@ class Actuator:
             top_pos = Position(x, pool.y)
             bottom_pos = Position(x, max(pool.y, pool.y + pool.l - fl))
             return [
-                (top_pos, direction, child_flow), 
+                (top_pos, direction, child_flow),
                 (bottom_pos, direction, child_flow)
             ]
         elif direction == Directions.LEFT:
@@ -295,7 +480,7 @@ class Actuator:
             top_pos = Position(x, pool.y)
             bottom_pos = Position(x, max(pool.y, pool.y + pool.l - fl))
             return [
-                (top_pos, direction, child_flow), 
+                (top_pos, direction, child_flow),
                 (bottom_pos, direction, child_flow)
             ]
         return []
@@ -353,14 +538,16 @@ class Actuator:
         branch_compound_hitboxes: List[Hitbox],
     ) -> None:
         """
-        Recursively raycasts flank continuation branches, partitioning secondary pools
-        and discharging child branches until flow is exhausted (Fix B016).
+        Recursively raycasts flank continuation branches, partitioning secondary pools,
+        terminating on hydrological sinks, and discharging elevation drops until flow
+        is exhausted (Fix B016).
         """
         fw = fluid.properties.dimensions.w
         fl = fluid.properties.dimensions.l
         fx = fluid.state.position.x
         fy = fluid.state.position.y
         layer = fluid.state.layer
+        elevation = fluid.elevation if fluid.elevation > 0 else 0
 
         discharges = cls._calculate_branch_discharges(
             parent_pool,
@@ -394,10 +581,28 @@ class Actuator:
                 b_max_dist,
             )
 
+            drop = cls._detect_elevation_drop(
+                layer,
+                board,
+                origin_pos.x,
+                origin_pos.y,
+                fw,
+                fl,
+                branch_dir,
+                b_len,
+                elevation,
+                probe_beyond=(b_struck is None),
+            )
+            if drop is not None:
+                drop_dist, next_e, cont_pos = drop
+                b_len = min(b_len, drop_dist)
+                b_struck = None
+                cls._discharge_drop(fluid, board, cont_pos, branch_dir, child_flow, next_e)
+
             b_pool_bounds: Optional[Pool] = None
             b_pool_hitboxes: List[Hitbox] = []
 
-            if isinstance(b_struck, Asset) and child_flow > 1:
+            if isinstance(b_struck, Asset) and child_flow > 1 and not cls._is_sink(b_struck):
                 b_pool_bounds, b_pool_hitboxes = cls._partition_pool(
                     b_struck,
                     fluid,
@@ -452,8 +657,8 @@ class Actuator:
     @classmethod
     def compile_moisture_field(cls, layer: str, board: Board) -> MoistureField:
         """
-        Constructs a MoistureField representing the linear superposition of all active
-        stream corridors, annular pools, and branches across the layer.
+        Constructs a 3D MoistureField representing the linear superposition of all active
+        stream corridors, annular pools, and branches across the layer at their elevations.
         """
         field = MoistureField()
         layer_fluids = board.instances(AssetInstances.FLUIDS, layer)
@@ -466,19 +671,20 @@ class Actuator:
             flow = fluid.state.flow
             length = fluid.state.length
             dir_val = fluid.state.source
+            z = fluid.elevation
 
             # 1. Linear parent corridor line segment
             if length > 0 and flow > 0:
                 mid_x = fx + (fw // 2)
                 mid_y = fy + (fl // 2)
                 if dir_val == Directions.DOWN:
-                    field.add_stream(mid_x, fy, mid_x, fy + length, flow)
+                    field.add_stream(mid_x, fy, mid_x, fy + length, flow, z=z)
                 elif dir_val == Directions.UP:
-                    field.add_stream(mid_x, fy, mid_x, fy - length, flow)
+                    field.add_stream(mid_x, fy, mid_x, fy - length, flow, z=z)
                 elif dir_val == Directions.RIGHT:
-                    field.add_stream(fx, mid_y, fx + length, mid_y, flow)
+                    field.add_stream(fx, mid_y, fx + length, mid_y, flow, z=z)
                 elif dir_val == Directions.LEFT:
-                    field.add_stream(fx, mid_y, fx - length, mid_y, flow)
+                    field.add_stream(fx, mid_y, fx - length, mid_y, flow, z=z)
 
             # 2. Annular pool disk source
             pool = fluid.state.pool
@@ -486,7 +692,7 @@ class Actuator:
                 cx = pool.x + (pool.w / 2.0)
                 cy = pool.y + (pool.l / 2.0)
                 radius = 0.5 * math.hypot(pool.w, pool.l)
-                field.add_pool(cx, cy, radius, flow)
+                field.add_pool(cx, cy, radius, flow, z=z)
 
             # 3. Flank child branch corridors
             if fluid.state.branches:
@@ -500,24 +706,26 @@ class Actuator:
                     b_dir = branch.source
 
                     if b_dir == Directions.DOWN:
-                        field.add_stream(b_mid_x, by, b_mid_x, by + branch.length, branch.flow)
+                        field.add_stream(b_mid_x, by, b_mid_x, by + branch.length, branch.flow, z=z)
                     elif b_dir == Directions.UP:
-                        field.add_stream(b_mid_x, by, b_mid_x, by - branch.length, branch.flow)
+                        field.add_stream(b_mid_x, by, b_mid_x, by - branch.length, branch.flow, z=z)
                     elif b_dir == Directions.RIGHT:
-                        field.add_stream(bx, b_mid_y, bx + branch.length, b_mid_y, branch.flow)
+                        field.add_stream(bx, b_mid_y, bx + branch.length, b_mid_y, branch.flow, z=z)
                     elif b_dir == Directions.LEFT:
-                        field.add_stream(bx, b_mid_y, bx - branch.length, b_mid_y, branch.flow)
+                        field.add_stream(bx, b_mid_y, bx - branch.length, b_mid_y, branch.flow, z=z)
 
         return field
 
     @classmethod
-    def propagate(cls, 
-        fluid: Asset, 
+    def propagate(
+        cls,
+        fluid: Asset,
         board: Board
     ) -> Tuple[int, Optional[Pool], List[Hitbox]]:
         """
-        Truncates fluid corridor against map bounds and static obstacles, expands annular
-        pooling, raycasts downstream flank bifurcation branches, and compiles compound hitboxes.
+        Truncates fluid corridor against map bounds, static obstacles, hydrological sinks,
+        and downward elevation drops; expands annular pooling, raycasts downstream flank
+        bifurcation branches, and compiles compound hitboxes.
         """
         direction = fluid.state.source
         flow = fluid.state.flow
@@ -526,6 +734,7 @@ class Actuator:
         fx = fluid.state.position.x
         fy = fluid.state.position.y
         layer = fluid.state.layer
+        elevation = fluid.elevation if fluid.elevation > 0 else 0
 
         fluid.frame.tile_w = fw
         fluid.frame.tile_l = fl
@@ -543,13 +752,31 @@ class Actuator:
             max_dist,
         )
 
+        drop = cls._detect_elevation_drop(
+            layer,
+            board,
+            fx,
+            fy,
+            fw,
+            fl,
+            direction,
+            stream_length,
+            elevation,
+            probe_beyond=(struck_obstacle is None),
+        )
+        if drop is not None:
+            drop_dist, next_e, cont_pos = drop
+            stream_length = min(stream_length, drop_dist)
+            struck_obstacle = None
+            cls._discharge_drop(fluid, board, cont_pos, direction, flow, next_e)
+
         pool_bounds: Optional[Pool] = None
         pool_hitboxes: List[Hitbox] = []
         branches: List[Branch] = []
         branch_compound_hitboxes: List[Hitbox] = []
 
-        # 1. Expand pool and truncate parent corridor at pool boundary
-        if isinstance(struck_obstacle, Asset) and flow > 0:
+        # 1. Expand pool and truncate parent corridor at pool boundary (skip on sinks)
+        if isinstance(struck_obstacle, Asset) and flow > 0 and not cls._is_sink(struck_obstacle):
             pool_bounds, pool_hitboxes = cls._partition_pool(
                 struck_obstacle,
                 fluid,

@@ -24,25 +24,46 @@ from app.models.properties import GeographyProperties
 from app.models.state import (
     ShorelineState,
     StrataState,
-    LandscapeState, 
-    AssetState
+    LandscapeState
 )
 from app.static.semantics import (
     Biomes,
+    Cliffs,
     Directions,
+    Families,
     Seasons,
 )
 
+# ------------------------------------------------------------------
+
 logger = logging.getLogger(__name__)
 
+# ------------------------------------------------------------------
+
+_HORIZONTAL_CLIFFS = frozenset((
+    Cliffs.NORTH,
+    Cliffs.SOUTH,
+    Cliffs.FACADE,
+))
+
+_SEG_START: int = 0
+_SEG_SHAFT: int = 1
+_SEG_END: int = 2
+
+# ------------------------------------------------------------------
 
 class BiomeFrame(Frame):
     """
     ## BiomeFrame
 
     Indexes 2D (Row: Biomes, Column: Seasons) atlases for seasonal Strata and
-    Landscapes, memoizing active frame keys on `state._keys`.
+    Landscapes, including 16+32+16 cardinal slicing for Embankments (`cliffs`),
+    memoizing active frame keys on `state._keys`.
     """
+
+    def __init__(self) -> None:
+        if not hasattr(self, "_dimensions"):
+            self._dimensions: Dict[str, Tuple[int, int]] = {}
 
     def index(
         self,
@@ -52,7 +73,53 @@ class BiomeFrame(Frame):
         """Generates crop coordinates across canonical Biome rows and Season columns."""
         w = properties.dimensions.w
         l = properties.dimensions.l
+        self._dimensions[id] = (w, l)
         crops: Dict[str, Tuple[int, int, int, int]] = {}
+
+        if properties.family == Families.EMBANKMENTS:
+            cap = w // 4
+            shaft = w // 2
+            band = l // 3
+            half_w = w // 2
+
+            h_bands = (
+                (Cliffs.NORTH, 0),
+                (Cliffs.SOUTH, band),
+                (Cliffs.FACADE, band * 2),
+            )
+            v_bands = (
+                (Cliffs.WEST, 0),
+                (Cliffs.EAST, half_w),
+            )
+
+            for row, biome in enumerate(Biomes):
+                base_y = row * l
+                for col, season in enumerate(Seasons):
+                    base_x = col * w
+
+                    for part, y_off in h_bands:
+                        crops[settings.SEPARATOR.join([id, biome, season, part, str(_SEG_START)])] = (
+                            base_x, base_y + y_off, cap, band
+                        )
+                        crops[settings.SEPARATOR.join([id, biome, season, part, str(_SEG_SHAFT)])] = (
+                            base_x + cap, base_y + y_off, shaft, band
+                        )
+                        crops[settings.SEPARATOR.join([id, biome, season, part, str(_SEG_END)])] = (
+                            base_x + cap + shaft, base_y + y_off, cap, band
+                        )
+
+                    for part, x_off in v_bands:
+                        crops[settings.SEPARATOR.join([id, biome, season, part, str(_SEG_START)])] = (
+                            base_x + x_off, base_y, half_w, cap
+                        )
+                        crops[settings.SEPARATOR.join([id, biome, season, part, str(_SEG_SHAFT)])] = (
+                            base_x + x_off, base_y + cap, half_w, shaft
+                        )
+                        crops[settings.SEPARATOR.join([id, biome, season, part, str(_SEG_END)])] = (
+                            base_x + x_off, base_y + cap + shaft, half_w, cap
+                        )
+
+            return crops
 
         for row, biome in enumerate(Biomes):
             base_y = row * l
@@ -67,8 +134,41 @@ class BiomeFrame(Frame):
         id: str,
         state: Union[StrataState, LandscapeState],
     ) -> List[Tuple[str, int, int]]:
-        """Resolves and memoizes the active (biome, season) frame key."""
+        """Resolves and memoizes active (biome, season) or expanded embankment frame keys."""
         if state._keys is not None:
+            return state._keys
+
+        if isinstance(state, StrataState) and state.part is not None:
+            part = state.part
+            w, _ = self._dimensions.get(id, (64, 96))
+            cap = w // 4
+            shaft = w // 2
+
+            is_horizontal = part in _HORIZONTAL_CLIFFS
+            if state.multiple is not None:
+                n = state.multiple.nx if is_horizontal else state.multiple.ny
+            else:
+                n = 2
+
+            if n <= 0:
+                state._keys = []
+                return state._keys
+
+            k_start = settings.SEPARATOR.join([id, state.biome, state.season, part, str(_SEG_START)])
+            k_shaft = settings.SEPARATOR.join([id, state.biome, state.season, part, str(_SEG_SHAFT)])
+            k_end = settings.SEPARATOR.join([id, state.biome, state.season, part, str(_SEG_END)])
+
+            frame_keys: List[Tuple[str, int, int]] = [(k_start, 0, 0)]
+            if is_horizontal:
+                for i in range(n - 1):
+                    frame_keys.append((k_shaft, cap + (i * shaft), 0))
+                frame_keys.append((k_end, cap + ((n - 1) * shaft), 0))
+            else:
+                for i in range(n - 1):
+                    frame_keys.append((k_shaft, 0, cap + (i * shaft)))
+                frame_keys.append((k_end, 0, cap + ((n - 1) * shaft)))
+
+            state._keys = frame_keys
             return state._keys
 
         key = settings.SEPARATOR.join([id, state.biome, state.season])

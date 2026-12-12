@@ -40,7 +40,7 @@ recipes:
       hitbox: rotated
   geography:
     formations:
-      frame: material
+      frame: object
       animation: none
       hitbox: elevated
     landscapes: 

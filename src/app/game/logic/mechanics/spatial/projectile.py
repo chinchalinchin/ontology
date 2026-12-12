@@ -25,11 +25,13 @@ import logging
 if TYPE_CHECKING:
     from app.game.board import Board
 
+import app.game.logic.predicates as predicates
 import app.static.settings as settings
 from app.assets.base import Asset
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
+    Families,
     Intentions
 )
 from app.game.logic.mechanics.spatial.base import SpatialMechanic
@@ -99,8 +101,11 @@ class ProjectileMechanics(SpatialMechanic):
             for effect in board.instances(AssetInstances.REACTABLES, layer, elevation)
             if effect.state.intention == Intentions.ATTACK
         ]
-        obstacles = board.obstacles(layer, elevation)
-
+        obstacles = [
+            obs
+            for obs in board.obstacles(layer, elevation)
+            if not predicates.is_hole(obs)
+        ]
         # Deduplicate target candidates while preserving characters/reactables first
         seen_ids: Set[int] = set()
         targets: List[Asset] = []

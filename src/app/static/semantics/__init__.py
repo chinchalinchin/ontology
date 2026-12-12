@@ -33,6 +33,7 @@ from app.static.semantics.assets import (
     # ------
     Biomes,
     Families,
+    Cliffs,
     Seasons,
     Lifespans,
     Cycles,
@@ -140,6 +141,7 @@ __all__ = [
     'Switches',
     # -------
     'Biomes',
+    'Cliffs',
     'Families',
     'Seasons',
     'Lifespans',

@@ -128,7 +128,9 @@ class Screen:
                     tile.state.multiple.nx, tile.state.multiple.ny,
                 )
 
-                if tile.taxonomy.instance == AssetInstances.ENVIRON:
+                if tile.taxonomy.instance == AssetInstances.ENVIRON and (
+                    tile.elevation <= 0
+                ):
                     back_tiles.append(tile_tuple)
                 elif tile.taxonomy.instance == AssetInstances.CANOPY:
                     fore_tiles.append(tile_tuple)

@@ -27,19 +27,10 @@ from app.assets.base import Frame
 from app.game.logic.relations.materials import MaterialIndex
 from app.models.state import CraftState
 from app.models.properties import CraftProperties
-from app.static.semantics import Families
 
 # ------------------------------------------------------
 
 logger = logging.getLogger(__name__)
-
-# ------------------------------------------------------
-
-_SURFACE_FAMILIES = frozenset((
-    Families.PLATFORMS,
-    Families.ROSTRUMS,
-    Families.DIFFERENTIALS,
-))
 
 # ------------------------------------------------------
 

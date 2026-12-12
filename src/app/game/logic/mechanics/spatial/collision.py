@@ -27,9 +27,11 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 from app.assets.base import Asset
+from app.assets.hitboxes.crafts import ElevatedHitbox
 from app.static.semantics import (
     AssetInstances,
-    Directions
+    Directions,
+    Families
 )
 from app.game.logic.mechanics.spatial import SpatialMechanic
 from app.models.state import (
@@ -73,9 +75,17 @@ class CollisionMechanics(SpatialMechanic):
     @staticmethod
     def _stair_hitboxes(stairs: Asset) -> List[Hitbox]:
         """
-        Resolves active blueprint hitboxes for a stair asset, falling back to full
-        frame dimensions only when its HitboxSchema returns an empty list.
+        Resolves active incline tread hitboxes for a stair or differential strata asset,
+        falling back to full frame dimensions only when a stair HitboxSchema returns empty.
         """
+        if stairs.instance == AssetInstances.STRATA:
+            delta = ElevatedHitbox.delta(stairs.properties)
+            return stairs.hitbox.surface(
+                stairs.properties,
+                stairs.state,
+                stairs.elevation + delta
+            )
+
         hitboxes = stairs.hitboxes
         if hitboxes:
             return hitboxes
@@ -163,20 +173,27 @@ class CollisionMechanics(SpatialMechanic):
 
     def _traverse_stairs(self, sprite: Asset, stairs: Asset) -> None:
         """
-        Evaluates dynamic body progression across stair tread bounds and shifts elevation.
-        Combines normalized sensory foot-anchor positioning with directional velocity
-        gating to prevent premature tier transitions and boundary snapping.
+        Evaluates dynamic body progression across stair or differential ledge tread
+        bounds and shifts elevation. Combines normalized sensory foot-anchor positioning
+        with directional velocity gating to prevent premature tier transitions and
+        boundary snapping.
         """
+        is_differential = stairs.instance == AssetInstances.STRATA
+        delta = (
+            ElevatedHitbox.delta(stairs.properties)
+            if is_differential
+            else stairs.state.delta
+        )
         e_base = stairs.elevation
-        e_top = e_base + stairs.state.delta
+        e_top = e_base + delta
         curr_e = sprite.elevation
         prev_e = sprite.elevation
 
-        # Entity must be on either the base or summit tier of the stair incline
+        # Entity must be on either the base or summit tier of the incline
         if curr_e != e_base and curr_e != e_top:
             return
 
-        direction = stairs.state.blueprint
+        direction = Directions.UP if is_differential else stairs.state.blueprint
 
         vel = (
             sprite.state.velocity
@@ -209,7 +226,7 @@ class CollisionMechanics(SpatialMechanic):
             foot_x = sprite.state.position.x + (dim_w // 2)
             foot_y = sprite.state.position.y + dim_l
 
-        # Resolve active stair tread bounds from blueprint hitboxes (fallback to dimensions)
+        # Resolve active tread bounds (surface key for differentials, blueprint for stairs)
         stair_hbs = self._stair_hitboxes(stairs)
         if not stair_hbs:
             return
@@ -228,7 +245,7 @@ class CollisionMechanics(SpatialMechanic):
         stair_l = max_y - min_y
 
         # -----------------------------------------------------------------
-        # VERTICAL STAIRS (UP)
+        # VERTICAL STAIRS / DIFFERENTIAL LEDGES (UP)
         # -----------------------------------------------------------------
         # NOTE: DOWN is impossible due to LPC perspective specification.
         if direction == Directions.UP:
@@ -435,20 +452,24 @@ class CollisionMechanics(SpatialMechanic):
             # -------------------------------------------------------------
             # PHASE 0: Incline Traversal & Elevation State Mutation
             # -------------------------------------------------------------
-            stairs = board.instances(AssetInstances.STAIRS, layer)
-            if stairs:
-                for stair in stairs:
-                    stair_hbs = self._stair_hitboxes(stair)
-                    if not stair_hbs:
+            inclines = list(board.instances(AssetInstances.STAIRS, layer))
+            inclines.extend(
+                strata for strata in board.instances(AssetInstances.STRATA, layer)
+                if strata.properties.family == Families.DIFFERENTIALS
+            )
+            if inclines:
+                for incline in inclines:
+                    incline_hbs = self._stair_hitboxes(incline)
+                    if not incline_hbs:
                         continue
                     for mover in dynamics:
                         if geometry.intersects(
                             mover.state.position,
                             mover.hitboxes,
-                            stair.state.position,
-                            stair_hbs,
+                            incline.state.position,
+                            incline_hbs,
                         ):
-                            self._traverse_stairs(mover, stair)
+                            self._traverse_stairs(mover, incline)
 
             # -------------------------------------------------------------
             # ACTIVE-TIER PARTITIONING (Dynamic Bodies Only)

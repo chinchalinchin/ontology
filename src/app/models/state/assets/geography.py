@@ -19,12 +19,14 @@ from dataclasses import dataclass, field
 # Application Libraries
 from app.static.semantics import (
     Biomes,
+    Cliffs,
     Directions,
     Geologics,
     Seasons
 )
 from app.models.adapters import (
     PydanticPosition as Position,
+    PydanticMultiple as Multiple,
     PydanticHitbox as Hitbox,
     Enumerated
 )
@@ -55,6 +57,8 @@ class StrataState(GeographyState):
     """Dynamic state for biome- and season-indexed multi-tier landforms."""
     biome: Enumerated[Biomes] = Biomes.TEMPERATE
     season: Enumerated[Seasons] = Seasons.SPRING
+    part: Optional[Enumerated[Cliffs]] = None
+    multiple: Optional[Multiple] = None                   # type: ignore
 
 
 @dataclass(slots=True)

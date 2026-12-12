@@ -255,6 +255,17 @@ class TerrainIndex(Singleton):
         """Returns eligible hydrological sink Landscape IDs (e.g. holes)."""
         return self._query_family(Families.SINKS, biome=biome)
 
+    def embankments(self, biome: Optional[str] = None) -> Tuple[str, ...]:
+        """Returns eligible embankment Strata IDs (e.g. cliffs)."""
+        return self._query_family(Families.EMBANKMENTS, biome=biome)
+
+    def default_fluid(self) -> Optional[str]:
+        """Returns the primary fluid ID declared across registered Shoreline banks."""
+        for entry in self._by_family.get(Families.BANKS, ()):
+            if entry.fluid is not None:
+                return entry.fluid
+        return None
+    
     # ------------------------------------------------ OBSTACLE FORMATION QUERIES
 
     def alluvial(

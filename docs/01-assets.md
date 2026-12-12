@@ -815,6 +815,7 @@ Fluids play a vital role in Seasons and Ecology. They are covered in more detail
 * `branches: List[Branch]`
 * `hitboxes: List[Hitbox]`
 * `dirty: bool = True`
+* `derived: bool = True`
 
 **Hitbox: DynamicHitbox**
 

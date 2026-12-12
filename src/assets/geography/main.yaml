@@ -309,14 +309,32 @@ geography:
               l: 74
 # -------------------------------------------------------------
   strata:
-    # ---------------------------------
+    # --------------------------------- FAMILY: EMBANKMENTS
     cliffs:
-      family:
-      relations:
-      materials:
+      family: embankments
+      relations: null
+      material: null
       dimensions:
         w: 64
         l: 96
+      priority: 0
+      mass: 0
+      hitboxes:
+        # why is this -1?
+        -1:
+          - position:
+              x: 0
+              y: 0
+            dimensions:
+              w: 32
+              l: 32
+        0:
+          - position:
+              x: 0
+              y: 0
+            dimensions:
+              w: 32
+              l: 8
     # --------------------------------- FAMILY: PLATFORMS
     mesas:
       family: platforms

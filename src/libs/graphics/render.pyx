@@ -681,6 +681,12 @@ cpdef tuple assemble(
             if px + dw < min_x or px > max_x or py + dl < min_y or py > max_y:
                 continue
 
+        if inst == _INST_STRATA:
+            mult = <Multiple>state.multiple
+            if mult is not None:
+                dw = 32 * mult.nx
+                dl = 32 * mult.ny
+
         sub = asset.substrate
         anchor = state.anchor
         prio = props.priority

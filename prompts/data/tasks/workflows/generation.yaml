@@ -52,10 +52,10 @@ tools:
             scan:
               domain: [ system ]
               app: [ core, component ]
-          - title: 'Application - Board: Cache'
-            scan:
-              domain: [ system ]
-              app: [ board, module ]
+          # - title: 'Application - Board: Cache'
+          #   scan:
+          #     domain: [ system ]
+          #     app: [ board, module ]
           - title: 'Application - Abstract: Asset'
             scan:
               domain: [ abstract ]
@@ -73,16 +73,16 @@ tools:
             scan:
               domain: [ concrete ]
               app: [ mechanic, world ]
-          - title: 'Mechanic - Collisions'
-            scan:
-              domain: [ concrete ]
-              app: [ mechanic ]
-              workflows: [ collisions ]
-          - title: 'Mechanic - Module: Fields'
-            scan:
-              domain: [ logic ]
-              app: [ module ]
-              physics: [ fields ]
+          # - title: 'Mechanic - Collisions'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ mechanic ]
+          #     workflows: [ collisions ]
+          # - title: 'Mechanic - Module: Fields'
+          #   scan:
+          #     domain: [ logic ]
+          #     app: [ module ]
+          #     physics: [ fields ]
           - title: 'Application - Geography: Models'
             scan:
               domain: [ model ]
@@ -100,12 +100,6 @@ tools:
               app: [ asset ]
               asset: [ frame ]
               category: [ tiles ]
-          - title: 'Asset - Objects: Frames'
-            scan:
-              domain: [ concrete ]
-              app: [ asset ]
-              asset: [ frame ]
-              category: [ objects ]
           - title: 'Asset - Hitbox: Crafts'
             scan:
               domain: [ concrete ]
@@ -132,7 +126,7 @@ tools:
             scan:
               domain: [ concrete ]
               app: [ menu ]
-              workflows: [ hydration]
+              workflows: [ hydration ]
           - title: 'Services - Generation: System'
             scan: 
               domain: [ system ]
@@ -143,14 +137,15 @@ tools:
               domain: [ logic ]
               app: [ service ]
               workflows: [ generation ]
-          - title: 'Services - Orchestration'
+          - title: 'Services - Orchestration: Hydration'
             scan:
               domain: [ system ]
               app: [ service, orchestration ]
+              workflows: [ hydration ]
       data:
-        properties: [ tiles, geography, effects/fluids ]
+        properties: [ tiles, geography ]
         state: [ ]
-        configurations: [ assets/materials, assets/recipes ]
+        configurations: [ assets/materials ]
         templates: [ ]
 
     # --------------------------------------------

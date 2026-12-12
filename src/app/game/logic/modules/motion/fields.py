@@ -34,7 +34,6 @@ from typing import (
 # Application Libraries
 import app.static.settings as settings
 from app.assets.base import Asset
-from app.assets.hitboxes.crafts import MaterialHitbox
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
@@ -44,6 +43,12 @@ from app.static.semantics import (
 from app.game.logic.relations import (
     MaterialIndex,
     TerrainIndex
+)
+
+# TODO: This should not be happening. Nothing should be type-checking the hitbox!
+from app.assets.hitboxes.crafts import (
+    ElevatedHitbox,
+    MaterialHitbox
 )
 
 if TYPE_CHECKING:
@@ -261,11 +266,39 @@ def _extract_tier_support_aabbs(
 ) -> List[Tuple[int, int, int, int]]:
     """
     Extracts primitive (x, y, w, l) AABB tuples for all walkable substrates
-    at discrete elevation tier E > 0.
+    at discrete elevation tier E > 0 (Environ tiles, Crafts, and Geography decks).
     """
     aabbs: List[Tuple[int, int, int, int]] = []
     materials: Optional[MaterialIndex] = None
 
+    # 1. Elevated Environ Tiles at tier E
+    for tile in board.instances(AssetInstances.ENVIRON, layer):
+        if tile.elevation == elevation:
+            aabbs.append((
+                int(tile.state.position.x),
+                int(tile.state.position.y),
+                int(tile.state.multiple.nx * tile.dimensions.w),
+                int(tile.state.multiple.ny * tile.dimensions.l)
+            ))
+
+    # 2. Walkable Multi-Tier Geography (platforms, rostrums, differentials)
+    for geo in board.categories(AssetCategories.GEOGRAPHY, layer):
+        if not isinstance(geo.hitbox, ElevatedHitbox):
+            continue
+        surface_hbs = geo.hitbox.surface(geo.properties, geo.state, elevation)
+        if not surface_hbs:
+            continue
+        gx = int(geo.state.position.x)
+        gy = int(geo.state.position.y)
+        for hb in surface_hbs:
+            aabbs.append((
+                gx + hb.position.x,
+                gy + hb.position.y,
+                hb.dimensions.w,
+                hb.dimensions.l
+            ))
+
+    # 3. Elevated Crafts (Stairs, Bridges, non-obstacle Struts)
     for craft in board.categories(AssetCategories.CRAFTS, layer):
         inst = craft.taxonomy.instance
         base_e = craft.elevation
@@ -312,6 +345,57 @@ def _extract_tier_support_aabbs(
                     ))
 
     return aabbs
+
+
+def _resolve_landing_overlap(
+    asset: Asset,
+    board: Board,
+    layer: str,
+    elevation: int
+) -> None:
+    """
+    Ejects a newly landed entity clear of any solid static obstruction at the
+    landing elevation tier (preventing northern-edge freefall traps inside cliff bases).
+    """
+    statics = board.statics(layer, elevation)
+    if not statics:
+        return
+
+    mover_hbs = asset.hitbox.get(asset.properties, asset.state, elevation)
+    if not mover_hbs:
+        return
+
+    mass = asset.properties.mass if asset.properties.mass > 0 else 1
+    for _ in range(4):
+        ejected = False
+        for obstacle in statics:
+            obs_hbs = obstacle.hitbox.get(obstacle.properties, obstacle.state, elevation)
+            if not obs_hbs:
+                continue
+            pairs = geometry.intersections(
+                asset.state.position,
+                mover_hbs,
+                obstacle.state.position,
+                obs_hbs
+            )
+            if not pairs:
+                continue
+            for hb_a, hb_b in pairs:
+                physics.collide(
+                    asset.state.position,
+                    hb_a,
+                    None,
+                    mass,
+                    True,
+                    obstacle.state.position,
+                    hb_b,
+                    None,
+                    0,
+                    False
+                )
+            ejected = True
+        if not ejected:
+            break
 
 
 def _is_supported_at_tier(
@@ -422,11 +506,12 @@ def _update_gravity(
                 asset.elevation -= 1
 
                 if _is_supported_at_tier(asset, asset.elevation, support_cache, board, layer):
-                    # Landed on supported plane E - 1: clamp exact drop and zero velocity
+                    # Landed on supported plane E - 1: clamp exact drop, eject past base obstacles, and zero velocity
                     asset.state.mutators.triggers.falling = False
                     asset.state.mutators.parameters.descension = 0.0
                     asset.state.position.ry = 0.0
                     asset.state.velocity.vy = 0.0
+                    _resolve_landing_overlap(asset, board, layer, asset.elevation)
                     landed = True
                     break
 
@@ -479,6 +564,8 @@ def _update_rafts(rafts: List[Asset], board: Board, grid: Space) -> None:
 
         for r_idx, f_prim_idx in matches:
             fluid = fluid_bundle.lookup[f_prim_idx]
+            if l_rafts[r_idx].elevation != fluid.elevation:
+                continue
             fvx, fvy = _fluid_velocity(fluid)
             cvx, cvy = raft_flows[r_idx]
             raft_flows[r_idx] = (cvx + fvx, cvy + fvy)
@@ -569,9 +656,12 @@ def update(
                 bridge_bundle.primitives,
                 bridge_bundle.grid
             )
-            for a_idx, _ in bridge_matches:
-                on_surface_indices.add(a_idx)
+            for a_idx, b_prim_idx in bridge_matches:
                 asset = l_assets[a_idx]
+                bridge = bridge_bundle.lookup[b_prim_idx]
+                if asset.elevation != bridge.elevation:
+                    continue
+                on_surface_indices.add(a_idx)
                 asset.state.mutators.triggers.submerged = False
 
         layer_rafts = board.instances(AssetInstances.RAFTS, layer)
@@ -580,9 +670,11 @@ def update(
             raft_matches = physics.bipartite(asset_primitives, raft_prims, grid)
             for a_idx, r_idx in raft_matches:
                 if a_idx not in on_surface_indices:
-                    on_surface_indices.add(a_idx)
                     asset = l_assets[a_idx]
                     raft = layer_rafts[r_idx]
+                    if asset.elevation != raft.elevation:
+                        continue
+                    on_surface_indices.add(a_idx)
                     asset.state.velocity.vx += raft.state.velocity.vx
                     asset.state.velocity.vy += raft.state.velocity.vy
                     asset.state.mutators.triggers.submerged = False
@@ -610,10 +702,12 @@ def update(
             )
             for sub_idx, s_prim_idx in shore_matches:
                 orig_idx = immersible_indices[sub_idx]
-                in_shoreline_indices.add(orig_idx)
                 asset = l_assets[orig_idx]
                 shore = shore_bundle.lookup[s_prim_idx]
+                if asset.elevation != shore.elevation:
+                    continue
 
+                in_shoreline_indices.add(orig_idx)
                 nx, ny = _shoreline_normal(shore.state.orientation)
                 vx = asset.state.velocity.vx
                 vy = asset.state.velocity.vy
@@ -632,10 +726,11 @@ def update(
                         int(asset.state.position.y + (asset.dimensions.l // 2))
                     )
                     splash = board.cradle.spawn_passive(
-                        EffectsPalette.SPLASH, 
-                        layer, 
+                        EffectsPalette.SPLASH,
+                        layer,
                         splash_pos
                     )
+                    splash.elevation = asset.elevation
                     board.add([splash])
 
         # -------------------------------------------------------------
@@ -655,8 +750,12 @@ def update(
             )
             for sub_idx, f_prim_idx in fluid_matches:
                 orig_idx = immersible_indices[sub_idx]
-                in_fluid_indices.add(orig_idx)
+                asset = l_assets[orig_idx]
                 fluid = fluid_bundle.lookup[f_prim_idx]
+                if asset.elevation != fluid.elevation:
+                    continue
+
+                in_fluid_indices.add(orig_idx)
                 fvx, fvy = _fluid_velocity(fluid)
                 cvx, cvy = fluid_flows[orig_idx]
                 fluid_flows[orig_idx] = (cvx + fvx, cvy + fvy)
@@ -681,10 +780,11 @@ def update(
                         int(asset.state.position.y + (asset.dimensions.l // 2))
                     )
                     splash = board.cradle.spawn_passive(
-                        EffectsPalette.SPLASH, 
-                        layer, 
+                        EffectsPalette.SPLASH,
+                        layer,
                         splash_pos
                     )
+                    splash.elevation = asset.elevation
                     board.add([splash])
             else:
                 if orig_idx not in in_shoreline_indices:

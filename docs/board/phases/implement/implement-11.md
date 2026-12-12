@@ -951,18 +951,9 @@ Injecting `MaterialIndex` into `Designer` mirrors `Migrator.__init__(board, prop
     * **Walking under $E \ge 2$ cliffs**: An entity at $E = 1$ has no Phase 1 perimeter blocking it from walking underneath adjacent $E = 2$ `Environ` tiles.
 
 
-* [ ] *Clarification*: Should `Perimeter` distinguish impassable walls (world outer borders + uphill cliff bases at $E < E_{\text{adj}}$) from open drop-off rims ($E > E_{\text{adj}}$), or should elevated `Environ` tiles emit solid cliff-base colliders on lower tiers?
+* [ ] *Clarification*: The outermap edges is not a pressing problem since one of the first points of order after this Phase will be turning the World map into a Spheriod. The `cliffs` Asset introduced below should resolve the second point.
 
-
-3. **Coalesced Elevated `Environ` Tiles in `render.assemble` (`src/app/assets/base.py`, `src/app/game/screen.py`)**
-
-* `Asset.dimensions` returns unit `self.properties.dimensions` (`32x32`), not `(nx * w, ny * l)`.
-* If `Environator` coalesces elevated ($E > 0$) `Environ` tiles into large `Multiple(nx, ny)` assets and Task 3 routes them through `Board.renderables()` $\to$ `render.assemble` (Cython source not in view), camera culling using `asset.dimensions` will cull an entire coalesced plateau as soon as its top-left `32x32` cell exits the viewport.
-
-* [ ] *Clarification*: Does `libs.graphics.render.assemble` already scale culling/sort bounds by `state.multiple`, or should `Asset.dimensions` / per-tier canvas baking handle elevated tiles instead?
-
-
-4. **Spatial Hash Single-Slot Assumption (`src/app/game/board/modules/cache.py`)**
+3. **Spatial Hash Single-Slot Assumption (`src/app/game/board/modules/cache.py`)**
 
 * `Cache.cached_tilemap[layer][instance][(cx, cy)]` stores one `Asset` per `(cx, cy)` cell and `board.tile(layer, position)` accepts no `elevation`. If `settings.TILE_HASH_SIZE` (not in view) exceeds `32px`—or if tiles at different elevations ever share a cell—later tiles silently overwrite earlier ones.
 
@@ -1028,7 +1019,12 @@ For procedural `cliffs`, exploding every plateau perimeter on a $100 \times 100$
 
 
 * **Corner Composition**: On rectangular or orthogonal plateaus, horizontal rims (`north`, `south`) own the outer corner tiles (`start_cap`/`end_cap`) while interior vertical runs (`west`, `east`) tile cleanly along intermediate rows, avoiding double-blended corner caps.
-* **Immutable Properties, Derived Hitboxes**: `StrataState` carries optional `part` (e.g., `CliffParts`: `north`, `south`, `east`, `west`, `facade`) and `length: int = 0` alongside `biome` and `season`. Both `BiomeFrame.keys` and `ElevatedHitbox` project tiled frames and stretched AABBs deterministically from `(properties.dimensions, properties.hitboxes, state.part, state.length)`, avoiding duplicated serialized hitboxes on save.
+* **Immutable Properties, Derived Hitboxes**: `StrataState` carries optional `part` (e.g., `CliffParts`: `north`, `south`, `east`, `west`, `facade`) and `Multiple` alongside `biome` and `season`. Both `BiomeFrame.keys` and `ElevatedHitbox` project tiled frames and stretched AABBs deterministically from `(properties.dimensions, properties.hitboxes, state.part, state.length)`, avoiding duplicated serialized hitboxes on save.
+    * `StrataState` uses `multiple: Optional[Multiple] = None` for camera culling purposes`:
+        * Horizontal `cliffs` (`north`, `south`, `facade`) set `Multiple(nx=N, ny=1)`
+        * Vertical `cliffs` (`west`, `east`) set `Multiple(nx=1, ny=N)`
+        * Non-cliff `Strata` (`ledges`, `shelves`, `mesas`) keep `multiple = None`.
+
 
 ###### 3. Split-Tier Rendering & Substrate Invariant
 
@@ -1061,7 +1057,7 @@ Because the Painter's Algorithm sorts by `(elevation, substrate, ground, priorit
 
 1. **Pixel Cut Lines on `cliffs.png**`: Confirm that the rounded corners on the `(0, 0, 64, 64)` upper surface and `(0, 64, 64, 32)` facade fit within `16 px` end caps (validating the `16 + 32 + 16` tile-aligned split), or specify the exact cap/shaft pixel widths.
 
-**Clarification**: This is true.
+**Clarification**: This is true. Asset is aligned to `16 + 32 + 16` along each multiplication hemisphere.
 
 2. **Maximum Inter-Tile Step ($\Delta E$)**: Confirm whether `Environator` enforces unit elevation steps ($|E(\mathbf{x}_1) - E(\mathbf{x}_2)| \le 1$, terracing multi-tier climbs so every border is a single `32 px` cliff facade) or allows sheer $\Delta E \ge 2$ drops (requiring vertically stacked `facade` segments).
 
@@ -1071,18 +1067,16 @@ Because the Painter's Algorithm sorts by `(elevation, substrate, ground, priorit
 
 **Clarification** Emit the strip to prevent southward freefall trap.
 
----
-
-##### Updated Tasks (Phase 11)
+##### Tasks
 
 **1. Task: Semantics, Properties, States, TerrainIndex, and Asset Configuration**
 
 *Objective*: Induct `Biomes`, `Families` (including `cliffs` embankments), `CliffParts`, `TerrainIndex`, and the four `Geography` instances into semantics, Pydantic schemas, recipes, materials, and asset manifests, resolving all YAML hitbox and schema discrepancies.
 
 * [x] Subtask: Add `Biomes`, `Families` (`banks`, `surfaces`, `sinks`, `obstacles`, `rostrums`, `platforms`, `differentials`), `Relations.TERRAIN` (replacing `Relations.SHORELINES`), `AssetInstances` (`STRATA`, `LANDSCAPES`, `FORMATIONS`), `FrameRecipes.BIOME`, `HitboxRecipes.ELEVATED`, and `Menus.NEW` to `src/app/static/semantics.py`; remove `AssetInstances.OBSTACLES`.
-* [ ] Subtask: Add `Families.EMBANKMENTS` (for `cliffs`) and `Cliffs` (`north`, `south`, `east`, `west`, `facade`) to `src/app/static/semantics.py`.
+* [x] Subtask: Add `Families.EMBANKMENTS` (for `cliffs`) and `Cliffs` (`north`, `south`, `east`, `west`, `facade`) to `src/app/static/semantics.py`.
 * [x] Subtask: Refactor `GeographyProperties` in `src/app/models/properties/assets.py` to declare `family`, `relations: Optional[GeographyRelations]` (with unified `environ: Optional[List[Enumerated[Biomes]]]`, `fluid`), `material: Optional[Material]`, `mass`, and `hitboxes: Optional[Union[Dict[int, List[Hitbox]], List[Hitbox]]]` (removing legacy top-level `environ`, `fluid`, `thickness`).
-* [~] Subtask: Refactor `src/app/models/state/assets/geography.py` into base `GeographyState` with subclasses `ShorelineState`, `StrataState` (`biome`, `season`, plus optional `part: Optional[Enumerated[CliffParts]] = None` and `length: int = 0` for expanded `cliffs`), `LandscapeState` (`biome`, `season`), and `FormationState` (`material`). 
+* [x] Subtask: Refactor `src/app/models/state/assets/geography.py` into base `GeographyState` with subclasses `ShorelineState`, `StrataState` (`biome`, `season`, plus optional `part: Optional[Enumerated[CliffParts]] = None` and `length: int = 0` for expanded `cliffs`), `LandscapeState` (`biome`, `season`), and `FormationState` (`material`). 
 * [x] Add cached seasonal era and `_keys` fields to `MultiplierState` for elevated `Environ` rendering, and add `derived: bool = False` on `FluidState` for elevation-drop continuations.
 * [x] Subtask: Fix `src/data/configurations/assets/recipes/main.yaml` (`geography.formations.frame: object`, fix `geography.strata.animation: none` typo), update `src/data/configurations/assets/materials/main.yaml` (`landscapes: -2` substrate, `cliffs` rim/facade substrate rules, fix `clay` `density` typo), and switch `fluid` mechanic relations to `terrain` in `src/data/configurations/engine/mechanics/main.yaml`.
 * [x] Subtask: Fix and finalize `src/assets/geography/main.yaml`:
@@ -1096,11 +1090,11 @@ Because the Painter's Algorithm sorts by `(elevation, substrate, ground, priorit
 
 *Objective*: Implement `BiomeFrame` (including cardinal `cliffs` hemisphere/facade expansion), extend `SeasonalFrame` and `ElevatedHitbox`, wire substrate resolution in `MaterialIndex`, and expose spawning interfaces on `Cradle`.
 
-* [~] Subtask: Implement `BiomeFrame` in `src/app/assets/frames/geography.py` indexing `(Row: Biomes, Column: Seasons)` with memoized `state._keys`:
+* [x] Subtask: Implement `BiomeFrame` in `src/app/assets/frames/geography.py` indexing `(Row: Biomes, Column: Seasons)` with memoized `state._keys`:
     * Standard families (`platforms`, `differentials`, `surfaces`, `sinks`): single-cell `(biome, season)` lookup.
     * `Families.EMBANKMENTS` (`cliffs`, `64x96`): slice each `(biome, season)` cell into `north` `(0, 0, 64, 32)`, `south` `(0, 32, 64, 32)`, `west` `(0, 0, 32, 64)`, `east` `(32, 0, 32, 64)`, and `facade` `(0, 64, 64, 32)`, each partitioned into `(start, shaft, end)` caps/multiplicands, emitting tiled cardinal offsets along `state.length`.
 * [x] Subtask: Extend `SeasonalFrame.keys` so `Environ` tiles at `elevation > 0` emit memoized `(era_key, ix * w, iy * l)` offsets across `state.multiple` without requiring `calendar` inside `render.assemble`.
-* [~] Subtask: Extend `ElevatedHitbox` in `src/app/assets/hitboxes/crafts.py` (reusing `HitboxRecipes.ELEVATED` without creating a duplicate class) to:
+* [x] Subtask: Extend `ElevatedHitbox` in `src/app/assets/hitboxes/crafts.py` (reusing `HitboxRecipes.ELEVATED` without creating a duplicate class) to:
     * Support single-tier `List[Hitbox]` formations and multi-tier `Dict[int, List[Hitbox]]` platforms/rostrums/differentials (`get()` returns solid tiers `k < delta` and `[]` at `k == delta`; `surface()` returns Key `delta` summit deck / ascent tread).
     * Support `Families.EMBANKMENTS` (`cliffs`), stretching canonical thickness hitboxes along `(state.part, state.length)` at offset `0` (for `facade` at tier `E`) and offset `-1` (for upper rims at tier `E + 1`, blocking tier `E` under-cliff entry while remaining walkable at `E + 1`).
 * [x] Subtask: Extend `MaterialIndex.substrate` to resolve `Strata` part-dependent substrates (`cliffs` upper rims $\to -2$, `cliffs` facades $\to 0$, `ledges` $\to -1$ or configured value) so `Cradle` and `Migrator` stay invariant across save/load.
@@ -1111,14 +1105,15 @@ Because the Painter's Algorithm sorts by `(elevation, substrate, ground, priorit
 
 *Objective*: Integrate elevated `Environ` tiles, `cliffs` embankments, `Strata`/`Formation` platforms, `ledge` ascents, `hole` sinks, 3D `MoistureField`, and multi-elevation `Fluid` falls across `Board`, `Screen`, `Perimeter`, `MotionMechanics`, `CollisionMechanics`, `ProjectileMechanics`, `Actuator`, `Cartographer`, and `SeasonEventHandler`.
 
-* [ ] Subtask: Update `Cache.index_batch()` / `Board.renderables()` so `Environ` tiles at `elevation > 0` participate in Painter's Algorithm sorting at substrate `-4` while `elevation == 0` tiles remain baked on `bg_canvas` in `Screen._prerender()`; verify elevated coalesced tile camera-culling bounds in `render.assemble` (or bake per-tier canvases if `render.assemble` culls by unit dimensions).
-* [ ] Subtask: Update `Cache.get_obstacles()` to include `STRATA`, `FORMATIONS`, and `LANDSCAPES` where `family == Families.SINKS` (excluding walkable `SURFACES`), update `Board.moisture` / `Board.set_moisture_field` to forward `z=elevation` to the 3D `MoistureField`, and update `Board.serialize()` to persist non-shoreline `Geography` assets (including `cliffs`) while skipping `SHORELINES` and derived drop `FLUIDS`.
-* [ ] Subtask: Update `Perimeter.extract` and `Perimeter.generate` to extract `Environ` tiles at their actual `tile.elevation`, include `Strata`/`Formations` summit decks at `E + delta`, union `DIFFERENTIALS` (`ledges`) Key `1` treads into both `base_e` and `base_e + 1`, and enforce outer world-bounds containment across all tiers $E \ge 0$ (while interior drop-offs remain open for freefall).
-* [ ] Subtask: Update `fields.py` to: (a) derive shoreline drop-nudge thickness via `TerrainIndex.thickness` (removing `.thickness`), (b) include elevated `Environ` tiles and `platforms`/`rostrums`/`differentials` summit/tread footprints in `_extract_tier_support_aabbs`, and (c) gate `Bridge`, `Raft`, `Shoreline`, and `Fluid` interactions by matching `elevation`.
-* [ ] Subtask: Generalize `CollisionMechanics._traverse_stairs` to evaluate `Geography.STRATA` assets with `family == Families.DIFFERENTIALS` using `ElevatedHitbox.surface` tread bounds and implicit `Directions.UP`; update `ProjectileMechanics` to ignore `family == Families.SINKS` so projectiles pass over `holes`.
-* [ ] Subtask: Update `Actuator` to: (a) query `asset.hitbox.get(asset.properties, asset.state, elevation)` in `_collect_obstacles`, (b) terminate streams with zero pool and zero branches when striking `family == Families.SINKS`, (c) detect downward `Environ` tile drops (`next_e < elevation`) during raycasting, truncating the upper corridor and spawning a managed derived `Fluid` continuation at `elevation = next_e` past the `32 px` cliff facade (purging prior derived continuations before re-propagation), and (d) pass `z=fluid.elevation` into `MoistureField` compilation.
-* [ ] Subtask: Update `Cartographer` to derive bank thickness via `TerrainIndex.thickness`, partition `water_rects` and shoreline contour sweeps by `elevation`, and pass `elevation` into `_detect_flank_occlusions` (using `asset.hitbox.get(..., elevation)`), `Cradle.spawn_shoreline`, and `board.tile`.
-* [ ] Subtask: Update `SeasonEventHandler` (`src/app/game/menus/handlers/seasons.py`) to synchronize `state.season` and invalidate `_keys` across `shorelines`, `strata` (including `cliffs`), `landscapes`, and elevated `Environ` tiles on `SeasonEvent`.
+* [x] Subtask: Update `Cache.index_batch()` / `Board.renderables()` so `Environ` tiles at `elevation > 0` participate in Painter's Algorithm sorting at substrate `-4` while `elevation == 0` tiles remain baked on `bg_canvas` in `Screen._prerender()`; verify elevated coalesced tile camera-culling bounds in `render.assemble` (or bake per-tier canvases if `render.assemble` culls by unit dimensions).
+* [x] Subtask: Update `Cache.get_obstacles()` to include `STRATA`, `FORMATIONS`, and `LANDSCAPES` where `family == Families.SINKS` (excluding walkable `SURFACES`), update `Board.moisture` / `Board.set_moisture_field` to forward `z=elevation` to the 3D `MoistureField`, and update `Board.serialize()` to persist non-shoreline `Geography` assets (including `cliffs`) while skipping `SHORELINES` and derived drop `FLUIDS`.
+* [x] Subtask: Update `Perimeter.extract` and `Perimeter.generate` to extract `Environ` tiles at their actual `tile.elevation`, include `Strata`/`Formations` summit decks at `E + delta`, union `DIFFERENTIALS` (`ledges`) Key `1` treads into both `base_e` and `base_e + 1`, and enforce outer world-bounds containment across all tiers $E \ge 0$ (while interior drop-offs remain open for freefall).
+* [x] Subtask: Update `fields.py` to: (a) derive shoreline drop-nudge thickness via `TerrainIndex.thickness` (removing `.thickness`), (b) include elevated `Environ` tiles and `platforms`/`rostrums`/`differentials` summit/tread footprints in `_extract_tier_support_aabbs`, and (c) gate `Bridge`, `Raft`, `Shoreline`, and `Fluid` interactions by matching `elevation`.
+* [x] Subtask: Generalize `CollisionMechanics._traverse_stairs` to evaluate `Geography.STRATA` assets with `family == Families.DIFFERENTIALS` using `ElevatedHitbox.surface` tread bounds and implicit `Directions.UP`; 
+* [x] Subtask: Update `ProjectileMechanics` to ignore `family == Families.SINKS` so projectiles pass over `holes`.
+* [x] Subtask: Update `Actuator` to: (a) query `asset.hitbox.get(asset.properties, asset.state, elevation)` in `_collect_obstacles`, (b) terminate streams with zero pool and zero branches when striking `family == Families.SINKS`, (c) detect downward `Environ` tile drops (`next_e < elevation`) during raycasting, truncating the upper corridor and spawning a managed derived `Fluid` continuation at `elevation = next_e` past the `32 px` cliff facade (purging prior derived continuations before re-propagation), and (d) pass `z=fluid.elevation` into `MoistureField` compilation.
+* [x] Subtask: Update `Cartographer` to derive bank thickness via `TerrainIndex.thickness`, partition `water_rects` and shoreline contour sweeps by `elevation`, and pass `elevation` into `_detect_flank_occlusions` (using `asset.hitbox.get(..., elevation)`), `Cradle.spawn_shoreline`, and `board.tile`.
+* [x] Subtask: Update `SeasonEventHandler` (`src/app/game/menus/handlers/seasons.py`) to synchronize `state.season` and invalidate `_keys` across `shorelines`, `strata` (including `cliffs`), `landscapes`, and elevated `Environ` tiles on `SeasonEvent`.
 
 **4. Task: Procedural World Synthesis (`Environator`, `Cartographer`, `Designer`)**
 

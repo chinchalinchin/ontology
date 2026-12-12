@@ -113,11 +113,12 @@ class SeasonalFrame(Frame):
             str(base)
         ])
 
-        nx = state.multiple.nx
-        ny = state.multiple.ny
-        state._keys = [
-            (frame_key, ix * w, iy * l)
-            for iy in range(ny)
-            for ix in range(nx)
-        ]
+        state._keys = [ (frame_key, 0, 0) ]
+        # nx = state.multiple.nx 
+        # ny = state.multiple.ny
+        # state._keys = [
+        #     (frame_key, ix * w, iy * l)
+        #     for iy in range(ny)
+        #     for ix in range(nx)
+        # ]
         return state._keys

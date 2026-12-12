@@ -17,12 +17,42 @@ from app.static.semantics import (
     AssetCategories,
     AssetInstances,
     Directions,
+    Families,
+    Frequencies,
     LayerProjections
 )
 
 # Cython Libraries
 from libs.core.models import Position
 
+# -----------------------------------------------
+
+def is_recurrent(asset: Asset) -> bool:
+    """
+    Returns True if adding, removing, or relayering this asset alters
+    static colliders, navigational obstacles, or static environmental sensors.
+    Excludes transient effects (splashes), projectiles, and dynamic bodies (m > 0).
+    """
+    if is_weight(asset):
+        return asset.properties.mass == 0
+    return (
+        asset.category in (
+            AssetCategories.CRAFTS,
+            AssetCategories.GEOGRAPHY,
+            AssetCategories.TILES,
+            AssetCategories.RESOURCES,
+        )
+        or asset.instance == AssetInstances.FLUIDS
+    )
+
+# -----------------------------------------------
+
+def is_hole(asset: Asset) -> bool:
+    return asset.category == AssetCategories.GEOGRAPHY and (
+        asset.properties.family == Families.SINKS
+    )
+
+# -----------------------------------------------
 
 def is_weight(asset: Asset) -> bool:
     """
@@ -59,10 +89,19 @@ def is_weight(asset: Asset) -> bool:
 
     return True
 
+# -----------------------------------------------
+
+def is_renderable(asset: Asset) -> bool:
+    """Evaluates whether an Asset is renderable. If the Asset is prerendered, this method returns false."""
+    return asset.category != AssetCategories.TILES or (
+        asset.instance == AssetInstances.ENVIRON and asset.elevation > 0
+    )
+
+# -----------------------------------------------
 
 def is_obstacle(asset: Asset) -> bool:
     """
-    Evaluates whether an entity instance qualifies as a physical navigational obstacle.
+    Evaluates whether an Asset qualifies as a physical navigational obstacle.
     """
     return asset.instance in (
         AssetInstances.CHESTS,
@@ -74,6 +113,55 @@ def is_obstacle(asset: Asset) -> bool:
         AssetInstances.TREES,
     )
 
+def is_character(asset: Asset) -> bool:
+    """
+    Evaluates whether an Asset qualifies as a Character.
+    """
+    return asset.category == AssetCategories.SHEETS and asset.instance in (
+        AssetInstances.SPRITES,
+        AssetInstances.PLAYERS
+    ) and asset.name
+
+
+def is_stateless(asset: Asset) -> bool:
+    """
+    Evaluates whether an Asset has a State that persists when the Engine shuts down.
+    """
+    if asset.category == AssetCategories.WIDGETS:
+        return True
+
+    if asset.instance == AssetInstances.SHORELINES:
+        return True
+
+    if asset.instance == AssetInstances.FLUIDS and asset.state.derived:
+        return True
+
+    if asset.instance == AssetInstances.DOORS and (
+        asset.state.projection == LayerProjections.OUT
+    ): return True
+
+    if asset.category == AssetCategories.EFFECTS:
+        if (
+            asset.properties.frequency
+            and asset.properties.frequency.type == Frequencies.TEMPORARY
+            and not asset.properties.frequency.persist
+        ): return True
+
+    if asset.category == AssetCategories.SHEETS and asset.instance not in (
+        AssetInstances.SPRITES,
+        AssetInstances.PLAYERS,
+        AssetInstances.PIXIES
+    ): return True
+
+    if asset.category == AssetCategories.SHEETS and asset.instance not in (
+        AssetInstances.SPRITES,
+        AssetInstances.PLAYERS,
+        AssetInstances.PIXIES
+    ): return True
+
+    return False
+
+# -----------------------------------------------
 
 def is_hazard(asset: Asset) -> bool:
     """
@@ -83,7 +171,9 @@ def is_hazard(asset: Asset) -> bool:
     """
     return asset.instance == AssetInstances.FLUIDS
 
-def _in_corridor(
+# -----------------------------------------------
+
+def in_corridor(
     px: int,
     py: int,
     ox: int,
@@ -111,6 +201,7 @@ def _in_corridor(
 
     return False
 
+# -----------------------------------------------
 
 def in_pool(position: Position, fluid: Asset) -> bool:
     """
@@ -127,6 +218,7 @@ def in_pool(position: Position, fluid: Asset) -> bool:
         and pool.y <= py < pool.y + pool.l
     )
 
+# -----------------------------------------------
 
 def in_stream(position: Position, fluid: Asset) -> bool:
     """
@@ -138,7 +230,7 @@ def in_stream(position: Position, fluid: Asset) -> bool:
     fw = fluid.properties.dimensions.w
     fl = fluid.properties.dimensions.l
 
-    if _in_corridor(
+    if in_corridor(
         px,
         py,
         int(fluid.state.position.x),
@@ -155,7 +247,7 @@ def in_stream(position: Position, fluid: Asset) -> bool:
         return False
 
     for branch in branches:
-        if _in_corridor(
+        if in_corridor(
             px,
             py,
             int(branch.position.x),
@@ -169,6 +261,7 @@ def in_stream(position: Position, fluid: Asset) -> bool:
 
     return False
 
+# -----------------------------------------------
 
 def in_fluid(position: Position, fluid: Asset) -> bool:
     """
