@@ -320,21 +320,20 @@ geography:
       priority: 0
       mass: 0
       hitboxes:
-        # why is this -1?
-        -1:
+        1:
           - position:
               x: 0
               y: 0
             dimensions:
-              w: 32
-              l: 32
+              w: 64
+              l: 64
         0:
           - position:
               x: 0
-              y: 0
+              y: 64
             dimensions:
-              w: 32
-              l: 8
+              w: 64
+              l: 32
     # --------------------------------- FAMILY: PLATFORMS
     mesas:
       family: platforms

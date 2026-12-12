@@ -159,6 +159,15 @@ class HitboxSchema(Singleton):
         """Resolves active physical hitboxes at the specified elevation plane."""
         pass
 
+    @abstractmethod
+    def surface(
+        self,
+        properties: AssetProperties,
+        state: AssetState,
+        elevation: int
+    ) -> List[Hitbox]:
+        """Resolves walkable surfaces."""
+
 
 class Asset:
     """

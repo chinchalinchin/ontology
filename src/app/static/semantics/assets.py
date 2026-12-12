@@ -46,6 +46,7 @@ class AssetInstances(StrEnum):
     PASSIVE         = "passive"
     REACTABLES      = "reactables"
     # GEOGRAPHY     
+    EMBANKMENTS     = "embankments"
     LANDSCAPES      = "landscapes"
     FORMATIONS      = "formations"
     SHORELINES      = "shorelines"

@@ -72,3 +72,7 @@ class LandscapeState(GeographyState):
 class FormationState(GeographyState):
     """Dynamic state for Geologics-indexed geological formations."""
     material: Enumerated[Geologics] = Geologics.LIMESTONE
+
+@dataclass(slots=True)
+class EmbankmentState(StrataState):
+    pass

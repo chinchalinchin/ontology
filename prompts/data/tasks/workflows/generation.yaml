@@ -3,7 +3,8 @@ context: true
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
-  template: iterate/implement.md.j2
+  # template: iterate/implement.md.j2
+  template: iterate/review.md.j2
 # ----------------------------------------------------
 tools:
 # ----------------------------------------------------
@@ -43,6 +44,7 @@ tools:
         # - template-bug
         # - template-backlog
         # - template-docs
+        - template-review
     # --------------------------------------------
     source:
       filter:
@@ -73,39 +75,38 @@ tools:
             scan:
               domain: [ concrete ]
               app: [ mechanic, world ]
-          # - title: 'Mechanic - Collisions'
-          #   scan:
-          #     domain: [ concrete ]
-          #     app: [ mechanic ]
-          #     workflows: [ collisions ]
-          # - title: 'Mechanic - Module: Fields'
-          #   scan:
-          #     domain: [ logic ]
-          #     app: [ module ]
-          #     physics: [ fields ]
+          - title: 'Mechanic - Collisions'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic ]
+              workflows: [ collisions ]
+          - title: 'Mechanic - Module: Fields'
+            scan:
+              domain: [ logic ]
+              app: [ module ]
+              physics: [ fields ]
           - title: 'Application - Geography: Models'
             scan:
               domain: [ model ]
               app: [ asset ]
               category: [ geography ]
-          - title: 'Asset - Geography: Frames'
+          # - title: 'Asset - Geography: Frames'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ asset ]
+          #     asset: [ frame ]
+          #     category: [ geography ]
+          # - title: 'Asset - Tiles: Frames'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ asset ]
+          #     asset: [ frame ]
+          #     category: [ tiles ]
+          - title: 'Asset - Hitbox: Core'
             scan:
               domain: [ concrete ]
-              app: [ asset ]
-              asset: [ frame ]
-              category: [ geography ]
-          - title: 'Asset - Tiles: Frames'
-            scan:
-              domain: [ concrete ]
-              app: [ asset ]
-              asset: [ frame ]
-              category: [ tiles ]
-          - title: 'Asset - Hitbox: Crafts'
-            scan:
-              domain: [ concrete ]
-              app: [ asset ]
+              app: [ asset, core ]
               asset: [ hitbox ]
-              category: [ crafts ]
           - title: 'Relations - Terrain'
             scan:
               domain: [ logic ]

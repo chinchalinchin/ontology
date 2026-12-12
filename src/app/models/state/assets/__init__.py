@@ -24,7 +24,8 @@ from app.models.state.assets.geography import (
     ShorelineState,
     StrataState,
     LandscapeState,
-    FormationState
+    FormationState,
+    EmbankmentState
 )
 from app.models.state.assets.objects import (
     ObjectState,
@@ -99,6 +100,7 @@ __all__ = [
     'StrataState',
     'LandscapeState',
     'FormationState',
+    'EmbankmentState',
     # TILE STATES
     'MultiplierState',
     # SPRITE STATES

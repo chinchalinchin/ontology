@@ -37,6 +37,7 @@ from app.models.state.assets import (
     StrataState,
     FormationState,
     LandscapeState,
+    EmbankmentState,
     # ---- TILE STATES
     MultiplierState,
     # ---- OBJECT STATES
@@ -129,6 +130,7 @@ __all__ = [
     'StrataState',
     'FormationState',
     'LandscapeState',
+    'EmbankmentState',
     # RESOURCE STATES
     'ResourceState',
     # SPRITE STATES

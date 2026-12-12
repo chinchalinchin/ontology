@@ -39,6 +39,10 @@ recipes:
       animation: none
       hitbox: rotated
   geography:
+    cliffs:
+      frame: biome
+      animation: none
+      hitbox: dynamic
     formations:
       frame: object
       animation: none

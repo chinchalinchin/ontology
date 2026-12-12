@@ -42,6 +42,7 @@ class GeographyProperties(AssetProperties):
     relations: Optional[Relationship] = None
     material: Optional[Material] = None
     mass: int = -1
+    deck: Optional[List[Hitbox]] = field(default_factory=list)      # type: ignore
     hitboxes: Optional[Union[
         Dict[int, List[Hitbox]],                                    # type: ignore
         List[Hitbox]                                                # type: ignore

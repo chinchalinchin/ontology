@@ -1,10 +1,10 @@
 from app.assets.hitboxes.core import (
     StaticHitbox,
     NoHitbox,
+    ElevatedHitbox,
     DynamicHitbox,
 )
 from app.assets.hitboxes.crafts import (
-    ElevatedHitbox,
     MaterialHitbox
 )
 from app.assets.hitboxes.cursors import (
