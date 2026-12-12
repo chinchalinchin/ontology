@@ -56,7 +56,11 @@ class EffectRecipe:
 @dataclass(slots=True, frozen=True)
 class GeographyRecipe:
     shorelines: Recipe = None
-
+    strata: Recipe = None
+    formations: Recipe = None
+    landscapes: Recipe = None
+    embankments: Recipe = None
+    
 @dataclass(slots=True, frozen=True)
 class ObjectRecipe:
     chests: Recipe = None
