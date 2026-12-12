@@ -38,7 +38,7 @@ from app.static.semantics import (
 
 if TYPE_CHECKING:
     from app.game.board import Board
-    from app.game.logic.relations.shorelines import ShorelineIndex
+    from app.game.logic.relations.terrain import TerrainIndex
 
 logger = logging.getLogger(__name__)
 
@@ -102,13 +102,13 @@ class FluidMechanics(Mechanic):
     _initialized: bool
 
     @property
-    def shorelines(self) -> Optional[ShorelineIndex]:
-        return self.relations.get(Relations.SHORELINES)
+    def terrain(self) -> Optional[TerrainIndex]:
+        return self.relations.get(Relations.TERRAIN)
 
-    @shorelines.setter
-    def shorelines(self, value: ShorelineIndex) -> None:
-        self.set_relation(Relations.SHORELINES, value)
-
+    @terrain.setter
+    def terrain(self, value: TerrainIndex) -> None:
+        self.set_relation(Relations.TERRAIN, value)
+    
     def __init__(self):
         super().__init__()
         self._gate_states = {}
@@ -221,9 +221,9 @@ class FluidMechanics(Mechanic):
 
             # Pass 2: Synthesize layer geography if geometry shifted, during initial tick, or if missing
             if pre_sig != post_sig or is_initial or not has_shorelines:
-                if self.shorelines is not None:
+                if self.terrain is not None:
                     Cartographer.purge(layer, board)
-                    new_shores = Cartographer.generate(layer, board, self.shorelines)
+                    new_shores = Cartographer.generate(layer, board, self.terrain)
                     if new_shores:
                         board.add(new_shores)
                         logger.info(

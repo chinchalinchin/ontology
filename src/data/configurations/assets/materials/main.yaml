@@ -5,8 +5,10 @@ materials:
   substrates:
     environ: -4
     fluids: -3
+    cliffs: -2
     shorelines: -2
     landscapes: -2
+    ledges: -1
     bridges: -1
     stairs: -1
   # ---------------------------------------------------

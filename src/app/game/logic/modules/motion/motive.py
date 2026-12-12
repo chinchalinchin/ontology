@@ -4,6 +4,8 @@
 @physics.motion
 
 # Ontology: Source - app.game.logic.modules.motion.motive
+
+Motive module for MotionMechanics.
 """
 from __future__ import annotations
 

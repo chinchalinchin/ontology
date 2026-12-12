@@ -40,7 +40,7 @@ mechanics:
     - key: fluid
       executors: []
       relations:
-        - shorelines
+        - terrain
     - key: season
       executors:
         - annual

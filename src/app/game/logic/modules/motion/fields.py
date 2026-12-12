@@ -6,6 +6,13 @@
 @workflow.gravity
 
 # Ontology: Source - app.game.logic.modules.motion.fields
+
+Field module for MotionMechanics.
+
+## TODOs
+
+- This is one of the more complex pieces of code in the application. Need to dwell on how to simplify it. 
+    - I suppose it is really two different modules, fields logic and a cache. The cache should be separated out and passed in from MotionMechanics. 
 """
 from __future__ import annotations
 
@@ -34,7 +41,10 @@ from app.static.semantics import (
     Directions,
     EffectsPalette
 )
-from app.game.logic.relations import MaterialIndex
+from app.game.logic.relations import (
+    MaterialIndex,
+    TerrainIndex
+)
 
 if TYPE_CHECKING:
     from app.game.board import Board
@@ -610,7 +620,7 @@ def update(
                 v_dot = vx * nx + vy * ny
 
                 if v_dot > 0 and not asset.state.mutators.triggers.submerged:
-                    t = shore.properties.thickness
+                    t = TerrainIndex.thickness(shore.properties)
                     step_x = int(nx * (t + (asset.dimensions.w // 2))) if nx != 0.0 else 0
                     step_y = int(ny * (t + (asset.dimensions.l // 2))) if ny != 0.0 else 0
                     asset.state.position.x += step_x

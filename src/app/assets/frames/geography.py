@@ -13,6 +13,7 @@ from typing import (
     Dict,
     List,
     Tuple,
+    Union
 )
 import logging
 
@@ -20,8 +21,14 @@ import logging
 import app.static.settings as settings
 from app.assets.base import Frame
 from app.models.properties import GeographyProperties
-from app.models.state import ShorelineState, AssetState
+from app.models.state import (
+    ShorelineState,
+    StrataState,
+    LandscapeState, 
+    AssetState
+)
 from app.static.semantics import (
+    Biomes,
     Directions,
     Seasons,
 )
@@ -32,6 +39,9 @@ logger = logging.getLogger(__name__)
 class BiomeFrame(Frame):
     """
     ## BiomeFrame
+
+    Indexes 2D (Row: Biomes, Column: Seasons) atlases for seasonal Strata and
+    Landscapes, memoizing active frame keys on `state._keys`.
     """
 
     def index(
@@ -39,12 +49,31 @@ class BiomeFrame(Frame):
         id: str,
         properties: GeographyProperties,
     ) -> Dict[str, Tuple[int, int, int, int]]:
-        """"""
-        pass
+        """Generates crop coordinates across canonical Biome rows and Season columns."""
+        w = properties.dimensions.w
+        l = properties.dimensions.l
+        crops: Dict[str, Tuple[int, int, int, int]] = {}
 
-    def keys(self, id: str, state: AssetState) -> List[Tuple[str, int, int]]:
-        """"""
-        pass
+        for row, biome in enumerate(Biomes):
+            base_y = row * l
+            for col, season in enumerate(Seasons):
+                key = settings.SEPARATOR.join([id, biome, season])
+                crops[key] = (col * w, base_y, w, l)
+
+        return crops
+
+    def keys(
+        self,
+        id: str,
+        state: Union[StrataState, LandscapeState],
+    ) -> List[Tuple[str, int, int]]:
+        """Resolves and memoizes the active (biome, season) frame key."""
+        if state._keys is not None:
+            return state._keys
+
+        key = settings.SEPARATOR.join([id, state.biome, state.season])
+        state._keys = [(key, 0, 0)]
+        return state._keys
 
         
 class CardinalFrame(Frame):

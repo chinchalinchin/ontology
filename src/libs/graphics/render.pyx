@@ -22,7 +22,8 @@ from libs.graphics.registry cimport (
 )
 from libs.core.models cimport (
     Position, 
-    Dimensions
+    Dimensions,
+    Multiple
 )
 
 logger = logging.getLogger("libs.graphics.render")
@@ -245,8 +246,10 @@ cdef SDL_Window* _window = NULL
 
 # Module-level string constants (avoids Enum.__get__ in inner loop)
 cdef str _CAT_TILES = "tiles"
+cdef str _INST_ENVIRON = "environ"
 cdef str _INST_FLUIDS = "fluids"
 cdef str _INST_SHORELINES = "shorelines"
+cdef str _INST_STRATA = "strata"
 cdef int _CH_TINT = 0       # ChannelTypes.TINT.value
 cdef int _CH_SUBMERGE = 1   # ChannelTypes.SUBMERGE.value
 cdef int _CULL_MARGIN = 64
@@ -640,17 +643,25 @@ cpdef tuple assemble(
     cdef str cat, inst
     cdef Position pos
     cdef Dimensions dim
+    cdef Multiple mult
     cdef int px, py, dw, dl, elev, sub, anchor, prio, ground_y
     cdef int idx = 0
+    cdef bint is_tile
 
     # 1. Broad-phase filter + sort-key tuple construction in a single C loop
     for asset in assets:
         taxonomy = asset.taxonomy
         cat = <str>taxonomy.category
-        if cat == _CAT_TILES:
-            continue
-
+        inst = <str>taxonomy.instance
         state = asset.state
+        elev = state.elevation if state.elevation is not None else 0
+
+        is_tile = (cat == _CAT_TILES)
+        if is_tile:
+            # Tier-0 Environ tiles are baked on bg_canvas; Canopy tiles on fg_canvas
+            if inst != _INST_ENVIRON or elev <= 0:
+                continue
+
         props = asset.properties
         pos = <Position>state.position
         dim = <Dimensions>props.dimensions
@@ -660,12 +671,16 @@ cpdef tuple assemble(
         dw = dim.w if dim is not None else 0
         dl = dim.l if dim is not None else 0
 
-        inst = <str>taxonomy.instance
+        if is_tile:
+            mult = <Multiple>state.multiple
+            if mult is not None:
+                dw *= mult.nx
+                dl *= mult.ny
+
         if inst != _INST_FLUIDS and inst != _INST_SHORELINES:
             if px + dw < min_x or px > max_x or py + dl < min_y or py > max_y:
                 continue
 
-        elev = state.elevation if state.elevation is not None else 0
         sub = asset.substrate
         anchor = state.anchor
         prio = props.priority
@@ -685,6 +700,7 @@ cpdef tuple assemble(
     cdef list frame_keys, channels
     cdef str asset_id, frame_key
     cdef int ox, oy, sx, sy, sw, sl, dx, dy
+    cdef int nx, ny, ix, iy, ix_start, ix_end, iy_start, iy_end
     cdef int split_y, local_split, rem_l, r, g, b, a
     cdef int c_type, cx, cy, cw, cl
     cdef bint has_submerge
@@ -696,9 +712,61 @@ cpdef tuple assemble(
         asset = entry[7]
         state = asset.state
         props = asset.properties
-        asset_id = <str>asset.taxonomy.id
-
+        taxonomy = asset.taxonomy
+        asset_id = <str>taxonomy.id
         frame_keys = asset.frame.keys(asset_id, state)
+
+        # Elevated coalesced Environ tiles: single registry lookup + C-clipped grid emit
+        if <str>taxonomy.category == _CAT_TILES:
+            mult = <Multiple>state.multiple
+            nx = mult.nx if mult is not None else 1
+            ny = mult.ny if mult is not None else 1
+
+            for fk_tuple in frame_keys:
+                frame_key = <str>fk_tuple[0]
+                ox = fk_tuple[1]
+                oy = fk_tuple[2]
+
+                tex_data = registry.image(frame_key)
+                if tex_data is None:
+                    continue
+
+                tex = <TexturePtr>tex_data[0]
+                sx = tex_data[1]
+                sy = tex_data[2]
+                sw = tex_data[3]
+                sl = tex_data[4]
+                if sw <= 0 or sl <= 0:
+                    continue
+
+                dx = px + ox
+                dy = py + oy
+                if view_max_x <= dx or view_max_y <= dy:
+                    continue
+
+                ix_start = (pov_x - dx) // sw if pov_x > dx else 0
+                if ix_start >= nx:
+                    continue
+                ix_end = (view_max_x - dx - 1) // sw + 1
+                if ix_end > nx:
+                    ix_end = nx
+
+                iy_start = (pov_y - dy) // sl if pov_y > dy else 0
+                if iy_start >= ny:
+                    continue
+                iy_end = (view_max_y - dy - 1) // sl + 1
+                if iy_end > ny:
+                    iy_end = ny
+
+                for iy in range(iy_start, iy_end):
+                    for ix in range(ix_start, ix_end):
+                        active_assets.append((
+                            tex, sx, sy, sw, sl,
+                            dx + ix * sw, dy + iy * sl, sw, sl,
+                            255, 255, 255, 255,
+                        ))
+            continue
+
         channels = asset.frame.channels(asset_id, state, props)
 
         has_submerge = False

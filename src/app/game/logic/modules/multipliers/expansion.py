@@ -30,7 +30,7 @@ from libs.core.models import Position
 
 class ExpansionMultiplier(SimpleMultiplier):
     """
-    Interface for Multiplier implementation of MultiplicationStrategies
+    Implementation of MultiplicationStrategies interface.
     """
     
     def multiply(

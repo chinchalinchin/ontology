@@ -53,7 +53,7 @@ recipes:
       hitbox: dynamic
     strata:
       frame: biome
-      animatino: none
+      animation: none
       hitbox: elevated
   effects:
     collectables:

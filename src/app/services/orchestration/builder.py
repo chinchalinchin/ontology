@@ -40,7 +40,7 @@ from app.game.engine import Engine
 from app.game.screen import Screen
 from app.game.logic.mechanics import Mechanic
 from app.game.logic.relations import (
-    ShorelineIndex,
+    TerrainIndex,
     MaterialIndex,
     ProjectileIndex
 )
@@ -188,9 +188,13 @@ class Builder:
             self.context.configurations.materials
         )
         projectiles = self.context.properties.cursors.projectiles
+        geography = self.context.properties.geography
         self.relations = {
-            Relations.SHORELINES: ShorelineIndex.from_properties(
-                self.context.properties.geography.shorelines
+            Relations.TERRAIN: TerrainIndex.from_properties(
+                shorelines=geography.shorelines,
+                strata=geography.strata,
+                formations=geography.formations,
+                landscapes=geography.landscapes
             ),
             Relations.MATERIALS: materials,
             Relations.PROJECTILES: ProjectileIndex.from_properties(
@@ -242,15 +246,23 @@ class Builder:
             recipes=self.context.configurations.recipes,
             materials=materials
         )
-
+        # TODO: This has gotten to the point where it makes no sense
+        #       to even differentiate between Spawnable and non-Spawnable
+        #       Assets.
         spawnable_groups = SpawnableGroup(
             projectiles=self.context.properties.cursors.projectiles,
             expressions=self.context.properties.cursors.expressions,
             collectables=self.context.properties.effects.collectables,
             hazards=self.context.properties.effects.hazards,
             passive=self.context.properties.effects.passive,
+            fluids=self.context.properties.effects.fluids,
             struts=self.context.properties.crafts.struts,
-            shorelines=self.context.properties.geography.shorelines
+            shorelines=self.context.properties.geography.shorelines,
+            strata=self.context.properties.geography.strata,
+            landscapes=self.context.properties.geography.landscapes,
+            formations=self.context.properties.geography.formations,
+            environ=self.context.properties.tiles.environ,
+            players=self.context.properties.sheets.players
         )
         self.cradle = Cradle(
             spawnables=spawnable_groups,

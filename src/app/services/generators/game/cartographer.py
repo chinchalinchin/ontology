@@ -8,6 +8,10 @@
 # Ontology: Source - app.services.generators.game.cartographer
 
 Module for Cartographer generator class.
+
+## TODOs
+
+- Need to think about the string literals in this class and how to collapse the whole generation algorithm into well-defined semantics.
 """
 from __future__ import annotations
 
@@ -32,7 +36,7 @@ from app.static.semantics import (
 
 if TYPE_CHECKING:
     from app.game.board import Board
-    from app.game.logic.relations.shorelines import ShorelineIndex
+    from app.game.logic.relations.terrain import TerrainIndex
 
 # Cython Libraries
 from libs.core.math import geometry
@@ -286,7 +290,7 @@ class Cartographer:
         step_len: int,
         layer: str,
         board: Board,
-        index: ShorelineIndex,
+        index: TerrainIndex,
         season: Optional[str],
     ) -> Optional[str]:
         """
@@ -384,7 +388,7 @@ class Cartographer:
         descriptors: List[Dict],
         layer: str,
         board: Board,
-        index: ShorelineIndex,
+        index: TerrainIndex,
     ) -> List[Asset]:
         """
         Evaluates descriptors against substrate terrain and occluders, coalescing
@@ -427,7 +431,7 @@ class Cartographer:
                     ),
                     'length': step_len,
                     'orientation': desc['orientation'],
-                    'thickness': shore_props.thickness,
+                    'thickness': TerrainIndex.thickness(shore_props),
                     'dimensions': shore_props.dimensions,
                     'season': season,
                 }
@@ -480,7 +484,7 @@ class Cartographer:
         cls,
         layer: str,
         board: Board,
-        index: ShorelineIndex,
+        index: TerrainIndex,
     ) -> List[Asset]:
         """
         Synthesizes procedural shoreline assets across the aggregate water boundaries

@@ -25,3 +25,8 @@ from app.models.state.core import AssetState
 class MultiplierState(AssetState):
     position: Optional[Position] = None # type: ignore
     multiple: Optional[Multiple] = None # type: ignore
+
+    season: Enumerated[Seasons] = Seasons.SPRING
+    cycle: Enumerated[Cycles] = Cycles.ONSET
+    period: int = 0
+    _keys: Optional[List[Tuple[str, int, int]]] = None

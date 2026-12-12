@@ -9,9 +9,10 @@
 Package for Tile Frame implementations. 
 
 """
-# Stamdard Libraries
+# Standard Libraries
 from typing import (
     List,
+    Optional,
     Tuple,
     Dict
 )
@@ -25,8 +26,8 @@ from app.static.semantics import (
 )
 from app.assets.base import Frame
 from app.models.state import (
-    AssetState,
-    CalendarState
+    CalendarState,
+    MultiplierState
 )
 from app.models.properties import (
     TileProperties
@@ -36,18 +37,29 @@ logger = logging.getLogger(__name__)
 
 
 class SeasonalFrame(Frame):
+    """
+    Indexes seasonal Environ tile atlases across (Row: Seasons, Column: Cycles x Periods)
+    and projects memoized tiled frame keys for elevated (E > 0) renderables.
+    """
+    _dimensions: Dict[str, Tuple[int, int]] = {}
+    _periods: Dict[str, int] = {}
+
     def index(self, id: str, properties: TileProperties) -> Dict[str, Tuple[int, int, int, int]]:
+        """Indexes seasonal crop rectangles and caches unit tile dimensions and period count."""
         w = properties.dimensions.w
         l = properties.dimensions.l
-        crops = {}
+        self._dimensions[id] = (w, l)
+        self._periods[id] = properties.periods
+
+        crops: Dict[str, Tuple[int, int, int, int]] = {}
         for row, season in enumerate(Seasons):
             for col_cycle, cycle in enumerate(Cycles):
                 for period in range(properties.periods):
                     col = col_cycle * properties.periods + period
                     key = settings.SEPARATOR.join([
-                        id, 
-                        season, 
-                        cycle, 
+                        id,
+                        season,
+                        cycle,
                         str(period)
                     ])
                     crops[key] = (col * w, row * l, w, l)
@@ -64,19 +76,48 @@ class SeasonalFrame(Frame):
         #       arithmetic as part of its Animation logic.
         base = min(calendar.period, properties.periods - 1)
         key = settings.SEPARATOR.join([
-            id, 
-            calendar.season, 
-            calendar.cycle, 
+            id,
+            calendar.season,
+            calendar.cycle,
             str(base)
         ])
         return [(key, 0, 0)]
 
-    def keys(self, id: str, state: AssetState) -> List[Tuple[str, int, int]]:
-        # Fallback if accessed outside of macro-temporal canvas baking
-        return [(
-            settings.SEPARATOR.join([
-                id,
-                Seasons.SPRING,
-                Cycles.ONSET,
-                "0"
-            ]),0, 0)]
+    def keys(self, id: str, state: Optional[MultiplierState]) -> List[Tuple[str, int, int]]:
+        """
+        Emits memoized (era_key, ix * w, iy * l) offsets across state.multiple so
+        elevated Environ tiles render directly inside render.assemble without calendar access.
+        """
+        if state is None:
+            return [(
+                settings.SEPARATOR.join([
+                    id,
+                    Seasons.SPRING,
+                    Cycles.ONSET,
+                    str(0)
+                ]),
+                0,
+                0
+            )]
+
+        if state._keys is not None:
+            return state._keys
+
+        w, l = self._dimensions.get(id, (32, 32))
+        periods = self._periods.get(id, 1)
+        base = min(state.period, periods - 1)
+        frame_key = settings.SEPARATOR.join([
+            id,
+            state.season,
+            state.cycle,
+            str(base)
+        ])
+
+        nx = state.multiple.nx
+        ny = state.multiple.ny
+        state._keys = [
+            (frame_key, ix * w, iy * l)
+            for iy in range(ny)
+            for ix in range(nx)
+        ]
+        return state._keys

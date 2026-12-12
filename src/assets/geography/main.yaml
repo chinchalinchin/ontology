@@ -11,6 +11,9 @@ themes:
       dimensions:
         w: 96
         l: 16
+  materials:
+    geologic: &geologic-material
+      genus: geologics
 # -------------------------------------------------------------
 geography:
 # -------------------------------------------------------------
@@ -33,6 +36,7 @@ geography:
         fluid: water
       mass: -1
       priority: -2
+      material: null
       dimensions: *shoreline-dimensions
       hitboxes: *shoreline-hitboxes
     bank-desert:
@@ -64,11 +68,11 @@ geography:
       priority: -2
       material: null
       dimensions: *shoreline-dimensions
-      hitboxes: *shoreline-hitboxes    
+      hitboxes: *shoreline-hitboxes
     bank-tropic:
       family: banks
       relations:
-        environ: tropic
+        environ: [ tropic ]
         fluid: water
       mass: -1
       priority: -2
@@ -78,20 +82,20 @@ geography:
     bank-tundra:
       family: banks
       relations:
-        environ: tundra
+        environ: [ tundra ]
         fluid: water
-      thickness: 16
+      mass: -1
       priority: -2
       material: null
       dimensions: *shoreline-dimensions
       hitboxes: *shoreline-hitboxes
 # -------------------------------------------------------------
-  landscapes: 
+  landscapes:
     # --------------------------------- FAMILY: SURFACES
     mounds:
       family: surfaces
       relations: null
-      dimensions: 
+      dimensions:
         w: 96
         l: 96
       priority: 0
@@ -108,7 +112,7 @@ geography:
       priority: 0
       mass: 0
       material: null
-      hitboxes: 
+      hitboxes:
         - position:
             x: 16
             y: 16
@@ -117,18 +121,18 @@ geography:
             l: 64
 # -------------------------------------------------------------
   formations:
-    # --------------------------------- FAMILY: OBSTACLE
+    # --------------------------------- FAMILY: OBSTACLES
     basements:
       family: obstacles
-      relations: null
-      material: 
-        genus: geologics
+      relations:
+        fluid: water
+      material: *geologic-material
       dimensions:
         w: 55
         l: 32
       priority: 0
       mass: 0
-      hitboxes: 
+      hitboxes:
         - position:
             x: 0
             y: 7
@@ -137,7 +141,9 @@ geography:
             l: 11
     beds:
       family: obstacles
-      relations: null
+      relations:
+        environ: [ cave ]
+      material: *geologic-material
       dimensions:
         w: 138
         l: 104
@@ -153,7 +159,7 @@ geography:
         - position:
             x: 39
             y: 21
-          dimensions: 
+          dimensions:
             w: 49
             l: 14
         - position:
@@ -164,13 +170,16 @@ geography:
             l: 15
     boulders:
       family: obstacles
+      relations:
+        fluid: water
+      material: *geologic-material
       dimensions:
         w: 59
         l: 54
       priority: 0
       mass: 0
       hitboxes:
-        - position: 
+        - position:
             x: 5
             y: 9
           dimensions:
@@ -178,12 +187,14 @@ geography:
             l: 28
     buttes:
       family: obstacles
+      relations: null
+      material: *geologic-material
       dimensions:
         w: 64
         l: 91
       priority: 0
       mass: 0
-      hitboxes: 
+      hitboxes:
         - position:
             x: 3
             y: 25
@@ -192,12 +203,14 @@ geography:
             l: 60
     crags:
       family: obstacles
+      relations: null
+      material: *geologic-material
       dimensions:
         w: 50
         l: 64
       priority: 0
       mass: 0
-      hitboxes: 
+      hitboxes:
         - position:
             x: 5
             y: 15
@@ -206,6 +219,9 @@ geography:
             l: 36
     stones:
       family: obstacles
+      relations:
+        fluid: water
+      material: *geologic-material
       dimensions:
         w: 29
         l: 24
@@ -220,36 +236,48 @@ geography:
             l: 15
     tors:
       family: obstacles
+      relations:
+        environ: [ cave ]
+      material: *geologic-material
       dimensions:
         w: 61
         l: 79
       priority: 0
       mass: 0
-      hitboxes: 
+      hitboxes:
         - position:
             x: 15
             y: 19
           dimensions:
             w: 30
             l: 48
-    # --------------------------------- FAMILY: ROSTURMS
+    # --------------------------------- FAMILY: ROSTRUMS
     plateaus:
       family: rostrums
+      relations: null
+      material: *geologic-material
       dimensions:
         w: 96
         l: 160
       priority: 0
       mass: 0
       hitboxes:
-        0: 
+        0:
           - position:
               x: 3
               y: 85
-            dimensions: 
+            dimensions:
               w: 87
               l: 54
         1:
-          - position: 
+          - position:
+              x: 4
+              y: 44
+            dimensions:
+              w: 85
+              l: 64
+        2:
+          - position:
               x: 5
               y: 3
             dimensions:
@@ -257,7 +285,9 @@ geography:
               l: 82
     ridges:
       family: rostrums
-      dimensions: 
+      relations: null
+      material: *geologic-material
+      dimensions:
         w: 96
         l: 96
       priority: 0
@@ -266,64 +296,63 @@ geography:
         0:
           - position:
               x: 4
-              y: 5
-            dimensions:
-              w: 11
-              l: 83
-          - position:
-              x: 11
               y: 2
             dimensions:
-              w: 72
-              l: 3
-          - position:
-              x: 81
-              y: 5
-            dimensions:
-              w: 11
-              l: 83
-          - position:
-              x: 15
-              y: 79
-            dimensions:
-              w: 66
-              l: 9
+              w: 88
+              l: 86
         1:
-          - position: 
+          - position:
               x: 15
               y: 5
             dimensions:
               w: 66
-              l: 74 
+              l: 74
 # -------------------------------------------------------------
   strata:
+    # ---------------------------------
+    cliffs:
+      family:
+      relations:
+      materials:
+      dimensions:
+        w: 64
+        l: 96
     # --------------------------------- FAMILY: PLATFORMS
     mesas:
       family: platforms
       relations: null
+      material: null
       dimensions:
         w: 96
         l: 160
       priority: 0
       mass: 0
       hitboxes:
-        0: 
-          - position: 
+        0:
+          - position:
               x: 25
               y: 74
             dimensions:
               w: 47
               l: 51
-        1: 
+        1:
           - position:
               x: 25
-              y: 74
+              y: 42
             dimensions:
-              w: 45
-              l: 49
+              w: 47
+              l: 51
+        2:
+          - position:
+              x: 23
+              y: 10
+            dimensions:
+              w: 50
+              l: 47
     shelves:
       family: platforms
       relations: null
+      material: null
       dimensions:
         w: 96
         l: 96
@@ -333,30 +362,12 @@ geography:
         0:
           - position:
               x: 21
-              y: 26
-            dimensions:
-              w: 2
-              l: 52
-          - position: 
-              x: 23
-              y: 74
-            dimensions:
-              w: 51
-              l: 4
-          - position:
-              x: 73
-              y: 26
-            dimensions:
-              w: 2
-              l: 48
-          - position:
-              x: 23
               y: 23
             dimensions:
-              w: 50
-              l: 4
+              w: 54
+              l: 55
         1:
-          - position: 
+          - position:
               x: 23
               y: 27
             dimensions:
@@ -366,23 +377,30 @@ geography:
     ledges:
       family: differentials
       relations: null
+      material: null
       dimensions:
-        w:
-        l:
+        w: 96
+        l: 64
       priority: 0
       mass: 0
-      hitboxes: 
+      hitboxes:
         0:
-          - position:
-              x: 21
-              y: 21
-            dimensions:
-              w: 42
-              l: 42
-        1: 
           - position:
               x: 0
               y: 0
-            dimensions: 
-              w: 92
-              l: 21
+            dimensions:
+              w: 32
+              l: 64
+          - position:
+              x: 64
+              y: 0
+            dimensions:
+              w: 32
+              l: 64
+        1:
+          - position:
+              x: 32
+              y: 0
+            dimensions:
+              w: 32
+              l: 64

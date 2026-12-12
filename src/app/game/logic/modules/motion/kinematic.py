@@ -4,6 +4,8 @@
 @physics.motion
 
 # Ontology: Source - app.game.logic.modules.motion.kinematic
+
+Kinematic module for MotionMechanics.
 """
 # Standard Libraries
 from typing import List

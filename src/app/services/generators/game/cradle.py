@@ -26,10 +26,15 @@ import uuid
 import app.static.settings as settings
 from app.assets.base import Asset
 from app.static.semantics import (
-    AssetInstances, 
+    AssetInstances,
     AssetCategories,
+    # ----------
     Orientations,
     Directions,
+    # ---------
+    Biomes,
+    Cycles,
+    Seasons,
     # ---------
     Ceramics,
     Chromatics,
@@ -49,14 +54,20 @@ from app.models.configurations import RecipeConfiguration
 from app.models.groups import SpawnableGroup
 from app.models.state import (
     AnimationState,
+    CharacterState,
     CraftState,
-    MotorState, 
+    FluidState,
+    FormationState,
+    LandscapeState,
+    MotorState,
+    MultiplierState,
     PropertyState,
     AttachmentState,
     EffectState,
     HazardState,
     CollectableState,
     ShorelineState,
+    StrataState,
     Damage,
     Lot
 )
@@ -274,13 +285,16 @@ class Cradle:
         )
 
 
-    def spawn_shoreline(self,
+    def spawn_shoreline(
+        self,
         id: str,
         layer: str,
         position: Position,
         orientation: str,
         length: int,
         hitboxes: List[Hitbox],  # type: ignore
+        elevation: int = 0,
+        season: Seasons = Seasons.SPRING,
     ) -> Asset:
         properties = self.spawnables.shorelines.get(id)
 
@@ -288,8 +302,10 @@ class Cradle:
             id=id,
             name=self.name(),
             layer=layer,
+            elevation=elevation,
             position=position,
             orientation=orientation,
+            season=season,
             length=length,
             hitboxes=hitboxes
         )
@@ -302,6 +318,115 @@ class Cradle:
             substrate=self.materials.substrate(AssetInstances.SHORELINES)
         )
 
+
+    def spawn_shoreline(
+        self,
+        id: str,
+        layer: str,
+        position: Position,
+        orientation: str,
+        length: int,
+        hitboxes: List[Hitbox],  # type: ignore
+        elevation: int = 0,
+        season: Seasons = Seasons.SPRING,
+    ) -> Asset:
+        properties = self.spawnables.shorelines.get(id)
+
+        state = ShorelineState(
+            id=id,
+            name=self.name(),
+            layer=layer,
+            elevation=elevation,
+            position=position,
+            orientation=orientation,
+            season=season,
+            length=length,
+            hitboxes=hitboxes
+        )
+        return AssetFactory.asset(
+            category=AssetCategories.GEOGRAPHY,
+            instance=AssetInstances.SHORELINES,
+            properties=properties,
+            state=state,
+            recipe=self.recipes.geography.shorelines,
+            substrate=self.materials.substrate(AssetInstances.SHORELINES)
+        )
+
+    def spawn_fluid(
+        self,
+        id: str,
+        layer: str,
+        position: Position,
+        source: Directions,
+        flow: int,
+        elevation: int = 0,
+        derived: bool = False,
+    ) -> Asset:
+        """Instantiates a directional Fluid emitter or managed elevation-drop continuation."""
+        properties = self.spawnables.fluids.get(id)
+        if not properties:
+            raise ValueError(f"Unknown fluid asset ID: '{id}'")
+
+        state = FluidState(
+            id=id,
+            name=self.name(),
+            layer=layer,
+            elevation=elevation,
+            position=position,
+            animation=AnimationState(),
+            source=source,
+            flow=flow,
+            derived=derived
+        )
+        return AssetFactory.asset(
+            category=AssetCategories.EFFECTS,
+            instance=AssetInstances.FLUIDS,
+            properties=properties,
+            state=state,
+            recipe=self.recipes.effects.fluids,
+            substrate=self.materials.substrate(AssetInstances.FLUIDS)
+        )
+
+
+    def spawn_player(
+        self,
+        id: str,
+        layer: str,
+        position: Position,
+        elevation: int = 0,
+        state: Optional[CharacterState] = None,
+    ) -> Asset:
+        """Instantiates a Player asset, optionally cloning a pre-configured CharacterState."""
+        properties = self.spawnables.players.get(id)
+        if not properties:
+            raise ValueError(f"Unknown player asset ID: '{id}'")
+
+        if state is not None:
+            player_state = dataclasses.replace(
+                state,
+                id=id,
+                name=state.name or self.name(),
+                layer=layer,
+                elevation=elevation,
+                position=position
+            )
+        else:
+            player_state = CharacterState(
+                id=id,
+                name=self.name(),
+                layer=layer,
+                elevation=elevation,
+                position=position
+            )
+
+        return AssetFactory.asset(
+            category=AssetCategories.SHEETS,
+            instance=AssetInstances.PLAYERS,
+            properties=properties,
+            state=player_state,
+            recipe=self.recipes.sheets.players,
+            substrate=self.materials.substrate(AssetInstances.PLAYERS)
+        )
 
     def spawn_composition(self, 
         id: str, 
