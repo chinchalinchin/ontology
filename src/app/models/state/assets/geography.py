@@ -39,9 +39,8 @@ from app.models.state.core import (
 @dataclass(slots=True)
 class GeographyState(AssetState):
     """Base dynamic state shared by all deployed Geography assets."""
-    position: Optional[Position] = None  # type: ignore
+    position: Optional[Position] = None                 # type: ignore
     _keys: Optional[List[Tuple[str, int, int]]] = None
-
 
 @dataclass(slots=True)
 class ShorelineState(GeographyState):
@@ -51,15 +50,11 @@ class ShorelineState(GeographyState):
     length: int = 0
     hitboxes: List[Hitbox] = field(default_factory=list)  # type: ignore
 
-
 @dataclass(slots=True)
 class StrataState(GeographyState):
     """Dynamic state for biome- and season-indexed multi-tier landforms."""
     biome: Enumerated[Biomes] = Biomes.TEMPERATE
     season: Enumerated[Seasons] = Seasons.SPRING
-    part: Optional[Enumerated[Cliffs]] = None
-    multiple: Optional[Multiple] = None                   # type: ignore
-
 
 @dataclass(slots=True)
 class LandscapeState(GeographyState):
@@ -67,12 +62,16 @@ class LandscapeState(GeographyState):
     biome: Enumerated[Biomes] = Biomes.TEMPERATE
     season: Enumerated[Seasons] = Seasons.SPRING
 
-
 @dataclass(slots=True)
 class FormationState(GeographyState):
     """Dynamic state for Geologics-indexed geological formations."""
     material: Enumerated[Geologics] = Geologics.LIMESTONE
 
 @dataclass(slots=True)
-class EmbankmentState(StrataState):
-    pass
+class EmbankmentState(GeographyState):
+    """"""
+    biome: Enumerated[Biomes] = Biomes.TEMPERATE
+    season: Enumerated[Seasons] = Seasons.SPRING
+    part: Optional[Enumerated[Cliffs]] = None
+    multiple: Optional[Multiple] = None                   # type: ignore
+    hitboxes: List[Hitbox] = field(default_factory=list)    # type: ignore

@@ -248,7 +248,9 @@ class Builder:
         )
         # TODO: This has gotten to the point where it makes no sense
         #       to even differentiate between Spawnable and non-Spawnable
-        #       Assets.
+        #       Assets. 
+        # TODO: Just pass in Asset Properties to the Cradle and 
+        #       be done with it.
         spawnable_groups = SpawnableGroup(
             projectiles=self.context.properties.cursors.projectiles,
             expressions=self.context.properties.cursors.expressions,
@@ -261,6 +263,7 @@ class Builder:
             strata=self.context.properties.geography.strata,
             landscapes=self.context.properties.geography.landscapes,
             formations=self.context.properties.geography.formations,
+            embankments=self.context.properties.geography.embankments,
             environ=self.context.properties.tiles.environ,
             players=self.context.properties.sheets.players
         )

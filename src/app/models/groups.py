@@ -45,6 +45,7 @@ class SpawnableGroup:
     strata:  Dict[str, GeographyProperties] = field(default_factory=dict)
     landscapes: Dict[str, GeographyProperties] = field(default_factory=dict)
     formations: Dict[str, GeographyProperties] = field(default_factory=dict)
+    embankments: Dict[str, GeographyProperties] = field(default_factory=dict)
     environ: Dict[str, GeographyProperties] = field(default_factory=dict)
     fluids:  Dict[str, GeographyProperties] = field(default_factory=dict)
     shorelines: Dict[str, GeographyProperties] = field(default_factory=dict)
