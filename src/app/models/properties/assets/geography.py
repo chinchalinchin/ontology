@@ -27,11 +27,11 @@ from app.models.adapters import (
 )
 from app.models.properties.core import (
     Relationship,
+    Material,
     AssetProperties
 )
 from app.static.semantics import (
-    Families,
-    Material
+    Families
 )
 
 # --------------------------------------------------------------

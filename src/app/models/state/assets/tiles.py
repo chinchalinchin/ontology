@@ -9,16 +9,24 @@
 Tile State Models.
 """
 # Standard Libraries
-from typing import Optional
+from typing import (
+    Optional,
+    List,
+    Tuple
+)
 from dataclasses import dataclass
 
 # Application Libraries
 from app.models.adapters import (
     PydanticPosition as Position, 
     PydanticMultiple as Multiple, 
+    Enumerated,
 )
 from app.models.state.core import AssetState
-
+from app.static.semantics import (
+    Seasons,
+    Cycles,
+)
 # ------------------------------------------------------------
 
 @dataclass(slots=True)
