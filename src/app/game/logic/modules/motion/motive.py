@@ -83,19 +83,5 @@ def update(sprites: List[Asset], board: Board, delta: float) -> None:
             delta
         )
 
-        ## KINEMATIC SLIDING
-        # NOTE: more performant. keep.
         sprite.state.velocity.vx = avoid_vel.vx
         sprite.state.velocity.vy = avoid_vel.vy
-
-        ## DYNAMIC STEERING
-        # physics.dynamics(
-        #     sprite.state.velocity,
-        #     sprite.state.position.x,
-        #     sprite.state.position.y,
-        #     sprite.state.position.x + avoid_vel.vx,
-        #     sprite.state.position.y + avoid_vel.vy,
-        #     sprite.state.character.speed,
-        #     sprite.state.character.impulse,
-        #     delta
-        # )

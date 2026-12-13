@@ -55,7 +55,7 @@ ext_modules = [
         sources=["src/libs/core/physics/gravity.pyx"],
     ),
     Extension(
-        "libs.core.physics.collisions",
+        "libs.core.physics.motion",
         sources=["src/libs/core/physics/motion.pyx"],
     ),
         Extension(

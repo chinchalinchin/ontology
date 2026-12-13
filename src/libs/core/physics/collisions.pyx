@@ -239,8 +239,8 @@ cpdef bint eject(
     cdef bint any_ejected = False
     cdef bint pass_ejected
     cdef int it, ox, oy
-    cdef int mx, my, mw, ml
-    cdef int sx, sy, sw, sl
+    cdef int mx = 0, my = 0, mw = 0, ml = 0
+    cdef int sx = 0, sy = 0, sw = 0, sl = 0
     cdef tuple obs
     cdef list obs_hbs
     cdef Hitbox hb_a, hb_b

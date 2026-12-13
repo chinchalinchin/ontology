@@ -707,7 +707,8 @@ cpdef tuple assemble(
     cdef str asset_id, frame_key
     cdef int ox, oy, sx, sy, sw, sl, dx, dy
     cdef int nx, ny, ix, iy, ix_start, ix_end, iy_start, iy_end
-    cdef int split_y, local_split, rem_l, r, g, b, a
+    cdef int local_split, rem_l
+    cdef int split_y = 0, r = 0, g = 0, b = 0, a = 0
     cdef int c_type, cx, cy, cw, cl
     cdef bint has_submerge
     cdef TexturePtr tex

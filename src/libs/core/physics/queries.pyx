@@ -155,7 +155,8 @@ cpdef list query_statics(list dynamics, list statics, Space static_grid):
     cdef list colliding = []
     cdef int n_dyn = len(dynamics)
     cdef int i, k, n_hits, stat_idx
-    cdef int ax, ay, bx, by, bw, bl
+    cdef int ax, ay
+    cdef int bx = 0, by = 0, bw = 0, bl = 0
     cdef tuple d_data, s_data
     cdef list d_hbs
 
