@@ -137,31 +137,31 @@ flowchart TB
 
 *Objective*: Expose `c_hitboxes_aabb` in `libs.core.math.geometry` and configure the `libs.core.physics` Cython package in build manifests.
 
-* [ ] Subtask: Move `_hitboxes_aabb` into `src/libs/core/math/geometry.pyx` as `cdef bint c_hitboxes_aabb(...)` and export it in `src/libs/core/math/geometry.pxd`.
-* [ ] Subtask: Create `src/libs/core/physics/__init__.py` and register `queries`, `collisions`, `motion`, `gravity`, and `navigation` extensions in `setup.py` and `setup.cicd.py` (removing `libs.core.math.physics`).
+* [x] Subtask: Move `_hitboxes_aabb` into `src/libs/core/math/geometry.pyx` as `cdef bint c_hitboxes_aabb(...)` and export it in `src/libs/core/math/geometry.pxd`.
+* [x] Subtask: Create `src/libs/core/physics/__init__.py` and register `queries`, `collisions`, `motion`, `gravity`, and `navigation` extensions in `setup.py` and `setup.cicd.py` (removing `libs.core.math.physics`).
 
 **2. Task: Extract `queries.pyx` and `collisions.pyx**`
 
 *Objective*: Separate `Space`-backed spatial/environment probing from narrow-phase collision resolution and unify static overlap separation.
 
-* [ ] Subtask: Implement `src/libs/core/physics/queries.pyx` (and `.pxd` if needed) containing `_insert_hitboxes`, `pairs`, `bipartite_hitboxes`, `populate_statics`, `query_statics`, `bipartite_bounds`, `populate_bounds`, and `query_bounds`, dropping legacy `boundaries` and `environment` aliases.
-* [ ] Subtask: Implement `src/libs/core/physics/collisions.pyx` containing `collide`, `constrain`, and `eject` backed by a shared C-level static separation helper with consistent `max(1, <int>overlap)` clamping and sub-pixel carry clearing.
+* [x] Subtask: Implement `src/libs/core/physics/queries.pyx` (and `.pxd` if needed) containing `_insert_hitboxes`, `pairs`, `bipartite_hitboxes`, `populate_statics`, `query_statics`, `bipartite_bounds`, `populate_bounds`, and `query_bounds`, dropping legacy `boundaries` and `environment` aliases.
+* [x] Subtask: Implement `src/libs/core/physics/collisions.pyx` containing `collide`, `constrain`, and `eject` backed by a shared C-level static separation helper with consistent `max(1, <int>overlap)` clamping and sub-pixel carry clearing.
 
 **3. Task: Extract `motion.pyx`, `gravity.pyx`, and `navigation.pyx**`
 
 *Objective*: Break out integration/kinematics, orthographic freefall, and RVO steering while removing duck-typing and duplicated VO loops.
 
-* [ ] Subtask: Implement `src/libs/core/physics/motion.pyx` containing `integrate` (over typed `(Position, Velocity)` pairs), `friction`, `kinematics`, and `dynamics`.
-* [ ] Subtask: Implement `src/libs/core/physics/gravity.pyx` containing `_c_supported`, `supported`, and `step_freefall`.
-* [ ] Subtask: Implement `src/libs/core/physics/navigation.pyx` containing `aim` and `avoid`, refactoring `avoid` to unpack typed neighbor tuples once into a C `struct` array and share a single `cdef inline bint _is_clear(...) noexcept nogil` helper across preferred and candidate velocity checks.
-* [ ] Subtask: Delete `src/libs/core/math/physics.pyx` (and `.pxd` if present) and compile all Cython extensions cleanly.
+* [x] Subtask: Implement `src/libs/core/physics/motion.pyx` containing `integrate` (over typed `(Position, Velocity)` pairs), `friction`, `kinematics`, and `dynamics`.
+* [x] Subtask: Implement `src/libs/core/physics/gravity.pyx` containing `_c_supported`, `supported`, and `step_freefall`.
+* [x] Subtask: Implement `src/libs/core/physics/navigation.pyx` containing `aim` and `avoid`, refactoring `avoid` to unpack typed neighbor tuples once into a C `struct` array and share a single `cdef inline bint _is_clear(...) noexcept nogil` helper across preferred and candidate velocity checks.
+* [x] Subtask: Delete `src/libs/core/math/physics.pyx` (and `.pxd` if present) and compile all Cython extensions cleanly.
 
 **4. Task: Rewire Application Call Sites**
 
 *Objective*: Migrate all `app.game.logic` mechanics and modules to import from `libs.core.physics.*` with typed inputs.
 
-* [ ] Subtask: Update `MotionMechanics` (`motion.py`) and motion submodules (`kinematic.py`, `frictive.py`, `motive.py`, `cache.py`, `fields.py`) to call `physics.motion`, `physics.navigation`, `physics.queries`, `physics.gravity`, and `physics.collisions` (extracting `(Position, Velocity)` pairs for `motion.integrate` and primitive tuples for `navigation.avoid`).
-* [ ] Subtask: Update `SpatialMechanics` and all spatial mechanics (`base.py`, `collision.py`, `combat.py`, `interaction.py`, `projectile.py`, `switch.py`) to call `physics.queries` and `physics.collisions`.
+* [x] Subtask: Update `MotionMechanics` (`motion.py`) and motion submodules (`kinematic.py`, `frictive.py`, `motive.py`, `cache.py`, `fields.py`) to call `physics.motion`, `physics.navigation`, `physics.queries`, `physics.gravity`, and `physics.collisions` (extracting `(Position, Velocity)` pairs for `motion.integrate` and primitive tuples for `navigation.avoid`).
+* [~] Subtask: Update `SpatialMechanics` and all spatial mechanics (`base.py`, `collision.py`, `combat.py`, `interaction.py`, `projectile.py`, `switch.py`) to call `physics.queries` and `physics.collisions`.
 
 **5. Task: Unit Test Migration & Verification**
 

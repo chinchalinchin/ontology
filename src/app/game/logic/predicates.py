@@ -113,6 +113,8 @@ def is_obstacle(asset: Asset) -> bool:
         AssetInstances.TREES,
     )
 
+# -----------------------------------------------
+
 def is_character(asset: Asset) -> bool:
     """
     Evaluates whether an Asset qualifies as a Character.
@@ -122,18 +124,41 @@ def is_character(asset: Asset) -> bool:
         AssetInstances.PLAYERS
     ) and asset.name
 
+# -----------------------------------------------
+
+def is_sprite(asset: Asset) -> bool: 
+    """
+    Evaluates whether an Asset qualifies as a Sprite.
+    """
+    return asset.instance in (
+        AssetInstances.SPRITES,
+        AssetInstances.PLAYERS
+    ) 
+
+# -----------------------------------------------
+
+def is_kinematic(asset: Asset) -> bool:
+    return asset.instance == AssetInstances.PLAYERS
+
+# -----------------------------------------------
 
 def is_stateless(asset: Asset) -> bool:
     """
     Evaluates whether an Asset has a State that persists when the Engine shuts down.
     """
-    if asset.category == AssetCategories.WIDGETS:
+    if asset.category in (
+        AssetCategories.WIDGETS,
+    ):
         return True
 
-    if asset.instance == AssetInstances.SHORELINES:
+    if asset.instance in (
+        AssetInstances.SHORELINES,
+    ):
         return True
 
-    if asset.instance == AssetInstances.FLUIDS and asset.state.derived:
+    if asset.instance == AssetInstances.FLUIDS and (
+        asset.state.derived
+    ):
         return True
 
     if asset.instance == AssetInstances.DOORS and (

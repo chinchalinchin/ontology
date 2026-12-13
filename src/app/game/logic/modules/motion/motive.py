@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.navigation as navigation
 import libs.core.math.geometry as geometry
 
 
@@ -34,7 +34,7 @@ def update(sprites: List[Asset], board: Board, delta: float) -> None:
     for sprite in sprites:
         if sprite.state.mutators.triggers.falling:
             continue
-        
+
         if not sprite.state.goal or sprite.state.intention not in NavigationIntentions:
             sprite.state.velocity.vx = 0.0
             sprite.state.velocity.vy = 0.0
@@ -46,7 +46,7 @@ def update(sprites: List[Asset], board: Board, delta: float) -> None:
             sprite.state.velocity.vy = 0.0
             continue
 
-        pref_vel = physics.aim(
+        pref_vel = navigation.aim(
             sprite.state.position,
             target_pos,
             sprite.state.character.speed
@@ -68,15 +68,15 @@ def update(sprites: List[Asset], board: Board, delta: float) -> None:
             if name != sprite.name
             and char.layer == sprite.state.layer
             and geometry.nearby(
-                char.position.x, 
-                char.position.y, 
-                sprite.state.position.x, 
-                sprite.state.position.y, 
+                char.position.x,
+                char.position.y,
+                sprite.state.position.x,
+                sprite.state.position.y,
                 squeeze_radius
             )
         ]
 
-        avoid_vel = physics.avoid(
+        avoid_vel = navigation.avoid(
             sprite.primitive(),
             pref_vel,
             neighbors,

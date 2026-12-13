@@ -20,7 +20,7 @@ from typing import (
 )
 
 # Application Libraries
-from app.assets.hitboxes.crafts import ElevatedHitbox
+from app.assets.hitboxes import ElevatedHitbox
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
