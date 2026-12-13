@@ -246,16 +246,25 @@ cpdef void populate_bounds(list targets, Space grid):
         grid.insert(i, t_data[1], t_data[2], t_data[3], t_data[4])
 
 
-cpdef list query_bounds(list assets, list targets, Space static_grid):
+cpdef list query_bounds(
+    list assets,
+    list targets,
+    Space static_grid,
+    list asset_elevs=None
+):
     """
     Probes dynamic asset primitives against a pre-populated persistent AABB
     target Space grid without clearing or re-inserting static targets.
+    When `asset_elevs` is provided, rejects cross-elevation targets in C
+    (comparing `asset_elevs[i]` against `t_data[5]`) prior to narrow-phase checks.
     Returns list of (asset_index, target_index) tuples.
     """
     cdef list matches = []
     cdef int n_assets = len(assets)
     cdef int i, k, n_hits, target_idx
+    cdef int a_elev = 0, t_elev = 0
     cdef int ax, ay, bx, by, bw, bl
+    cdef bint filter_elev = asset_elevs is not None
     cdef tuple a_data, t_data
     cdef list a_hbs
 
@@ -270,10 +279,17 @@ cpdef list query_bounds(list assets, list targets, Space static_grid):
         if not _hitboxes_aabb(ax, ay, a_hbs, &bx, &by, &bw, &bl):
             continue
 
+        if filter_elev:
+            a_elev = asset_elevs[i]
+
         n_hits = static_grid.probe_aabb(bx, by, bw, bl)
         for k in range(n_hits):
             target_idx = static_grid.pair_b[k]
             t_data = targets[target_idx]
+            if filter_elev:
+                t_elev = t_data[5]
+                if a_elev != t_elev:
+                    continue
             if c_bounded(ax, ay, a_hbs, t_data[1], t_data[2], t_data[3], t_data[4]):
                 matches.append((i, target_idx))
 
@@ -797,3 +813,239 @@ cpdef Velocity avoid(
         return Velocity(best_vx, best_vy)
 
     return Velocity(0.0, 0.0)
+
+
+# -----------------------------------------------------------------------------
+# ELEVATION SUPPORT, FREEFALL & LANDING EJECTION
+# -----------------------------------------------------------------------------
+
+cdef inline bint _c_supported(
+    int ax,
+    int ay,
+    int aw,
+    int al,
+    list hitboxes,
+    list support_aabbs
+):
+    """
+    Evaluates whether an entity's active hitboxes (or fallback bounding box
+    (ax, ay, aw, al) when hitboxes is empty) overlap any walkable AABB
+    (sx, sy, sw, sl) in `support_aabbs`.
+    """
+    cdef int sx, sy, sw, sl
+    cdef tuple aabb
+    cdef object item
+
+    if not support_aabbs:
+        return False
+
+    if hitboxes:
+        for item in support_aabbs:
+            aabb = item
+            if c_bounded(ax, ay, hitboxes, aabb[0], aabb[1], aabb[2], aabb[3]):
+                return True
+        return False
+
+    if aw <= 0 or al <= 0:
+        return False
+
+    for item in support_aabbs:
+        aabb = item
+        sx = aabb[0]
+        sy = aabb[1]
+        sw = aabb[2]
+        sl = aabb[3]
+        if ax < sx + sw and ax + aw > sx and ay < sy + sl and ay + al > sy:
+            return True
+
+    return False
+
+
+cpdef bint supported(
+    int ax,
+    int ay,
+    int aw,
+    int al,
+    list hitboxes,
+    list support_aabbs
+):
+    """
+    Returns True if any active hitbox (or fallback bounding box (ax, ay, aw, al))
+    intersects a walkable substrate AABB in `support_aabbs`.
+    """
+    return _c_supported(ax, ay, aw, al, hitboxes, support_aabbs)
+
+
+cpdef tuple step_freefall(
+    Position pos,
+    Velocity vel,
+    int elevation,
+    float descension,
+    int aw,
+    int al,
+    list hitboxes,
+    dict support_map,
+    float gravity,
+    float terminal_v,
+    int tier_drop,
+    float delta
+):
+    """
+    Integrates gravitational acceleration along +Y and evaluates discrete
+    elevation plane crossings (E -> E - 1 per `tier_drop`).
+    Returns `(new_elevation, new_descension, still_falling, landed)`.
+    """
+    cdef float next_vy = vel.vy + (gravity * delta)
+    if next_vy > terminal_v:
+        next_vy = terminal_v
+    vel.vy = next_vy
+
+    cdef double total_ry = pos.ry + (vel.vy * delta)
+    cdef int step_y = <int>total_ry
+    cdef int rem_to_tier = <int>(tier_drop - descension)
+
+    cdef int orig_y, rem_y, advanced_y
+    cdef bint landed = False
+    cdef list tier_aabbs
+
+    if step_y >= rem_to_tier and elevation > 0:
+        orig_y = pos.y
+        rem_y = step_y
+        advanced_y = 0
+
+        while rem_y >= rem_to_tier and elevation > 0:
+            advanced_y += rem_to_tier
+            rem_y -= rem_to_tier
+            pos.y = orig_y + advanced_y
+            elevation -= 1
+
+            if elevation <= 0:
+                landed = True
+            else:
+                tier_aabbs = support_map.get(elevation)
+                landed = _c_supported(pos.x, pos.y, aw, al, hitboxes, tier_aabbs)
+
+            if landed:
+                pos.ry = 0.0
+                vel.vy = 0.0
+                return (elevation, 0.0, False, True)
+
+            rem_to_tier = tier_drop
+
+        # Unsupported at intermediate plane: restore y for full physics.integrate step
+        pos.y = orig_y
+        return (elevation, <float>rem_y, True, False)
+
+    return (elevation, descension + <float>step_y, True, False)
+
+
+cdef inline bint _separate_static(
+    Position pos,
+    Hitbox hb_a,
+    int ox,
+    int oy,
+    Hitbox hb_b
+):
+    """
+    Resolves overlap between a dynamic hitbox and an immovable static hitbox
+    along the minimum penetration axis, clearing stale sub-pixel carry.
+    Returns True if separation occurred.
+    """
+    cdef float cx_a = pos.x + hb_a.position.x + hb_a.dimensions.w / 2.0
+    cdef float cy_a = pos.y + hb_a.position.y + hb_a.dimensions.l / 2.0
+    cdef float cx_b = ox + hb_b.position.x + hb_b.dimensions.w / 2.0
+    cdef float cy_b = oy + hb_b.position.y + hb_b.dimensions.l / 2.0
+
+    cdef float dx = cx_b - cx_a
+    cdef float dy = cy_b - cy_a
+    if dx == 0.0 and dy == 0.0:
+        dx = 1.0
+
+    cdef float overlap_x = (hb_a.dimensions.w / 2.0 + hb_b.dimensions.w / 2.0) - abs(dx)
+    cdef float overlap_y = (hb_a.dimensions.l / 2.0 + hb_b.dimensions.l / 2.0) - abs(dy)
+    if overlap_x <= 0.0 or overlap_y <= 0.0:
+        return False
+
+    cdef int shift
+    if overlap_x < overlap_y:
+        shift = <int>overlap_x
+        if shift < 1:
+            shift = 1
+        if dx > 0.0:
+            pos.x -= shift
+        else:
+            pos.x += shift
+        pos.rx = 0.0
+    else:
+        shift = <int>overlap_y
+        if shift < 1:
+            shift = 1
+        if dy > 0.0:
+            pos.y -= shift
+        else:
+            pos.y += shift
+        pos.ry = 0.0
+
+    return True
+
+
+cpdef bint eject(
+    Position pos,
+    list mover_hbs,
+    list statics,
+    int max_iters=4
+):
+    """
+    Iteratively ejects a newly landed entity clear of static obstacles.
+    Each entry in `statics` is a `(ox, oy, ow, ol, obs_hbs)` tuple.
+    Returns True if any overlap was resolved.
+    """
+    if not mover_hbs or not statics or max_iters <= 0:
+        return False
+
+    cdef bint any_ejected = False
+    cdef bint pass_ejected
+    cdef int it, ox, oy
+    cdef int mx, my, mw, ml
+    cdef int sx, sy, sw, sl
+    cdef tuple obs
+    cdef list obs_hbs
+    cdef Hitbox hb_a, hb_b
+    cdef object obs_item, a_item, b_item
+
+    for it in range(max_iters):
+        pass_ejected = False
+        if not _hitboxes_aabb(pos.x, pos.y, mover_hbs, &mx, &my, &mw, &ml):
+            break
+
+        for obs_item in statics:
+            obs = obs_item
+            obs_hbs = obs[4]
+            if not obs_hbs:
+                continue
+            ox = obs[0]
+            oy = obs[1]
+
+            if not _hitboxes_aabb(ox, oy, obs_hbs, &sx, &sy, &sw, &sl):
+                continue
+
+            if mx >= sx + sw or mx + mw <= sx or my >= sy + sl or my + ml <= sy:
+                continue
+
+            for a_item in mover_hbs:
+                hb_a = a_item
+                if hb_a.dimensions.w <= 0 or hb_a.dimensions.l <= 0:
+                    continue
+                for b_item in obs_hbs:
+                    hb_b = b_item
+                    if hb_b.dimensions.w <= 0 or hb_b.dimensions.l <= 0:
+                        continue
+                    if _separate_static(pos, hb_a, ox, oy, hb_b):
+                        pass_ejected = True
+                        any_ejected = True
+                        _hitboxes_aabb(pos.x, pos.y, mover_hbs, &mx, &my, &mw, &ml)
+
+        if not pass_ejected:
+            break
+
+    return any_ejected

@@ -65,10 +65,10 @@ flowchart LR
 2. **Fragile Sentinel Overloading & Dead Branch**: `_get_bridges_bundle`, `_get_shorelines_bundle`, and `_get_fluids_bundle` overload `primitives == []` + `grid is None` to distinguish "unbuilt with recycled `Space`" from "built and empty". When a layer's sensor count drops to zero, replacing the bundle with `_SensorBundle([], [], None)` discards the recycled `Space` allocation. Additionally, `_get_bridges_bundle` contains an unreachable `if bundle is not None and bundle.lookup: return bundle` branch absent from the sibling getters. An explicit `built: bool` flag resolves both issues.
 3. **Hitbox Type-Checking Violation**: `_extract_tier_support_aabbs` imports `MaterialHitbox` and branches on `isinstance(craft.hitbox, MaterialHitbox)` despite `MaterialHitbox.is_obstacle` delegating directly to `MaterialIndex.is_obstacle`. Querying `MaterialIndex` unconditionally removes the hitbox import and duck/type-checking branch.
 4. **Unused Payload & Redundant Per-Tick Work**:
-* `_extract_compound_sensor_primitives` packs `[hb]` into index 5 of every target tuple, which neither `physics.populate_bounds` nor `physics.query_bounds` reads. Replacing index 5 with integer `elevation` costs zero extra tuple slots and enables C-level elevation rejection.
-* `fields.update` calls `a.primitive()` twice per immersible entity per tick (`asset_primitives` and `immersible_primitives`) and unconditionally allocates `fluid_flows = {orig_idx: (0.0, 0.0) ...}` before checking whether `fluid_matches` is non-empty.
-* `_direction_vector`, `_shoreline_normal`, `flow * BASE_FLOW_SPEED`, and `TerrainIndex.thickness` are recomputed per match every tick despite being invariant within a `static_version`.
-* `SPLASH` spawning is duplicated verbatim in the Shoreline and Fluid sections.
+    * `_extract_compound_sensor_primitives` packs `[hb]` into index 5 of every target tuple, which neither `physics.populate_bounds` nor `physics.query_bounds` reads. Replacing index 5 with integer `elevation` costs zero extra tuple slots and enables C-level elevation rejection.
+    * `fields.update` calls `a.primitive()` twice per immersible entity per tick (`asset_primitives` and `immersible_primitives`) and unconditionally allocates `fluid_flows = {orig_idx: (0.0, 0.0) ...}` before checking whether `fluid_matches` is non-empty.
+    * `_direction_vector`, `_shoreline_normal`, `flow * BASE_FLOW_SPEED`, and `TerrainIndex.thickness` are recomputed per match every tick despite being invariant within a `static_version`.
+    * `SPLASH` spawning is duplicated verbatim in the Shoreline and Fluid sections.
 
 ###### 3. Cython Push-Down Boundary Evaluation
 
@@ -116,29 +116,29 @@ flowchart LR
 
 *Objective*: Push elevation-filtered bounds probing, substrate support tests, freefall tier stepping, and landing overlap ejection down into `src/libs/core/math/physics.pyx`.
 
-* [ ] Subtask: Update `query_bounds(list assets, list targets, Space static_grid, list asset_elevs=None)` in `src/libs/core/math/physics.pyx` to reject cross-elevation targets (`a_elev != t_data[5]`) in C before calling `c_bounded` when `asset_elevs` is provided.
-* [ ] Subtask: Implement `cpdef bint supported(int ax, int ay, int aw, int al, list hitboxes, list support_aabbs)` in `src/libs/core/math/physics.pyx` using `c_bounded` and half-open AABB fallback.
-* [ ] Subtask: Implement `cpdef tuple step_freefall(Position pos, Velocity vel, int elevation, float descension, int aw, int al, list hitboxes, dict support_map, float gravity, float terminal_v, int tier_drop, float delta)` in `src/libs/core/math/physics.pyx` handling gravitational acceleration clamping, integer vertical stepping, and multi-tier support landing checks.
-* [ ] Subtask: Implement `cpdef bint eject(Position pos, list mover_hbs, list statics, int max_iters=4)` in `src/libs/core/math/physics.pyx` with `_hitboxes_aabb` broad-phase rejection and a C-level static-body separation helper (`max(1, <int>overlap)` and sub-pixel carry clearing on the resolved axis).
-* [ ] Subtask: Update any corresponding Cython declarations (`.pxd`) and rebuild Cython extensions cleanly.
+* [x] Subtask: Update `query_bounds(list assets, list targets, Space static_grid, list asset_elevs=None)` in `src/libs/core/math/physics.pyx` to reject cross-elevation targets (`a_elev != t_data[5]`) in C before calling `c_bounded` when `asset_elevs` is provided.
+* [x] Subtask: Implement `cpdef bint supported(int ax, int ay, int aw, int al, list hitboxes, list support_aabbs)` in `src/libs/core/math/physics.pyx` using `c_bounded` and half-open AABB fallback.
+* [x] Subtask: Implement `cpdef tuple step_freefall(Position pos, Velocity vel, int elevation, float descension, int aw, int al, list hitboxes, dict support_map, float gravity, float terminal_v, int tier_drop, float delta)` in `src/libs/core/math/physics.pyx` handling gravitational acceleration clamping, integer vertical stepping, and multi-tier support landing checks.
+* [x] Subtask: Implement `cpdef bint eject(Position pos, list mover_hbs, list statics, int max_iters=4)` in `src/libs/core/math/physics.pyx` with `_hitboxes_aabb` broad-phase rejection and a C-level static-body separation helper (`max(1, <int>overlap)` and sub-pixel carry clearing on the resolved axis).
+* [x] Subtask: Update any corresponding Cython declarations (`.pxd`) and rebuild Cython extensions cleanly.
 
 **2. Task: Dedicated `FieldCache` Module**
 
 *Objective*: Extract versioned static sensor and support caching into `src/app/game/logic/modules/motion/cache.py` without global state or hitbox type-checking.
 
-* [ ] Subtask: Create `src/app/game/logic/modules/motion/cache.py` defining `SensorBundle`, `LayerFieldCache`, and `FieldCache` with `built: bool` tracking, `Space` retention across `board.static_version(layer)` invalidations, and `board` identity reset.
-* [ ] Subtask: Compile 6-tuple `(idx, x, y, w, l, elevation)` sensor primitives and precomputed `meta` payloads (`(vx, vy)` for fluids, `(nx, ny, thickness)` for shorelines) inside `FieldCache.bridges`, `FieldCache.shorelines`, and `FieldCache.fluids`.
-* [ ] Subtask: Move elevated substrate extraction into `FieldCache.support(board, layer, elevation)` and `FieldCache.support_tiers(board, layer, max_elevation)`, replacing `isinstance(craft.hitbox, MaterialHitbox)` with `MaterialIndex.is_obstacle(craft.state.blueprint)` and reading `Geography` summit/tread footprints from `properties.decks`.
-* [ ] Subtask: Export `FieldCache` from `src/app/game/logic/modules/motion/__init__.py` as appropriate.
+* [x] Subtask: Create `src/app/game/logic/modules/motion/cache.py` defining `SensorBundle`, `LayerFieldCache`, and `FieldCache` with `built: bool` tracking, `Space` retention across `board.static_version(layer)` invalidations, and `board` identity reset.
+* [x] Subtask: Compile 6-tuple `(idx, x, y, w, l, elevation)` sensor primitives and precomputed `meta` payloads (`(vx, vy)` for fluids, `(nx, ny, thickness)` for shorelines) inside `FieldCache.bridges`, `FieldCache.shorelines`, and `FieldCache.fluids`.
+* [x] Subtask: Move elevated substrate extraction into `FieldCache.support(board, layer, elevation)` and `FieldCache.support_tiers(board, layer, max_elevation)`, replacing `isinstance(craft.hitbox, MaterialHitbox)` with `MaterialIndex.is_obstacle(craft.state.blueprint)` and reading `Geography` summit/tread footprints from `properties.decks`.
+* [x] Subtask: Export `FieldCache` from `src/app/game/logic/modules/motion/__init__.py` as appropriate.
 
 **3. Task: `MotionMechanics` Wiring & `fields.py` Simplification**
 
 *Objective*: Transfer cache ownership to `MotionMechanics` and refactor `fields.py` into a slim, stateless module delegating geometry and freefall to Cython.
 
-* [ ] Subtask: Instantiate `self.cache = FieldCache(cell_size=cell_size)` in `MotionMechanics.__init__` (`src/app/game/logic/mechanics/core/motion.py`) and pass `cache=self.cache, grid=self.grid` into `fields.update(...)`.
-* [ ] Subtask: Remove `_CACHED_BOARD_REF`, `_LAYER_CACHES`, `clear_cache`, `MaterialHitbox`, `_SensorBundle`, `_LayerFieldCache`, and `_extract_tier_support_aabbs` from `src/app/game/logic/modules/motion/fields.py`.
-* [ ] Subtask: Rewrite `_update_gravity` and landing resolution in `fields.py` to call `physics.supported`, `physics.step_freefall`, and `physics.eject` using `cache.support_tiers(...)` and `board.statics(layer, elevation)`.
-* [ ] Subtask: Simplify `_update_rafts` and `fields.update` into fail-fast helpers (`_resolve_surfaces`, `_resolve_shorelines`, `_resolve_fluids`, `_spawn_splash`), extracting `(asset_primitives, asset_elevs)` once per layer, passing `asset_elevs` into `physics.query_bounds`, reading precomputed sensor `meta` from `FieldCache`, and short-circuiting empty `fluid_matches`.
+* [x] Subtask: Instantiate `self.cache = FieldCache(cell_size=cell_size)` in `MotionMechanics.__init__` (`src/app/game/logic/mechanics/core/motion.py`) and pass `cache=self.cache, grid=self.grid` into `fields.update(...)`.
+* [x] Subtask: Remove `_CACHED_BOARD_REF`, `_LAYER_CACHES`, `clear_cache`, `MaterialHitbox`, `_SensorBundle`, `_LayerFieldCache`, and `_extract_tier_support_aabbs` from `src/app/game/logic/modules/motion/fields.py`.
+* [x] Subtask: Rewrite `_update_gravity` and landing resolution in `fields.py` to call `physics.supported`, `physics.step_freefall`, and `physics.eject` using `cache.support_tiers(...)` and `board.statics(layer, elevation)`.
+* [x] Subtask: Simplify `_update_rafts` and `fields.update` into fail-fast helpers (`_resolve_surfaces`, `_resolve_shorelines`, `_resolve_fluids`, `_spawn_splash`), extracting `(asset_primitives, asset_elevs)` once per layer, passing `asset_elevs` into `physics.query_bounds`, reading precomputed sensor `meta` from `FieldCache`, and short-circuiting empty `fluid_matches`.
 
 **4. Task: Unit Verification & Task Board Update**
 
