@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.queries as queries
 from libs.core.math.space import Space
 
 DIRECTION_VECTORS: Dict[str, Tuple[float, float]] = {
@@ -157,7 +157,7 @@ class FieldCache:
                     cell_size=self.cell_size,
                     max_entities=max(256, len(bundle.primitives) + 64)
                 )
-            physics.populate_bounds(bundle.primitives, bundle.grid)
+            queries.populate_bounds(bundle.primitives, bundle.grid)
         bundle.built = True
         return bundle
 

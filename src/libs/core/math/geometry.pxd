@@ -97,6 +97,63 @@ cdef inline bint c_bounded(
     return False
 
 
+cdef inline bint c_hitboxes_aabb(
+    int ax,
+    int ay,
+    list hitboxes,
+    int* out_x,
+    int* out_y,
+    int* out_w,
+    int* out_l
+):
+    """
+    Computes the enclosing world-space AABB for a list of relative hitboxes.
+    Returns False if hitboxes is empty or degenerate.
+    """
+    cdef Hitbox hb
+    cdef object item
+    cdef int hx1, hy1, hx2, hy2
+    cdef int min_x = 0, min_y = 0, max_x = 0, max_y = 0
+    cdef bint first = True
+
+    if not hitboxes:
+        return False
+
+    for item in hitboxes:
+        hb = item
+        if hb.dimensions.w <= 0 or hb.dimensions.l <= 0:
+            continue
+        hx1 = ax + hb.position.x
+        hy1 = ay + hb.position.y
+        hx2 = hx1 + hb.dimensions.w
+        hy2 = hy1 + hb.dimensions.l
+
+        if first:
+            min_x = hx1
+            min_y = hy1
+            max_x = hx2
+            max_y = hy2
+            first = False
+        else:
+            if hx1 < min_x:
+                min_x = hx1
+            if hy1 < min_y:
+                min_y = hy1
+            if hx2 > max_x:
+                max_x = hx2
+            if hy2 > max_y:
+                max_y = hy2
+
+    if first:
+        return False
+
+    out_x[0] = min_x
+    out_y[0] = min_y
+    out_w[0] = max_x - min_x
+    out_l[0] = max_y - min_y
+    return True
+
+
 cpdef Position camera(Position focus, Dimensions dim, Dimensions screen, Dimensions board)
 cpdef bint onscreen(Position pos, Dimensions dim, Position p_pos, Dimensions p_dim, Dimensions screen, Dimensions board)
 cpdef tuple intersects(Position pos1, list hitboxes1, Position pos2, list hitboxes2)

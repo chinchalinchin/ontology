@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.motion as motion
 from libs.core.math.space import Space
 
 logger = logging.getLogger(__name__)
@@ -89,4 +89,8 @@ class MotionMechanics(Mechanic):
             cache=self.cache,
             grid=self.grid
         )
-        physics.integrate(all_mutable, delta)
+        bodies = [
+            (asset.state.position, asset.state.velocity)
+            for asset in all_mutable
+        ]
+        motion.integrate(bodies, delta)

@@ -8,22 +8,6 @@
 # Ontology: Source - app.game.logic.modules.motion.fields
 
 Stateless environmental field resolution module for MotionMechanics.
-
-## TODOs
-
-- I believe this needs further modularized into a motions.fields module that abstracts the Asset Field handler. I think Assets should probably register and implement a FieldHandler, i.e. Rafts can declare,
-
-```yaml
-recipes:
-    objects:
-        rafts:
-            frame: single
-            animation: none
-            hitbox: static
-            field: <handler>
-```
-
-Similarly for other Assets that need particular logic applied to them in Fields.
 """
 from __future__ import annotations
 
@@ -49,7 +33,9 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.collisions as collisions
+import libs.core.physics.gravity as gravity
+import libs.core.physics.queries as queries
 from libs.core.math.space import Space
 from libs.core.models import Position
 
@@ -81,7 +67,7 @@ def _resolve_landing_overlap(
 ) -> None:
     """
     Ejects a newly landed entity clear of solid static obstructions at the
-    landing elevation tier via Cython physics.eject.
+    landing elevation tier via Cython collisions.eject.
     """
     statics = board.statics(layer, elevation)
     if not statics:
@@ -101,12 +87,13 @@ def _resolve_landing_overlap(
         )
         for obs in statics
     ]
-    physics.eject(asset.state.position, mover_hbs, static_tuples)
+    collisions.eject(asset.state.position, mover_hbs, static_tuples)
 
 
 # -----------------------------------------------------------------------------
 # FIELD RESOLUTION PASSES
 # -----------------------------------------------------------------------------
+
 
 def _update_gravity(
     l_assets: List[Asset],
@@ -139,7 +126,7 @@ def _update_gravity(
         # 1. Detect substrate walk-off at E > 0
         if not triggers.falling:
             tier_aabbs = cache.support(board, layer, elev)
-            if physics.supported(
+            if gravity.supported(
                 asset.state.position.x,
                 asset.state.position.y,
                 asset.dimensions.w,
@@ -156,7 +143,7 @@ def _update_gravity(
 
         # 2. Step gravitational freefall and multi-tier landing in Cython
         support_map = cache.support_tiers(board, layer, elev)
-        new_elev, new_descension, still_falling, landed = physics.step_freefall(
+        new_elev, new_descension, still_falling, landed = gravity.step_freefall(
             asset.state.position,
             asset.state.velocity,
             elev,
@@ -202,7 +189,7 @@ def _update_rafts(rafts: List[Asset], board: Board, cache: FieldCache) -> None:
 
         raft_primitives = [r.primitive(i) for i, r in enumerate(l_rafts)]
         raft_elevs = [r.elevation for r in l_rafts]
-        matches = physics.query_bounds(
+        matches = queries.query_bounds(
             raft_primitives,
             fluid_bundle.primitives,
             fluid_bundle.grid,
@@ -252,7 +239,7 @@ def _resolve_surfaces(
 
     bridge_bundle = cache.bridges(board, layer)
     if bridge_bundle.primitives:
-        bridge_matches = physics.query_bounds(
+        bridge_matches = queries.query_bounds(
             asset_primitives,
             bridge_bundle.primitives,
             bridge_bundle.grid,
@@ -267,7 +254,7 @@ def _resolve_surfaces(
         return on_surface
 
     raft_prims = [r.primitive(i) for i, r in enumerate(layer_rafts)]
-    raft_matches = physics.bipartite(asset_primitives, raft_prims, grid)
+    raft_matches = queries.bipartite_bounds(asset_primitives, raft_prims, grid)
     for a_idx, r_idx in raft_matches:
         if a_idx in on_surface:
             continue
@@ -301,7 +288,7 @@ def _resolve_shorelines(
     if not shore_bundle.primitives:
         return in_shoreline
 
-    shore_matches = physics.query_bounds(
+    shore_matches = queries.query_bounds(
         immersible_primitives,
         shore_bundle.primitives,
         shore_bundle.grid,
@@ -347,7 +334,7 @@ def _resolve_fluids(
     """
     fluid_bundle = cache.fluids(board, layer)
     fluid_matches = (
-        physics.query_bounds(
+        queries.query_bounds(
             immersible_primitives,
             fluid_bundle.primitives,
             fluid_bundle.grid,
