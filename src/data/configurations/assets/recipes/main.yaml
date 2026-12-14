@@ -17,10 +17,6 @@ recipes:
       frame: material
       animation: none
       hitbox: material
-    decor:
-      frame: single
-      animation: none
-      hitbox: static
     struts:
       frame: material
       animation: none

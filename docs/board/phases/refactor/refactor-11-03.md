@@ -161,7 +161,7 @@ flowchart TB
 *Objective*: Migrate all `app.game.logic` mechanics and modules to import from `libs.core.physics.*` with typed inputs.
 
 * [x] Subtask: Update `MotionMechanics` (`motion.py`) and motion submodules (`kinematic.py`, `frictive.py`, `motive.py`, `cache.py`, `fields.py`) to call `physics.motion`, `physics.navigation`, `physics.queries`, `physics.gravity`, and `physics.collisions` (extracting `(Position, Velocity)` pairs for `motion.integrate` and primitive tuples for `navigation.avoid`).
-* [~] Subtask: Update `SpatialMechanics` and all spatial mechanics (`base.py`, `collision.py`, `combat.py`, `interaction.py`, `projectile.py`, `switch.py`) to call `physics.queries` and `physics.collisions`.
+* [x] Subtask: Update `SpatialMechanics` and all spatial mechanics (`base.py`, `collision.py`, `combat.py`, `interaction.py`, `projectile.py`, `switch.py`) to call `physics.queries` and `physics.collisions`.
 
 **5. Task: Unit Test Migration & Verification**
 
@@ -169,4 +169,4 @@ flowchart TB
 
 * [ ] Subtask: Split `tests/unit/libs/` physics tests into per-module suites (`test_queries.py`, `test_collisions.py`, `test_motion.py`, `test_gravity.py`, `test_navigation.py`), adding coverage for `constrain` sub-pixel carry clearing, `motion.integrate` typed pairs, and `navigation.avoid` RVO parity.
 * [ ] Subtask: Run full `pytest` suite and verify all `app` and `libs` tests pass cleanly.
-* [ ] Subtask: Record `Phase 11.03` in `docs/board/index.md` and `docs/board/phases/refactor/refactor-11-03.md`.
+* [x] Subtask: Record `Phase 11.03` in `docs/board/index.md` and `docs/board/phases/refactor/refactor-11-03.md`.

@@ -11,8 +11,6 @@ Stateless Predicates for making assertions of Assets.
 # Application Libraries
 from app.assets.base import Asset
 from app.assets.hitboxes.core import NoHitbox
-from app.assets.hitboxes.crafts import MaterialHitbox
-from app.assets.hitboxes.objects import LayeredHitbox
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
@@ -47,7 +45,17 @@ def is_recurrent(asset: Asset) -> bool:
 
 # -----------------------------------------------
 
+def is_material(asset: Asset) -> bool:
+    """"""
+    return asset.category in (
+        AssetCategories.CRAFTS,
+        AssetCategories.OBJECTS
+    )
+
+# -----------------------------------------------
+
 def is_hole(asset: Asset) -> bool:
+    """"""
     return asset.category == AssetCategories.GEOGRAPHY and (
         asset.properties.family == Families.SINKS
     )
@@ -76,13 +84,13 @@ def is_weight(asset: Asset) -> bool:
         return False
 
     if (
-        isinstance(asset.hitbox, MaterialHitbox)
+        asset.instance == AssetCategories.CRAFTS
         and not asset.hitbox.is_obstacle(asset.state.blueprint)
     ):
         return False
 
     if (
-        isinstance(asset.hitbox, LayeredHitbox)
+        asset.instance == AssetInstances.DOORS 
         and asset.state.projection == LayerProjections.OUT
     ):
         return False
@@ -94,7 +102,8 @@ def is_weight(asset: Asset) -> bool:
 def is_renderable(asset: Asset) -> bool:
     """Evaluates whether an Asset is renderable. If the Asset is prerendered, this method returns false."""
     return asset.category != AssetCategories.TILES or (
-        asset.instance == AssetInstances.ENVIRON and asset.elevation > 0
+        asset.instance == AssetInstances.ENVIRON 
+        and asset.elevation > 0
     )
 
 # -----------------------------------------------
@@ -109,7 +118,6 @@ def is_obstacle(asset: Asset) -> bool:
         AssetInstances.CRATES,
         AssetInstances.GATES,
         AssetInstances.STRUTS,
-        AssetInstances.OBSTACLES,
         AssetInstances.TREES,
     )
 

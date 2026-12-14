@@ -473,7 +473,7 @@ class Cartographer:
                     ),
                     'length': step_len,
                     'orientation': desc['orientation'],
-                    'thickness': TerrainIndex.thickness(shore_props),
+                    'thickness': index.thickness(shore_props),
                     'dimensions': shore_props.dimensions,
                     'season': season,
                     'elevation': elevation,

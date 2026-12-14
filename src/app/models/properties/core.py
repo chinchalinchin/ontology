@@ -77,8 +77,8 @@ class Material:
 class Relationship:
     environ: Optional[
         List[Enumerated[Biomes]]
-    ]
-    fluid: Optional[str]
+    ] = None 
+    fluid: Optional[str] = None
     
 # --------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 # ----------------------------------------------------
-context: true
+context: false
 # ----------------------------------------------------
 # ----------------------------------------------------
 # ----------------------------------------------- TASK
@@ -11,12 +11,8 @@ task:
 # ----------------------------------------------------
   parameters:
     description: |
-      Phase 11 has been paused to simplify some of the underlying systems before continuing with the implementation. 
-
-      The goal is to move the cache in fields.py to a dedicated module. Additionally, identify any calculations that should be pushed down into the Cython layer of the application.
-
-      Use the [Backlog Template](#template-backlog) to propose Phase 11.01 - Field Cache for User Approval before proceeding onto the implementation of Phase 11.01.
-    title: Fields Cache Refactor
+     TODO
+    title: TODO
 # ----------------------------------------------------
 # ----------------------------------------------------
 # ---------------------------------------------- TOOLS
@@ -29,10 +25,10 @@ tools:
     # ------------------------ TOOL VIEWS: MANAGER
     # --------------------------------------------
     manager:
-      board: true
+      board: false
       bugs: false
-      docs: true
-      templates: true
+      docs: false
+      templates: false
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: METRICS
     # --------------------------------------------
@@ -48,20 +44,20 @@ tools:
     # ------------------------ TOOL VIEWS: SOURCE
     # --------------------------------------------
     source:
-      data: true
-      filter: true
+      data: false
+      filter: false
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: SHELL
     # --------------------------------------------
     shell:
-      directory: true
+      directory: false
       commands: false
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: TESTS
     # --------------------------------------------
     tests:  
       configuration: false
-      pipeline: false
+      pipeline: true
       session: false
 # ----------------------------------------------------
   parameters:
@@ -70,8 +66,8 @@ tools:
     # --------------------------------------------
     manager:
       board:
-        phase: 11
-        action: implement
+        phase: '11-03'
+        action: refactor
       bugs: []
       docs:
         include:
@@ -82,8 +78,8 @@ tools:
           - 12-architecture
       templates:
         # - template-docs
-        - template-backlog
-        # - template-bug
+        # - template-backlog
+        - template-bug
         # - template-design
         # - template-merge
         # - template-review
@@ -105,10 +101,6 @@ tools:
             scan:
               domain: [ system ]
               app: [ core, component ]
-          - title: 'Application - Board: Cache'
-            scan:
-              domain: [ system ]
-              app: [ board, module ]
           - title: 'Application - Abstract: Asset'
             scan:
               domain: [ abstract ]
@@ -122,44 +114,60 @@ tools:
               domain: [ concrete ]
               app: [ asset, core ]
               asset: [ hitbox ]
-          - title: 'Logic - Predicates'
+          # - title: 'Mechanics - Motion'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ mechanic ]
+          #     physics: [ motion ]
+          # - title: 'Module - Motion: Fields'
+          #   scan:
+          #     domain: [ logic ]
+          #     app: [ module ]
+          #     physics: [ fields ]
+          # - title: 'Module - Motion: Dynamics'
+          #   scan:
+          #     domain: [ logic ]
+          #     app: [ module ]
+          #     physics: [ motion ]
+          # - title: 'Relations - Terrain'
+          #   scan:
+          #     domain: [ logic ]
+          #     app: [ relation ]
+          #     workflows: [ generation ]
+          # - title: 'Relations - Material'
+          #   scan:
+          #     domain: [ logic ]
+          #     app: [ relation ]
+          #     modality: [ material ]
+          - title: 'Library - Physics: Motion'
             scan:
-              domain: [ logic ]
-              app: [ module, semantics ]
-          - title: 'Mechanics - Motion'
-            scan:
-              domain: [ concrete ]
-              app: [ mechanic ]
+              domain: [ system ]
+              app: [ library ]
               physics: [ motion ]
-          - title: 'Module - Motion: Fields'
+          - title: 'Library - Physics: Gravity'
             scan:
-              domain: [ logic ]
-              app: [ module ]
+              domain: [ system ]
+              app: [ library ]
               physics: [ fields ]
-          - title: 'Relations - Terrain'
-            scan:
-              domain: [ logic ]
-              app: [ relation ]
-              workflows: [ generation ]
-          - title: 'Relations - Material'
-            scan:
-              domain: [ logic ]
-              app: [ relation ]
-              modality: [ material ]
-          - title: 'Library - Core: Physics'
+          - title: 'Library - Physics: Collisions'
             scan:
               domain: [ system ]
+              app: [ library ]
+              workflows: [ collisions ]
+          # --------------------------------
+          - title: 'Tests - Fixtures'
+            scan:
+              domain: [ test ]
+              test: [ fixtures ]
+          - title: 'Tests - Library: Physics'
+            scan:
+              domain: [ test ]
               app: [ library ]
               physics: [ motion ]
-          - title: 'Library - Core: Space'
-            scan:
-              domain: [ system ]
-              app: [ library ]
-              physics: [ space ]
       data:
-        properties: [ tiles, geography ]
+        properties: [ ]
         state: [ ]
-        configurations: [ assets/materials ]
+        configurations: [ ]
         templates: [ ]
     # --------------------------------------------
     # --------------------- TOOL PARAMETERS: SHELL
@@ -175,5 +183,5 @@ tools:
     tests:
       pipeline:
         command: pytest -m
-        marker: '"app_core or workflow_collisions"'
+        marker: 'app_library'
         # scope: '**/test_{actuator,cartographer}.py'

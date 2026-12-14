@@ -28,7 +28,7 @@ mechanics:
     - key: motion
       executors: []
       relations: 
-        - material
+        - materials
     - key: interaction
       executors: []
       relations: []

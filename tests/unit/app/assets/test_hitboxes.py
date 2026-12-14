@@ -24,7 +24,7 @@ from app.static.semantics import (
     PerennialStages,
     LayerProjections,
 )
-from app.assets.hitboxes.crafts import ElevatedHitbox
+from app.assets.hitboxes.core import ElevatedHitbox
 from app.assets.hitboxes.objects import (
     DEFAULT_IN_THRESHOLD_CLEARANCE,
     DEFAULT_OUT_SENSOR_THICKNESS,

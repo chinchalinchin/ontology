@@ -134,7 +134,7 @@ class Biomes(StrEnum):
     """"""
     CAVE            = "cave"
     DESERT          = "desert"
-    HIGHLAND        = "highalnd"
+    HIGHLAND        = "highland"
     MARSH           = "marsh"
     TEMPERATE       = "temperate"
     TROPIC          = "tropic"

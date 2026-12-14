@@ -33,7 +33,7 @@ from app.game.engine import Engine
 from app.game.logic.mechanics import Mechanic
 from app.game.logic.relations import (
     MaterialIndex,
-    ShorelineIndex,
+    TerrainIndex,
 )
 from app.game.screen import Screen
 from app.models.configurations import (
@@ -274,7 +274,7 @@ def mock_board(
     mock_keyboard: Keyboard,
     mock_actuator: Actuator,
     mock_decomposer: Decomposer,
-    mock_shoreline_index: ShorelineIndex,
+    mock_terrain_index: TerrainIndex,
 ) -> Board:
     board = Board(
         assets=mock_assets,
@@ -301,7 +301,7 @@ def mock_board(
             layer,
             mock_actuator.compile_moisture_field(layer, board),
         )
-        shores = Cartographer.generate(layer, board, mock_shoreline_index)
+        shores = Cartographer.generate(layer, board, mock_terrain_index)
         if shores:
             board.add(shores)
 
