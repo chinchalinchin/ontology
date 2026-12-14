@@ -1,3 +1,34 @@
+##### Bug: Residual 1px Overlap (and Zero Separation for 1x1 Hitboxes) on Coincident Centers in `libs.core.physics.collisions`
+
+**STATUS**: OPEN
+**SEVERITY**: MEDIUM
+
+**Description**
+
+In both `_separate_aabb` (`src/libs/core/physics/collisions.pyx:34-41`) and `collide` (`src/libs/core/physics/collisions.pyx:83-89`), when two overlapping AABBs have identical centers (`dx == 0.0 and dy == 0.0`), the fallback mutates `dx = 1.0` *prior* to evaluating `overlap_x = (w1 / 2.0 + w2 / 2.0) - abs(dx)`. Subtracting the synthetic `1.0` reduces `overlap_x` by 1 pixel:
+
+* For equal-sized `32x32` boxes at `(10, 10)`, `overlap_x` becomes `31.0` instead of `32.0`, shifting `pos.x` to `-21` in `constrain` (leaving `[10, 11)` overlapped) and shifting to `pos1.x = -5, pos2.x = 26` in `collide` (leaving `[26, 27)` overlapped).
+* For coincident `1x1` boxes (`w1 / 2.0 + w2 / 2.0 == 1.0`), `overlap_x` evaluates to `0.0`, triggering the `overlap_x <= 0.0` early return with zero separation.
+
+**Steps to Replicate**
+
+```python
+from libs.core.models import Dimensions, Hitbox, Position, Velocity
+import libs.core.physics.collisions as collisions
+
+hb = Hitbox(Position(0, 0), Dimensions(1, 1))
+pos = Position(10, 10)
+collisions.constrain(pos, hb, Velocity(10.0, 0.0), False, 10, 10, 1, 1)
+assert pos.x == 10  # Fails to separate coincident 1x1 AABBs
+
+```
+
+**Proposed Remeditation**
+
+Compute `overlap_x` and `overlap_y` from the unmodified `abs(dx)` and `abs(dy)` first, then apply the tie-break separation direction (e.g., `dx >= 0.0` instead of mutating `dx = 1.0` before overlap calculation) in both `_separate_aabb` and `collide`. Once fixed, tighten the coincident-center tests in `test_collisions.py` to assert full non-overlap (`pos.x + w <= bx` and `pos2.x - pos1.x >= w`).
+
+---
+
 Separating the single scalar $\mu$ into **density** ($\rho$, physical mass/packing per unit area) and **scarcity** ($\sigma$, extraction and refinement rarity) untangles the physical and economic roles without requiring any literal string lookups in code. Because `MaterialPartition` is a typed dataclass validated by Pydantic—mirroring `BlueprintPartition` in `src/app/models/configurations/assets/materials.py`—`MaterialIndex` reads typed attributes (`spec.density`, `spec.scarcity`) directly, with no new string semantics needed.
 
 ### 1. Exact Factorization ($\mu = \rho \cdot \sigma$)
@@ -62,8 +93,6 @@ Replace `_material_weights` / `material_weight(...)` with three focused accessor
 
 * **`Cartographer` (Phase 11)**: When multiple `Geologics` are eligible at a coordinate (e.g., `limestone` and `feldspar` on a wet `tropic` tile, or `feldspar` and `marble` near limestone), `Cartographer` can sample inversely by scarcity ($P(m) \propto 1 / \sigma_m$) using `materials.scarcity(m)` instead of introducing separate spawn-weight constants.
 * **`Materializer` & `Commerce` (Phase `n`)**: Right now `Materializer.cost` uses `valuation` ($\rho \cdot \sigma$) so existing crafting quantities stay unchanged. Once `Commerce` introduces unit prices, `Materializer` can cleanly decouple raw physical quantity ($\propto N \cdot \rho \cdot \delta$) from unit market price ($\propto \sigma$).
-
-Do you want `Materializer.cost` to keep using the composite product $\rho \cdot \sigma$ through Phase 11 (preserving exact current item quantities), or switch raw crafting quantities to `density` ($\rho$) right away?
 
 ---
 

@@ -7,7 +7,7 @@ context: false
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
-  template: index.md.j2
+  template: iterate/cover.md.j2
 # ----------------------------------------------------
   parameters:
     description: |
@@ -25,10 +25,10 @@ tools:
     # ------------------------ TOOL VIEWS: MANAGER
     # --------------------------------------------
     manager:
-      board: false
+      board: true
       bugs: false
-      docs: false
-      templates: false
+      docs: true
+      templates: true
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: METRICS
     # --------------------------------------------
@@ -44,8 +44,8 @@ tools:
     # ------------------------ TOOL VIEWS: SOURCE
     # --------------------------------------------
     source:
-      data: false
-      filter: false
+      data: true
+      filter: true
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: SHELL
     # --------------------------------------------
@@ -56,7 +56,7 @@ tools:
     # ------------------------ TOOL VIEWS: TESTS
     # --------------------------------------------
     tests:  
-      configuration: false
+      configuration: true
       pipeline: true
       session: false
 # ----------------------------------------------------
@@ -66,7 +66,7 @@ tools:
     # --------------------------------------------
     manager:
       board:
-        phase: '11-03'
+        phase: '11-02'
         action: refactor
       bugs: []
       docs:
@@ -114,31 +114,35 @@ tools:
               domain: [ concrete ]
               app: [ asset, core ]
               asset: [ hitbox ]
-          # - title: 'Mechanics - Motion'
-          #   scan:
-          #     domain: [ concrete ]
-          #     app: [ mechanic ]
-          #     physics: [ motion ]
-          # - title: 'Module - Motion: Fields'
-          #   scan:
-          #     domain: [ logic ]
-          #     app: [ module ]
-          #     physics: [ fields ]
-          # - title: 'Module - Motion: Dynamics'
-          #   scan:
-          #     domain: [ logic ]
-          #     app: [ module ]
-          #     physics: [ motion ]
-          # - title: 'Relations - Terrain'
-          #   scan:
-          #     domain: [ logic ]
-          #     app: [ relation ]
-          #     workflows: [ generation ]
-          # - title: 'Relations - Material'
-          #   scan:
-          #     domain: [ logic ]
-          #     app: [ relation ]
-          #     modality: [ material ]
+          - title: 'Mechanics - Motion'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic ]
+              physics: [ motion ]
+          - title: 'Module - Motion: Fields'
+            scan:
+              domain: [ logic ]
+              app: [ module ]
+              physics: [ fields ]
+          - title: 'Module - Motion: Dynamics'
+            scan:
+              domain: [ logic ]
+              app: [ module ]
+              physics: [ motion ]
+          - title: 'Relations - Terrain'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              workflows: [ generation ]
+          - title: 'Relations - Material'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              modality: [ material ]
+          - title: 'Semantics - Predicates'
+            scan:
+              domain: [ logic ]
+              app: [ module, semantics ]
           - title: 'Library - Physics: Motion'
             scan:
               domain: [ system ]
@@ -159,15 +163,18 @@ tools:
             scan:
               domain: [ test ]
               test: [ fixtures ]
-          - title: 'Tests - Library: Physics'
+          - title: 'Tests - Motion'
             scan:
               domain: [ test ]
-              app: [ library ]
               physics: [ motion ]
+          - title: 'Tests - Fields'
+            scan:
+              domain: [ test ]
+              physics: [ fields ]
       data:
         properties: [ ]
         state: [ ]
-        configurations: [ ]
+        configurations: [ assets/materials ]
         templates: [ ]
     # --------------------------------------------
     # --------------------- TOOL PARAMETERS: SHELL
@@ -183,5 +190,5 @@ tools:
     tests:
       pipeline:
         command: pytest -m
-        marker: 'app_library'
+        marker: 'physics_motion'
         # scope: '**/test_{actuator,cartographer}.py'

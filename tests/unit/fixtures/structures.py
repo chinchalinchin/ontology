@@ -88,7 +88,7 @@ def mock_relations(
     mock_projectile_index: ProjectileIndex,
 ) -> dict[str, Any]:
     return {
-        Relations.TERRAOM.value: mock_terrain_index,
+        Relations.TERRAIN.value: mock_terrain_index,
         Relations.MATERIALS.value: mock_material_index,
         Relations.PROJECTILES.value: mock_projectile_index,
     }

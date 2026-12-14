@@ -12,7 +12,6 @@ This is the Task Board for the project. Below is a backlog of completed and pend
 !!! note "Phase Actions"
   * **Implement**: Complex, multi-task development of new functionality.
   * **Refactor**: Complex, multi-task iteration of existing functionality.
-  * **Patch**: Tasks for fixing logical bugs or errors in the codebase.
   * **Design**: Short, encapsulated tasks for creating data structures.
 
 **Table of Contents**
@@ -117,7 +116,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * *Compositions:*
       * [x]: [Composition 000: Castle Dawn](./phases/design/design-comp-castle-dawn.md)
       * [ ]: [Composition 001: Temple of Trials](./phases/design/design-comp-temple-of-trials.md)
-      * [~]: [Composition 002: Regalia Galleria](./phases/design/design-comp-regalia-galleria.md)
+      * [x]: [Composition 002: Regalia Galleria](./phases/design/design-comp-regalia-galleria.md)
     * *Menus*
       * [x]: [Menu 000: View](./phases/design/design-menu-view.md)
       * [x]: [Menu 001: Dialogue](./phases/design/design-menu-dialogue.md)
