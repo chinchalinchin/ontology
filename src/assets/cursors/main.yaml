@@ -14,6 +14,52 @@ cursors:
         - loquacity
         - surprise
         - tired
+    buffs:
+      dimensions:
+        w: 16
+        l: 16
+      frames:
+        - doused
+        - poisoned
+        - frozen
+        - healing
+        - defensive
+        - quickened
+        - impeded
+        - ignited
+        - strengthed
+        - weakened
+        - enraged
+        - petrified
+        - snoozed
+        - dazed
+    commands:
+      dimensions:
+        w: 29
+        l: 26
+      frames:
+        - inform
+        - persuade
+        - confuse
+        - reprimand
+        - calm
+        - engage
+        - follow
+        - stay
+        - create
+        - comfort
+    terms:
+      dimensions:
+        w: 32
+        l: 32
+      frames:
+        - target
+        - love
+        - wealth
+        - chemical
+        - resource
+        - town
+        - material
   projectiles:
     cannonball:
       dimensions:
@@ -21,15 +67,36 @@ cursors:
         l: 16
       rotation: 45
       weapon: cannon
+      hitboxes:
+        - position:
+            x: 2
+            y: 2
+          dimensions:
+            w: 12
+            l: 12
     arrow:
       dimensions:
         w: 41
         l: 41
       rotation: 90
       weapon: longbow
+      hitboxes:
+        - position: 
+            x: 0
+            y: 16
+          dimensions: 
+            w: 41
+            l: 9
     bolt: 
       dimensions:
         w: 32
         l: 32
       rotation: 90
       weapon: crossbow
+      hitboxes:
+        - position:
+            x: 0
+            y: 11
+          dimensions:
+            w: 32
+            l: 10

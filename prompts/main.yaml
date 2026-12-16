@@ -66,7 +66,7 @@ tools:
     # --------------------------------------------
     manager:
       board:
-        phase: '11-02'
+        phase: '11-03'
         action: refactor
       bugs: []
       docs:
@@ -112,28 +112,24 @@ tools:
           - title: 'Asset - Hitbox: Core'
             scan:
               domain: [ concrete ]
-              app: [ asset, core ]
+              app: [ asset ]
               asset: [ hitbox ]
-          - title: 'Mechanics - Motion'
-            scan:
-              domain: [ concrete ]
-              app: [ mechanic ]
-              physics: [ motion ]
+              category: [ cursors ]
           - title: 'Mechanics - Collisions'
             scan:
               domain: [ concrete ]
-              app: [ mechanic ]
+              app: [ mechanic, base ]
               workflows: [ collisions ]
           - title: 'Module - Motion: Fields'
             scan:
               domain: [ logic ]
               app: [ module ]
               physics: [ fields ]
-          - title: 'Relations - Terrain'
+          - title: 'Relations - Projectiles'
             scan:
               domain: [ logic ]
               app: [ relation ]
-              workflows: [ generation ]
+              workflows: [ projectiles] ]
           - title: 'Relations - Material'
             scan:
               domain: [ logic ]
@@ -163,8 +159,10 @@ tools:
               domain: [ test ]
               physics: [ fields ]
       data:
-        properties: [ effects/fluids, tiles, geography ]
-        state: [ world-testbed/fluids, world-testbed/tiles ]
+        properties: [ cursors ]
+        state: [ ]
+        # properties: [ effects/fluids, tiles, geography ]
+        # state: [ world-testbed/fluids, world-testbed/tiles ]
         configurations: [ assets/materials ]
         templates: [ ]
     # --------------------------------------------
