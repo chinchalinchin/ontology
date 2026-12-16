@@ -84,7 +84,7 @@ def is_weight(asset: Asset) -> bool:
         return False
 
     if (
-        asset.instance == AssetCategories.CRAFTS
+        asset.category == AssetCategories.CRAFTS
         and not asset.hitbox.is_obstacle(asset.state.blueprint)
     ):
         return False

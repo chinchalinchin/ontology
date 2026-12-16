@@ -126,7 +126,11 @@ class Perimeter:
                         hx1 = gx + hb.position.x
                         hy1 = gy + hb.position.y
                         rects.append((hx1, hy1, hx1 + hb.dimensions.w, hy1 + hb.dimensions.l))
-            elif family in (Families.PLATFORMS, Families.ROSTRUMS):
+           
+            elif family in (
+                Families.PLATFORMS, 
+                Families.ROSTRUMS
+            ):
                 if target_e == summit_e:
                     gx = int(geo.state.position.x)
                     gy = int(geo.state.position.y)

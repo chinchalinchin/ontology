@@ -19,6 +19,7 @@ from app.assets.base import (
     Asset,
     Taxonomy,
 )
+from app.game.logic.modules.motion import FieldCache
 from app.game.logic.modules.fields import MoistureField
 from app.game.logic.relations import (
     MaterialIndex,
@@ -161,6 +162,12 @@ def mock_space_grid() -> Space:
 def mock_boundary() -> Boundary:
     return Boundary(Position(10, 20), Dimensions(30, 40))
 
+@pytest.fixture
+def mock_field_cache(
+    mock_material_index: MaterialIndex,
+) -> FieldCache:
+    """Instantiates an isolated FieldCache bound to the compiled MaterialIndex."""
+    return FieldCache(materials=mock_material_index)
 
 @pytest.fixture
 def mock_moisture_field() -> MoistureField:

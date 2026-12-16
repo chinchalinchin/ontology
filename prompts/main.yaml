@@ -1,5 +1,5 @@
 # ----------------------------------------------------
-context: false
+context: true
 # ----------------------------------------------------
 # ----------------------------------------------------
 # ----------------------------------------------- TASK
@@ -119,16 +119,16 @@ tools:
               domain: [ concrete ]
               app: [ mechanic ]
               physics: [ motion ]
+          - title: 'Mechanics - Collisions'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic ]
+              workflows: [ collisions ]
           - title: 'Module - Motion: Fields'
             scan:
               domain: [ logic ]
               app: [ module ]
               physics: [ fields ]
-          - title: 'Module - Motion: Dynamics'
-            scan:
-              domain: [ logic ]
-              app: [ module ]
-              physics: [ motion ]
           - title: 'Relations - Terrain'
             scan:
               domain: [ logic ]
@@ -143,11 +143,6 @@ tools:
             scan:
               domain: [ logic ]
               app: [ module, semantics ]
-          - title: 'Library - Physics: Motion'
-            scan:
-              domain: [ system ]
-              app: [ library ]
-              physics: [ motion ]
           - title: 'Library - Physics: Gravity'
             scan:
               domain: [ system ]
@@ -163,17 +158,13 @@ tools:
             scan:
               domain: [ test ]
               test: [ fixtures ]
-          - title: 'Tests - Motion'
-            scan:
-              domain: [ test ]
-              physics: [ motion ]
           - title: 'Tests - Fields'
             scan:
               domain: [ test ]
               physics: [ fields ]
       data:
-        properties: [ ]
-        state: [ ]
+        properties: [ effects/fluids, tiles, geography ]
+        state: [ world-testbed/fluids, world-testbed/tiles ]
         configurations: [ assets/materials ]
         templates: [ ]
     # --------------------------------------------
@@ -190,5 +181,5 @@ tools:
     tests:
       pipeline:
         command: pytest -m
-        marker: 'physics_motion'
+        marker: 'physics_fields'
         # scope: '**/test_{actuator,cartographer}.py'

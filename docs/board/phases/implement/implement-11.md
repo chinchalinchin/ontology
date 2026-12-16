@@ -1242,7 +1242,11 @@ Three concrete implementation gaps surfaced during the pre-Task-4 audit are fold
 * [x] Subtask: Promote `cliffs` to `AssetInstances.EMBANKMENTS` across `src/app/static/semantics.py`, `src/assets/geography/main.yaml` (`hitboxes[0]: (0, 64, 64, 32)` facade, `decks[1]: (0, 0, 64, 64)` upper surface), `src/data/configurations/assets/recipes/main.yaml` (`frame: biome`, `animation: none`, `hitbox: dynamic`), `src/data/configurations/assets/materials/main.yaml`, `PropertiesSchema`/`StateSchema`/`RecipeConfiguration` geography groups, and `SpawnableGroup`.
 * [~] Subtask: Add `EmbankmentState(GeographyState)` (`biome`, `season`, `part`, `multiple`, `hitboxes: List[Hitbox] = field(default_factory=list)`) and remove `part`/`multiple` from `StrataState`; update `BiomeFrame`, `MaterialIndex.substrate` (`AssetInstances.EMBANKMENTS`), `TerrainIndex.from_properties` (5th table `embankments`), `Cache.get_obstacles()`, `SeasonEventHandler`, and `Cradle.spawn_embankment(...)` (computing stretched dynamic `state.hitboxes` from `properties.hitboxes[0]` and `state.multiple`).
 * [ ] Subtask: Update `Perimeter.generate` to classify $E \gt 0$ contour edges by outward neighbor elevation—retaining uphill containment walls ($E_{\text{adj}} \gt E$) while excluding drop-off edges ($E_{\text{adj}} \lt E$ or void)—and update `CollisionMechanics` Phase 1 (`_perimeter_cache` keyed by `(layer, elevation)`) to enforce solid perimeters across all elevations $E \ge 0$.
-* [ ] Subtask: Close pre-Task-4 audit gaps: (a) verify/restore `state.multiple` `(nx, ny)` tiling in `SeasonalFrame.keys` (or confirm Cython `render.assemble` handles `MultiplierState` tiling - USER NOTE: `render.assemble` handles `MultiplierState`), (b) update `Migrator._build_generator` to pass `asset_id` and `part` into `MaterialIndex.substrate`, skip `derived` fluids, and compile `MoistureField` once per layer, and (c) verify non-south (`UP`, `LEFT`, `RIGHT`) `Actuator._detect_elevation_drop` continuation origins clear lower-tier uphill perimeters.
+* [ ] Subtask: Close pre-Task-4 audit gaps:
+    - 1. [!] verify/restore `state.multiple` `(nx, ny)` tiling in `SeasonalFrame.keys` (or confirm Cython `render.assemble` handles `MultiplierState` tiling)
+        - **NOTE**: `render.assemble` handles MultiplierState
+    - 2. update `Migrator._build_generator` to pass `asset_id` and `part` into `MaterialIndex.substrate`, skip `derived` fluids, and compile `MoistureField` once per layer
+    - 3.  verify non-south (`UP`, `LEFT`, `RIGHT`) `Actuator._detect_elevation_drop` continuation origins clear lower-tier uphill perimeters.
 
 **5. Task: Procedural World Synthesis (`Environator`, `Cartographer`, `Designer`)**
 
@@ -1250,21 +1254,15 @@ Three concrete implementation gaps surfaced during the pre-Task-4 audit are fold
 
 * [ ] Subtask: Implement `Environator` in `src/app/services/generators/game/environator.py` hardcoded to `medium` ($3200 \times 3200$, $100 \times 100$ tiles, $5 \times 3$ latitudinal biome grid with column widths `[33, 34, 33]` and row heights `20`), generating a discrete elevation field honoring $G \le S \le M$ mean ordering (terraced so $\Delta E \le 1$ across tile neighbors), coalescing contiguous `(biome, elevation)` cells into `Multiple(nx, ny)` `Environ` tiles, and exposing down-gradient `water` spring seeding.
 * [ ] Subtask: Extend `Cartographer` with two-stage geological synthesis:
-1. `generate_strata_and_landscapes(layer, board, terrain_index)`:
-* Extract $\Delta E \gt 0$ contour borders of elevated `Environ` plateaus via `geometry.contours`.
-* Splice deterministic `ledges` (`96x64`) into valid south-facing $\Delta E = 1$ border runs ($\ge 96\text{ px}$ with clear north/south tiles).
-* Synthesize expanded `embankments` (`cliffs` via `Cradle.spawn_embankment`) along all remaining plateau contour edges: paired `south` rim (`E + 1`, `substrate = -2`, `hitboxes = []`) + `facade` (`E`, `substrate = 0`, stretched `state.hitboxes`) on south-facing edges, `north` rim (`E + 1`, `substrate = -2`, top-edge barrier `state.hitboxes`) on north-facing edges, and `west`/`east` rims (`E + 1`, `substrate = -2`, `hitboxes = []`) on lateral faces.
-* Place elevation- and faultline-weighted `shelves`, `mesas`, `mounds`, and `holes` in non-occluded interior coordinates (excluding `embankments` and `ledges` footprints).
-
-
-2. `generate_formations(layer, board, terrain_index, materials)`: Post-`MoistureField` pass (excluding active fluid corridors, `embankments`, and `ledges`) querying `terrain_index` for eligible formation shapes and `materials.geologics(biome, moisture, adjacent_present)` for `Geologics` material resolution (Pass 2A non-dependent materials, Pass 2B `marble` within `MARBLE_LIMESTONE_RADIUS` of placed `limestone`).
-
-
+    1. `generate_strata_and_landscapes(layer, board, terrain_index)`:
+        * Extract $\Delta E \gt 0$ contour borders of elevated `Environ` plateaus via `geometry.contours`.
+        * Splice deterministic `ledges` (`96x64`) into valid south-facing $\Delta E = 1$ border runs ($\ge 96\text{ px}$ with clear north/south tiles).
+        * Synthesize expanded `embankments` (`cliffs` via `Cradle.spawn_embankment`) along all remaining plateau contour edges: paired `south` rim (`E + 1`, `substrate = -2`, `hitboxes = []`) + `facade` (`E`, `substrate = 0`, stretched `state.hitboxes`) on south-facing edges, `north` rim (`E + 1`, `substrate = -2`, top-edge barrier `state.hitboxes`) on north-facing edges, and `west`/`east` rims (`E + 1`, `substrate = -2`, `hitboxes = []`) on lateral faces.
+        * Place elevation- and faultline-weighted `shelves`, `mesas`, `mounds`, and `holes` in non-occluded interior coordinates (excluding `embankments` and `ledges` footprints).
+    2. `generate_formations(layer, board, terrain_index, materials)`: Post-`MoistureField` pass (excluding active fluid corridors, `embankments`, and `ledges`) querying `terrain_index` for eligible formation shapes and `materials.geologics(biome, moisture, adjacent_present)` for `Geologics` material resolution (Pass 2A non-dependent materials, Pass 2B `marble` within `MARBLE_LIMESTONE_RADIUS` of placed `limestone`).
 * [ ] Subtask: Implement `Designer` in `src/app/services/orchestration/designer.py` as a time-sliced `Board` hydrator (`active: bool`, `current: int`, `maximum: int`, `step(budget_ms=16)`, `reset()`, `inject_player(player_state=None)`) accepting `board`, `terrain_index`, `materials`, and `properties`, executing directly on `self.board`:
-1. `Environator` tiles $\to$ `Cartographer` Pass 1 (`embankments`, `ledges`, `shelves`, `mesas`, `mounds`, `holes`) $\to$ `Environator` springs $\to$ `Perimeter` & `Actuator` + 3D `MoistureField` $\to$ `Cartographer` Pass 2A/2B (`Formations`) $\to$ `Perimeter`, `Actuator`, and `Cartographer` (`Shorelines`) finalization.
-2. Resolves a dry, unobstructed `Environ` tile (spiraling outward from the central `temperate` band) and spawns the `Player` Asset onto `self.board` via `Cradle`.
-
-
+    1. `Environator` tiles $\to$ `Cartographer` Pass 1 (`embankments`, `ledges`, `shelves`, `mesas`, `mounds`, `holes`) $\to$ `Environator` springs $\to$ `Perimeter` & `Actuator` + 3D `MoistureField` $\to$ `Cartographer` Pass 2A/2B (`Formations`) $\to$ `Perimeter`, `Actuator`, and `Cartographer` (`Shorelines`) finalization.
+    2. Resolves a dry, unobstructed `Environ` tile (spiraling outward from the central `temperate` band) and spawns the `Player` Asset onto `self.board` via `Cradle`.
 * [ ] Subtask: Wire `Designer` independently onto `Board` (`board.set_designer(designer)`) inside `Builder.build_board()`.
 
 **6. Task: Parallel "New Game" Event, Handler, and Controller Pipeline**

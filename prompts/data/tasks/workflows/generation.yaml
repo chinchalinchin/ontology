@@ -13,7 +13,7 @@ tools:
     manager:
       board: true
       docs: true
-      templates: false
+      templates: true
     # --------------------------------------------
     source:
       data: true
@@ -41,9 +41,9 @@ tools:
           - 09-world
           - 12-architecture
       templates:
-        # - template-bug
+        - template-bug
         # - template-backlog
-        # - template-docs
+        - template-docs
         - template-review
     # --------------------------------------------
     source:
@@ -89,11 +89,16 @@ tools:
               domain: [ logic ]
               app: [ module ]
               physics: [ fields ]
-          - title: 'Application - Geography: Models'
+          - title: 'Asset - Geography: Models'
             scan:
               domain: [ model ]
               app: [ asset ]
               category: [ geography ]
+          - title: 'Asset - Tiles: Models'
+            scan:
+              domain: [ model ]
+              app: [ asset ]
+              category: [ tiles ]
           # - title: 'Asset - Geography: Frames'
           #   scan:
           #     domain: [ concrete ]
@@ -147,6 +152,11 @@ tools:
               domain: [ system ]
               app: [ service, orchestration ]
               workflows: [ hydration ]
+          - title: 'Libraries - Collisions'
+            scan: 
+              domain: [ system ]
+              app: [ library ]
+              workflows: [ collisions ]
       data:
         properties: [ tiles, geography ]
         state: [ ]

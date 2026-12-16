@@ -145,6 +145,6 @@ flowchart LR
 *Objective*: Validate Cython primitives, `FieldCache` lifecycle invariants, and field physics parity, and update the Task Board index.
 
 * [x] Subtask: Add Cython unit tests in `tests/unit/libs/` covering elevation-filtered `physics.query_bounds`, `physics.supported` (with and without hitboxes), `physics.step_freefall` (single-tier landing, multi-tier fall, terminal velocity clamping), and `physics.eject` (single and chained static overlap ejection).
-* [ ] Subtask: Add unit tests in `tests/unit/app/` for `FieldCache` (`static_version` invalidation, `Space` retention across empty/non-empty transitions, `board` swap isolation, `Struts` walkability via `MaterialIndex`, and precomputed fluid/shoreline metadata).
-* [ ] Subtask: Update any existing unit tests referencing `fields.clear_cache()` to use `FieldCache` / `MotionMechanics.cache` and run the full `pytest` suite to confirm zero regressions.
+* [x] Subtask: Add unit tests in `tests/unit/app/` for `FieldCache` (`static_version` invalidation, `Space` retention across empty/non-empty transitions, `board` swap isolation, `Struts` walkability via `MaterialIndex`, and precomputed fluid/shoreline metadata).
+* [x] Subtask: Update any existing unit tests referencing `fields.clear_cache()` to use `FieldCache` / `MotionMechanics.cache` and run the full `pytest` suite to confirm zero regressions.
 * [x] Subtask: Reconcile `docs/board/index.md` numbering (`Phase 11.01` vs. `Parcels`) and record the approved Phase 11.01 file under `docs/board/phases/refactor/`.
