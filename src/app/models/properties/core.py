@@ -82,7 +82,7 @@ class Relationship:
     
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class AssetProperties:
     dimensions: Dimensions # type: ignore
     priority: int = 0

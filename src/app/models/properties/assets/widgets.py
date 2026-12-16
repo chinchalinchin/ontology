@@ -22,15 +22,9 @@ from dataclasses import (
 from app.models.properties.core import (
     AssetProperties
 )
-# --------------------------------------------------------------
-
-@dataclass(slots=True)
-class TileProperties(AssetProperties):
-    friction: float = 0.0
-    periods: int = 3
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class WidgetProperties(AssetProperties):
     frames: Optional[List[str]] = field(default_factory=list)

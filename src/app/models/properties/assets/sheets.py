@@ -33,7 +33,7 @@ from app.models.properties.core import (
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class SheetProperties(AssetProperties):
     stack: List[str] = field(default_factory=list)
     mass: int = 1

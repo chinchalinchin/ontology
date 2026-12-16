@@ -29,7 +29,7 @@ from app.models.properties.core import (
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class ObjectProperties(AssetProperties):
     mass: int = 0
     count: int = 1

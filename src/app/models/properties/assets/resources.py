@@ -38,7 +38,7 @@ from app.models.properties.core import (
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class ResourceProperties(AssetProperties):
     loot: str = None
     lifespan: Enumerated[Lifespans] = Lifespans.ANNUAL
@@ -47,7 +47,7 @@ class ResourceProperties(AssetProperties):
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class SheetProperties(AssetProperties):
     stack: List[str] = field(default_factory=list)
     mass: int = 1
@@ -63,13 +63,13 @@ class SheetProperties(AssetProperties):
     
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class TileProperties(AssetProperties):
     friction: float = 0.0
     periods: int = 3
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class WidgetProperties(AssetProperties):
     frames: Optional[List[str]] = field(default_factory=list)

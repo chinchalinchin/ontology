@@ -25,7 +25,7 @@ from app.models.adapters import (
 )
 from app.models.properties.core import AssetProperties
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class CursorProperties(AssetProperties):
     frames: List[str] = field(default_factory=list)
     hitboxes: Optional[List[Hitbox]] = None                         # type: ignore

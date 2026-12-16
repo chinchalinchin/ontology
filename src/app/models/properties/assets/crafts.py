@@ -31,7 +31,7 @@ from app.models.properties.core import (
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class CraftProperties(AssetProperties):
     mass: int = 0
     material: Optional[Material] = None

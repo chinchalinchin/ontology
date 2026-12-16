@@ -29,7 +29,7 @@ from app.models.properties.core import (
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class EffectProperties(AssetProperties):
     count: int = 1
     frequency: Frequency = field(default_factory=Frequency)

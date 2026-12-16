@@ -36,7 +36,7 @@ from app.static.semantics import (
 
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class GeographyProperties(AssetProperties):
     family: Enumerated[Families] = Families.BANKS
     relations: Optional[Relationship] = None
