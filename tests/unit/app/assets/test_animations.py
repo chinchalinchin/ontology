@@ -58,15 +58,7 @@ def test_frequency_animation_inactive(mock_asset):
 
 @pytest.mark.category_effects
 def test_frequency_animation_continuous(mock_asset):
-    effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
-    effect.properties.count = 3
-    effect.properties.frequency = Frequency(
-        type=Frequencies.CONTINUOUS.value,
-        delay=2,
-    )
+    effect = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     effect.state.active = True
     effect.state.animation.frame = 0
     effect.state.animation.tick = 0
@@ -77,14 +69,16 @@ def test_frequency_animation_continuous(mock_asset):
     assert effect.state.animation.frame == 0
 
     # Tick 2: Delay reached, frame increments
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
     assert effect.state.animation.tick == 0
     assert effect.state.animation.frame == 1
 
     # Advance to end of cycle and verify modulo wrap
-    effect.state.animation.frame = 2
-    effect.state.animation.tick = 1
+    effect.state.animation.frame = effect.properties.count - 1
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
+    
     assert effect.state.animation.tick == 0
     assert effect.state.animation.frame == 0
 
@@ -92,49 +86,43 @@ def test_frequency_animation_continuous(mock_asset):
 @pytest.mark.category_effects
 def test_frequency_animation_temporary_non_persisting(mock_asset):
     effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
-    effect.properties.count = 3
-    effect.properties.frequency = Frequency(
-        type=Frequencies.TEMPORARY.value,
-        delay=1,
-        persist=False,
+        AssetCategories.EFFECTS,
+        AssetInstances.PASSIVE,
+        id = 'splash'
     )
     effect.state.active = True
     effect.state.animation.frame = 0
-    effect.state.animation.tick = 0
 
     # Advances through frames up to count
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
+
     assert effect.state.animation.frame == 1
 
-    effect.state.animation.frame = 3
-    effect.animation.animate(effect.state, effect.properties)
     # Beyond count, frame advancement halts for garbage collection
-    assert effect.state.animation.frame == 3
+    effect.state.animation.frame = effect.properties.count - 1
+    effect.animation.animate(effect.state, effect.properties)
+
+    assert effect.state.animation.frame == effect.properties.count - 1
 
 
 @pytest.mark.category_effects
 def test_frequency_animation_temporary_persisting(mock_asset):
     effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
-    effect.properties.count = 3
-    effect.properties.frequency = Frequency(
-        type=Frequencies.TEMPORARY.value,
-        delay=1,
-        persist=True,
+        AssetCategories.EFFECTS, 
+        AssetInstances.REACTABLES,
+        id='spinning-dummy'
     )
     effect.state.active = True
     effect.state.animation.frame = 1
-    effect.state.animation.tick = 0
-
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
+
     assert effect.state.animation.frame == 2
 
     # Clamps to count - 1 when persist=True
+    effect.state.animation.frame = effect.properties.count - 1
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
     assert effect.state.animation.frame == 2
 
@@ -142,8 +130,9 @@ def test_frequency_animation_temporary_persisting(mock_asset):
 @pytest.mark.category_effects
 def test_frequency_animation_periodic(mock_asset):
     effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
+        AssetCategories.EFFECTS,
+        AssetInstances.PASSIVE,
+        id="birdbath"
     )
     effect.properties.count = 2
     effect.properties.frequency = Frequency(

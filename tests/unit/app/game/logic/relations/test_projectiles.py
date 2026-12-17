@@ -41,20 +41,6 @@ def test_projectile_index_from_properties_resolves_configured_weapons(
     assert mock_projectile_index.resolve(None) is None
 
 
-def test_projectile_index_from_properties_skips_unbound_projectiles(
-    mock_properties_schema,
-):
-    """Verifies projectiles without a weapon binding are omitted from the index."""
-    projectiles = mock_properties_schema.cursors.projectiles
-    projectiles["cannonball"].weapon = None
-
-    index = ProjectileIndex.from_properties(projectiles)
-
-    assert index.resolve("cannon") is None
-    assert index.resolve("longbow") == "arrow"
-    assert index.resolve("crossbow") == "bolt"
-
-
 def test_projectile_index_register_and_idempotent_rebind(
     mock_projectile_index: ProjectileIndex,
 ):

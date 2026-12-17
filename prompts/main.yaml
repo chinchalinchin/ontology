@@ -50,7 +50,7 @@ tools:
     # ------------------------ TOOL VIEWS: SHELL
     # --------------------------------------------
     shell:
-      directory: false
+      directory: true
       commands: false
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: TESTS
@@ -109,41 +109,37 @@ tools:
             scan: 
               domain: [ abstract ]
               app: [ mechanic ]
-          - title: 'Asset - Hitbox: Core'
+          - title: 'Asset - Cursor: Frame'
+            scan: 
+              domain: [ concrete ]
+              app: [ asset ]
+              asset: [ frame ]
+              category: [ cursors ]
+          - title: 'Asset - Cursor: Hitbox'
             scan:
               domain: [ concrete ]
               app: [ asset ]
               asset: [ hitbox ]
               category: [ cursors ]
-          - title: 'Mechanics - Collisions'
+          - title: 'Mechanics - Spatial'
             scan:
               domain: [ concrete ]
               app: [ mechanic, base ]
               workflows: [ collisions ]
-          - title: 'Module - Motion: Fields'
+          - title: 'Mechanics - Projectiles'
             scan:
-              domain: [ logic ]
-              app: [ module ]
-              physics: [ fields ]
+              domain: [ concrete ]
+              app: [ mechanic ]
+              workflows: [ projectiles ]            
           - title: 'Relations - Projectiles'
             scan:
               domain: [ logic ]
               app: [ relation ]
-              workflows: [ projectiles] ]
-          - title: 'Relations - Material'
-            scan:
-              domain: [ logic ]
-              app: [ relation ]
-              modality: [ material ]
+              workflows: [ projectiles ] 
           - title: 'Semantics - Predicates'
             scan:
               domain: [ logic ]
               app: [ module, semantics ]
-          - title: 'Library - Physics: Gravity'
-            scan:
-              domain: [ system ]
-              app: [ library ]
-              physics: [ fields ]
           - title: 'Library - Physics: Collisions'
             scan:
               domain: [ system ]
@@ -154,10 +150,10 @@ tools:
             scan:
               domain: [ test ]
               test: [ fixtures ]
-          - title: 'Tests - Fields'
+          - title: 'Tests - Projectiles'
             scan:
               domain: [ test ]
-              physics: [ fields ]
+              physics: [ projectiles ]
       data:
         properties: [ cursors ]
         state: [ ]
