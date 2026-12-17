@@ -97,7 +97,9 @@ class FluidState(EffectState):
     pool: Optional[Pool] = None
     branches: List[Branch] = field(default_factory=list)
     hitboxes: List[Hitbox] = field(default_factory=list) # type: ignore
-    dirty: bool = True
     flow: int = 1
     source: Enumerated[Directions] = Directions.DOWN
     _keys: Dict[int, List[Tuple[str, int, int]]] = field(default_factory=dict)
+    # TODO: candidate for Mutator component of Asset
+    dirty: bool = True
+    derived: bool = False

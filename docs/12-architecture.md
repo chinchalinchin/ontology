@@ -30,21 +30,26 @@ flowchart LR
 
 #### Phase 2: Hydration
 
-When the User selects "*New Game*" or "*Load*" from the [Main Menu](./06-widgets.md#menu-data), an [Event](./06-widgets.md#concept-asychronicity) is thrown to the [Engine Bus](./00-overview.md#component-engine), signaling the onset of the [World Mechanic context](./05-mechanics.md#mechanics-world).
+Selecting "*Load*" reads a persisted World State from the State Directory and passes it to the Migrator. Selecting "*New Game*" runs the Designer to synthesize a new World State schema and inject the Player before handing the resulting schema off for hydration. Because the Designer operates independently of the active Board, world synthesis can progress incrementally in the background while menus remain interactive.
 
-1. **Generation**: The [LoadController](./06-widgets.md#controllers) calls the Migrator each frame. The Migrator applies calls the [AssetFactory](./00-overview.md#service-factories) to generate batches of Assets from the State file. As it does so, the AssetFactory injects Frame, Animation, Hitbox, Properties, and State components, and then yields execution back to the Engine.
-2. **Prewarming**: Concurrently, the Registry parses a queue of keys, loading Asset files into memory.
-3. **Allocation**: Once hydration is complete, the Migrator triggers the Screen to reallocate canvases for rendering.
-4. **Execution**: The LoadController emits a [TerminalEvent](./06-widgets.md#events), popping the loading screen, activating the Board, and unpausing the [World Mechanics](./05-mechanics.md#mechanics-world).
+When the User selects "*New Game*" or "*Load Game*" from the [Main Menu](./06-widgets.md#menu-data), an [Event](./06-widgets.md#concept-asychronicity) is thrown to the [Engine Bus](./00-overview.md#component-engine), signaling the onset of the hydration phase.
+
+1. **Generation**: 
+    * **Load**: The [LoadController](./06-widgets.md#menus-controllers) steps the Migrator each frame, reading a saved State file and instantiating Assets onto the Board via the AssetFactory, followed by Perimeter generation and [Fluid](./09-world.md#effect-fluids) propagation.
+    * **New**: The [NewController](./06-widgets.md#menus-controllers) steps the Designer each frame, procedurally generating [Environ Tiles](./01-assets.md#tile-environ), [Fluids](./09-world.md#effect-fluids), [Geography](./09-world.md#category-geography), and the Player directly onto the Board.
+
+2. **Prewarming**: Concurrently, the Registry parses queued keys and loads Asset textures into memory.
+3. **Allocation**: Once hydration and prewarming finish, the active Controller reallocates Screen canvases for each Layer on the Board.
+4. **Execution**:  The Controller emits a [TerminalEvent](./06-widgets.md#events),dimssing the [Menu](./06-widgets.md#configuration-menus) and unpausing the [World Mechanics](./05-mechanics.md#mechanics-world).
 
 ### Specification: Engine Loop
 
-The Engine delegates behavior to [Mechanics](./05-mechanics.md). Rather than the [Engine](./00-overview.md#component-engine) passing arguments to a system, a Mechanic is responsible for querying the [Board](./00-overview.md#component=board) for the exact data it requires, processing the state, and optionally pushing Events to the Engine Bus.
+The Engine delegates behavior to [Mechanics](./05-mechanics.md). Rather than the [Engine](./00-overview.md#component-engine) passing arguments to a system, a Mechanic is responsible for querying the [Board](./00-overview.md#component=board) for the exact data it requires, processing the state, and optionally pushing Events back to the Engine Bus for processing.
 
-Mechanics are segregated into `core` pipelines and `world` pipelines by the [Engine](./00-overview.md#component-engine).
+Mechanics are segregated into `core` and `world` pipelines by the [Engine](./00-overview.md#component-engine).
 
-* **Core Mechanics:** Systems that must execute every tick regardless of the Board State. This includes [MenuMechanics](./05-mechanics.md#core) (to process input and layout traversals), [AnimationMechanics](./05-mechanics.md#core) (to keep Assets animating), and RemoveMechanics (to optimize memory).
-* **World Mechanics:** Systems that govern logic, physics, and behavior. This includes [MotionMechanics, CombatMechanics, and PlayerMechanics](./05-mechanics.md). These Mechanics only execute if the Board is unpaused. When an [Event](./06-widgets.md#events) fires and a [Menu](./06-widgets.md#configuration-menus) is pushed to the [Screen](./00-overview.md#component-screen), the [Board](./00-overview.md#component-board) is paused. The Engine skips the World Mechanics loop entirely. The World freezes, but Core Mechanics continue ticking, allowing the User to navigate the Menu.
+* **Core Mechanics:** Systems that execute every tick regardless of the Board State. This includes [MenuMechanics](./05-mechanics.md#core) (to process input and layout traversals), [AnimationMechanics](./05-mechanics.md#core) (to keep Assets animating), and RemoveMechanics (to optimize memory).
+* **World Mechanics:** Systems that govern logic, physics, and behavior. This includes [MotionMechanics, CombatMechanics, and PlayerMechanics](./05-mechanics.md). These Mechanics only execute if the Board is unpaused. When an [Event](./06-widgets.md#events) fires and a [Menu](./06-widgets.md#configuration-menus) is pushed to the [Screen](./00-overview.md#component-screen), the [Board](./00-overview.md#component-board) is paused. When this occurs, the Engine skips the World Mechanics loop entirely. The World freezes, but Core Mechanics continue ticking, allowing the User to navigate the Menu.
 
 ### Specification: Board Caches
 
@@ -68,7 +73,7 @@ $$
 
 #### Rendering: Sort
 
-The [Screen](./00-overview.md#component-screen) calculates rendering order using Elevations, Substrates, ground baseline, and a static priority:
+The [Screen](./00-overview.md#component-screen) calculates rendering order of Assets using Elevations, Substrates, the Asset's "footprint" (vertical position + vertical dimension), and a static co-planar priority,
 
 $$
 \text{sortkey}(A) = \Big(A.\text{elevation}, A.\text{substrate}, \text{ground}(A), A.\text{properties.priority}\Big)
@@ -190,29 +195,25 @@ $$
 **Interfaces**
 
 1. **`intersects`**: Calculates Axis-Aligned Bounding Box intersections.
+    Two axis-aligned bounding boxes $R_1 = (x_1, y_1, w_1, l_1)$ and $R_2 = (x_2, y_2, w_2, l_2)$ intersect if and only if their projections overlap on both principal axes:
 
-Two axis-aligned bounding boxes $R_1 = (x_1, y_1, w_1, l_1)$ and $R_2 = (x_2, y_2, w_2, l_2)$ intersect if and only if their projections overlap on both principal axes:
+    $$
+    (x_1 < x_2 + w_2) \\
+    (x_1 + w_1 > x_2) \\ 
+    (y_1 < y_2 + l_2) \\
+    (y_1 + l_1 > y_2)
+    $$
 
-$$
-(x_1 < x_2 + w_2) \\
-(x_1 + w_1 > x_2) \\ 
-(y_1 < y_2 + l_2) \\
-(y_1 + l_1 > y_2)
-$$
+    A point $(p_x, p_y)$ lies inside $R(x, y, w, l)$ when $x \le p_x < x + w$ and $y \le p_y < y + l$.
+2. **`onscreen`**: Evaluates if an Asset intersects with the Screen Camera. 
+    For a Camera of dimensions $(w_s, l_s)$ centered on a focus at $(x_f, y_f)$ with dimensions $(w_f, l_f)$, the camera origin is:
 
-A point $(p_x, p_y)$ lies inside $R(x, y, w, l)$ when $x \le p_x < x + w$ and $y \le p_y < y + l$.
+    $$
+    x_c = x_f + \left\lfloor \frac{w_f}{2} \right\rfloor - \left\lfloor \frac{w_s}{2} \right\rfloor \\
+    y_c = y_f + \left\lfloor \frac{l_f}{2} \right\rfloor - \left\lfloor \frac{l_s}{2} \right\rfloor
+    $$
 
-2. **`onscreen`**: Evaluates if an Asset intersects with the Screen Camera.
-
-For a Camera of dimensions $(w_s, l_s)$ centered on a focus at $(x_f, y_f)$ with dimensions $(w_f, l_f)$, the camera origin is:
-
-$$
-x_c = x_f + \left\lfloor \frac{w_f}{2} \right\rfloor - \left\lfloor \frac{w_s}{2} \right\rfloor \\
-y_c = y_f + \left\lfloor \frac{l_f}{2} \right\rfloor - \left\lfloor \frac{l_s}{2} \right\rfloor
-$$
-
-An Asset is visible on screen if its bounding box intersects $R(x_c, y_c, w_s, l_s)$.
-
+    An Asset is visible on screen if its bounding box intersects $R(x_c, y_c, w_s, l_s)$.
 3. **`cone`**: Field-of-view check validating whether a target coordinate falls within a parameterized directional vision cone.
 
     Given a source point $\mathbf{s} = (s_x, s_y)$ and a target point $\mathbf{t} = (t_x, t_y)$ with displacement $\mathbf{d} = \mathbf{t} - \mathbf{s} = (\Delta x, \Delta y)$:
@@ -234,7 +235,6 @@ An Asset is visible on screen if its bounding box intersects $R(x_c, y_c, w_s, l
     $$
 
 5. **`punctures`**: Implementation of the Liang-Barsky line clipping algorithm. Evaluates whether a line segment $(x_1, y_1) \to (x_2, y_2)$ penetrates the interior of an AABB obstacle with non-degenerate penetration depth ($u_1 < u_2 - \epsilon$).
-
     A directed line segment from $\mathbf{p}_1 = (x_1, y_1)$ to $\mathbf{p}_2 = (x_2, y_2)$ is parameterized over $u \in [0, 1]$ by:
 
     $$
@@ -258,9 +258,7 @@ An Asset is visible on screen if its bounding box intersects $R(x_c, y_c, w_s, l
     $$
 
     The segment punctures the interior of $R$ if no parallel boundary is violated ($p_k = 0 \implies q_k > \epsilon$) and $u_1 < u_2 - \epsilon$ for tolerance $\epsilon > 0$. Line of sight holds between $\mathbf{p}_1$ and $\mathbf{p}_2$ over an obstacle set $\mathcal{O}$ if the segment punctures no rectangle in $\mathcal{O}$.
-
 6. **`los`**: Raycasts a line-of-sight segment across a collection of primitive AABB tuples.
-
     For a corridor of cross-section $(s_w, s_l)$ originating at $(s_x, s_y)$ and propagating along a cardinal direction up to distance $D_{\max}$, the distance to the nearest obstructing rectangle $(o_x, o_y, o_w, o_l) \in \mathcal{O}$ is evaluated over obstacles whose transverse projection overlaps the corridor:
 
     * *Vertical Propagation* ($o_x < s_x + s_w$ and $o_x + o_w > s_x$):
@@ -276,9 +274,7 @@ An Asset is visible on screen if its bounding box intersects $R(x_c, y_c, w_s, l
     d_{\text{right}} = \min\Big(\{D_{\max}\} \cup \{o_x - s_x \mid o_x > s_x\}\Big) \\
     d_{\text{left}} = \min\Big(\{D_{\max}\} \cup \{s_x - (o_x + o_w) \mid o_x + o_w < s_x\}\Big)
     $$
-
 7. **`contours`**: Executes a two-pass Sweep-Line algorithm over primitive AABBs to generate map boundaries. Uses interval merging and XOR symmetric differences to isolate exposed contour edges, returning boundary segments.
-
     Given a family of axis-aligned rectangles $\{R_i = [x_{i,\min}, x_{i,\max}] \times [y_{i,\min}, y_{i,\max}]\}$, the exposed boundary contours of their union $\mathcal{U} = \bigcup_i R_i$ are derived via a two-pass orthogonal sweep:
 
     * *Vertical Sweep*: Sort all vertical edges by $x$-coordinate, pairing $x_{i,\min}$ with event $+1$ and $x_{i,\max}$ with event $-1$. At each event coordinate $x$, let $I_{\text{prev}}$ and $I_{\text{curr}}$ denote the merged 1D $y$-intervals of active rectangles before and after $x$. The asymmetric set differences isolate the exposed vertical contour segments at $x$:
@@ -289,7 +285,6 @@ An Asset is visible on screen if its bounding box intersects $R(x_c, y_c, w_s, l
     $$
 
     * *Horizontal Sweep*: Sort all horizontal edges by $y$-coordinate, pairing $y_{i,\min}$ with $+1$ and $y_{i,\max}$ with $-1$. Comparing the merged 1D $x$-intervals $J_{\text{prev}}$ and $J_{\text{curr}}$ isolates the exposed horizontal contour segments at $y$:
-
 8. **`bounded`** Narrow-phase validation checking whether an Asset's offset hitboxes intersect a raw mathematical boundary constraint.
 
 ##### Math: Paths
@@ -350,7 +345,6 @@ $$
 **Interfaces**
 
 1. **`insert`**: Maps coordinates to their flat hashed array.
-
     Each covered cell $(c_x, c_y)$ maps to a bucket index $h(c_x, c_y) \in \{0, \dots, M - 1\}$ via multiplicative prime hashing:
 
     $$
@@ -360,44 +354,62 @@ $$
     where $p_1, p_2$ are large coprime integers. The Asset identifier is inserted into each bucket its bounding box intersects.
 
 2. **`query`**: Iterating through populated buckets yields unique unordered pairs $(i, j)$ with $i < j$ that share at least one bucket, forming the broad-phase candidate set for narrow-phase evaluation.
-
 3. **`clear`**: Resets the grid for the current frame by zeroing out the allocated memory block.
 
-##### Math: Physics
+#### Library: Physics
 
-* Address: `libs.core.math.physics`
+- Address: `libs.core.physics`
+
+##### Physics: Queries
+
+- Address: `libs.core.physics.queries`
 
 **Interfaces**
 
-1. **`collisions`**
+1. **`pairs`**: Evaluates all-pairs Hitbox intersections within a set of Assets.
+    - *Broad Phase*: Each Asset's active Hitboxes are hashed into the spatial grid to produce unique unordered candidate pairs $(A_1, A_2)$.
+    - *Narrow Phase*: Candidate pairs are tested across their offset Hitboxes for overlap ($\mathcal{H}(A_1) \cap \mathcal{H}(A_2) \neq \emptyset$).
+2. **`bipartite_hitboxes`**: Evaluates dynamic-vs-static Hitbox intersections across two disjoint Asset sets, returning colliding `(dynamic, static)` pairs without evaluating intra-set pairs.
+3. **`populate_statics`** & **`query_statics`**: `populate_statics` indexes static Asset Hitboxes into a persistent spatial grid. `query_statics` probes dynamic Asset enclosing Hitbox bounds against that grid and runs narrow-phase Hitbox checks without re-indexing static bodies.
+4. **`bipartite_bounds`**: Evaluates bipartite intersections between dynamic Asset Hitboxes and axis-aligned bounding regions (such as boundary hulls or environmental sensors).
+5. **`populate_bounds`** & **`query_bounds`**: `populate_bounds` indexes static axis-aligned bounding targets into a persistent spatial grid. `query_bounds` probes dynamic Asset Hitboxes against those targets, optionally filtering candidates by matching Elevation ($E_A = E_T$) prior to narrow-phase intersection testing.
 
-    * *Broad Phase*: Assets are hashed into the spatial grid by their bounding footprints to produce candidate pairs $(A_1, A_2)$.
-    * *Narrow Phase*: Candidate pairs are evaluated for intersection across their offset hitboxes $\mathcal{H}(A_1) \cap \mathcal{H}(A_2) \neq \emptyset$.
+##### Physics: Collisions
 
-2. **`collide`**
+- Address: `libs.core.physics.collisions`
 
-    * *Minimum Translation Vector & Inverse-Mass Separation*: For two intersecting hitboxes $H_1 = [x_1, x_1 + w_1] \times [y_1, y_1 + l_1]$ and $H_2 = [x_2, x_2 + w_2] \times [y_2, y_2 + l_2]$ with centers $\mathbf{c}_1, \mathbf{c}_2$, the axial overlap depths are:
+**Interfaces**
 
-    $$
-    \delta_x = \frac{w_1 + w_2}{2} - |c_{1,x} - c_{2,x}|, \qquad \delta_y = \frac{l_1 + l_2}{2} - |c_{1,y} - c_{2,y}|
-    $$
+1. **`collide`**: Resolves Hitbox overlap and momentum transfer between two bodies.
+    - *Minimum Translation Vector & Inverse-Mass Separation*: For two intersecting Hitboxes $H_1 = [x_1, x_1 + w_1] \times [y_1, y_1 + l_1]$ and $H_2 = [x_2, x_2 + w_2] \times [y_2, y_2 + l_2]$ with centers $\mathbf{c}_1, \mathbf{c}_2$, the axial overlap depths are:
 
-    Separation occurs along the axis of minimum penetration $\delta = \min(\delta_x, \delta_y)$ with unit normal $\hat{\mathbf{n}}$. Define each body's inverse mass $\mu_i$ such that static obstacles ($m_i = 0$) have $\mu_i = 0$ ($m_i \to \infty$) and dynamic bodies ($m_i > 0$) have $\mu_i = 1 / m_i$. For $\mu_{\text{total}} = \mu_1 + \mu_2 > 0$, each body is displaced in proportion to its inverse mass share:
+        $$
+        \delta_x = \frac{w_1 + w_2}{2} - |c_{1,x} - c_{2,x}|, \qquad \delta_y = \frac{l_1 + l_2}{2} - |c_{1,y} - c_{2,y}|
+        $$
 
-    $$
-    \Delta \mathbf{r}_1 = -\delta \left(\frac{\mu_1}{\mu_{\text{total}}}\right) \hat{\mathbf{n}}, \qquad \Delta \mathbf{r}_2 = +\delta \left(\frac{\mu_2}{\mu_{\text{total}}}\right) \hat{\mathbf{n}}
-    $$
+        Separation occurs along the axis of minimum penetration $\delta = \max\big(1,\, \operatorname{trunc}(\min(\delta_x, \delta_y))\big)$ with unit normal $\hat{\mathbf{n}}$, clearing accumulated sub-pixel remainders along the resolved axis. Define each body's inverse mass $\mu_i$ such that static obstacles ($m_i = 0$) have $\mu_i = 0$ ($m_i \to \infty$) and dynamic bodies ($m_i > 0$) have $\mu_i = 1 / m_i$. For $\mu_{\text{total}} = \mu_1 + \mu_2 > 0$, each body is displaced in proportion to its inverse mass share:
 
-    * *One-Dimensional Elastic Momentum Transfer* Along the collision normal, post-separation velocities $(v_{1f}, v_{2f})$ follow conservation of momentum and kinetic energy:
+        $$
+        \Delta \mathbf{r}_1 = -\delta \left(\frac{\mu_1}{\mu_{\text{total}}}\right) \hat{\mathbf{n}}, \qquad \Delta \mathbf{r}_2 = +\delta \left(\frac{\mu_2}{\mu_{\text{total}}}\right) \hat{\mathbf{n}}
+        $$
 
-    $$
-    v_{1f} = \frac{v_1(m_1 - m_2) + 2m_2 v_2}{m_1 + m_2}, \qquad v_{2f} = \frac{v_2(m_2 - m_1) + 2m_1 v_1}{m_1 + m_2}
-    $$
+    - *One-Dimensional Elastic Momentum Transfer*: When bodies are approaching along the collision normal ($(\mathbf{v}_2 - \mathbf{v}_1) \cdot \hat{\mathbf{n}} < 0$), post-separation normal velocities $(v_{1f}, v_{2f})$ follow conservation of momentum and kinetic energy:
 
-    Against a static body ($m_2 = 0 \implies m_2 \to \infty$), the dynamic body's normal velocity inverts ($v_{1f} = -v_1$). Kinematic entities participate in inverse-mass spatial separation using their nominal mass $m_1 > 0$, but bypass velocity reassignment.
+        $$
+        v_{1f} = \frac{v_1(m_1 - m_2) + 2m_2 v_2}{m_1 + m_2}, \qquad v_{2f} = \frac{v_2(m_2 - m_1) + 2m_1 v_1}{m_1 + m_2}
+        $$
 
-3. **`integrate`**: Executes Symplectic Euler Integration ($x_{n+1} = x_n + v_n \Delta t$). 
+        Against a static body ($m_2 = 0 \implies m_2 \to \infty$), the dynamic body's normal velocity inverts ($v_{1f} = -v_1$). Kinematic entities participate in inverse-mass spatial separation using their nominal mass $m_1 > 0$, but bypass velocity reassignment.
+2. **`constrain`**: Resolves overlap between a dynamic body and an infinitely massive boundary ($\mu_{\text{bound}} = 0$) along the minimum penetration axis with a minimum displacement of $1\text{ px}$, clearing the sub-pixel remainder on the resolved axis and inverting the normal velocity component for non-kinematic bodies.
+3. **`eject`**: Iteratively displaces a dynamic body clear of overlapping immovable static obstacles along minimum penetration axes (clearing sub-pixel remainders on each resolved axis) until all overlaps clear or the iteration bound is reached.
 
+##### Physics: Motion
+
+- Address: `libs.core.physics.motion`
+
+**Interfaces**
+
+1. **`integrate`**: Executes Symplectic Euler integration ($x_{n+1} = x_n + v_n \Delta t$) over `(Position, Velocity)` pairs.
     Because positions $(x_n, y_n) \in \mathbb{Z}^2$ are discrete integers while velocities $(v_x, v_y) \in \mathbb{R}^2$ and timesteps $\Delta t \in \mathbb{R}_{>0}$ are continuous, fractional sub-pixel remainders $(r_x, r_y) \in (-1, 1)$ are accumulated across frames:
 
     $$
@@ -407,33 +419,58 @@ $$
     \end{aligned}
     $$
 
-4. **`friction`**: Decays the magnitude of a Velocity vector over time using an Environ Tile friction coefficient.
-
-    For an entity with velocity $\mathbf{v}_n$ traversing a surface with friction coefficient $\mu_f \ge 0$ over timestep $\Delta t$, speed decays linearly to a lower bound of $0$:
-
+2. **`friction`**: Decays the magnitude of a Velocity vector over time using an Environ Tile friction coefficient $\mu_f \ge 0$:
     $$
     s_{n+1} = \max\big(0,\; \|\mathbf{v}_n\| - \mu_f \Delta t\big), \qquad \mathbf{v}_{n+1} = \begin{cases} \dfrac{s_{n+1}}{\|\mathbf{v}_n\|}\mathbf{v}_n & \text{if } \|\mathbf{v}_n\| > 0 \\ \mathbf{0} & \text{otherwise} \end{cases}
     $$
 
-5.  **`kinematics`**: Handles direct velocity assignment. Snaps non-input axes to zero and normalizes the resulting vector.
-
-    Given directional input vector $\mathbf{d}_{\text{input}}$ and speed $s$, non-active axes snap to $0$ and the velocity vector is normalized to magnitude $s$:
-
+3. **`kinematics`**: Handles direct velocity assignment. Snaps inactive input axes to $0$ and normalizes the directional input vector $\mathbf{d}_{\text{input}}$ to magnitude $s$:
     $$
     \mathbf{v} = \begin{cases} s \dfrac{\mathbf{d}_{\text{input}}}{\|\mathbf{d}_{\text{input}}\|} & \text{if } \|\mathbf{d}_{\text{input}}\| > 0 \\ \mathbf{0} & \text{otherwise} \end{cases}
     $$
 
-6.  **`dynamics`**: Calculates acceleration vectors towards a target coordinate. 
+4. **`dynamics`**: Accelerates a Velocity vector toward target $\mathbf{t}$ from position $\mathbf{r}$ with impulse $a$ and speed limit $s$. Let $\mathbf{d} = \mathbf{t} - \mathbf{r}$ and $\hat{\mathbf{d}} = \mathbf{d} / \|\mathbf{d}\|$:
+    $$
+    \mathbf{v}_{n+1} = \begin{cases} \mathbf{0} & \text{if } \mathbf{d} = \mathbf{0} \\[6pt] \dfrac{\mathbf{d}}{\Delta t} & \text{if } 0 < \|\mathbf{d}\| < s\Delta t \\[8pt] \operatorname{clamp}_s\!\left(\mathbf{v}_n + a\Delta t\,\hat{\mathbf{d}}\right) & \text{otherwise} \end{cases}
+    $$
 
-    Given position $\mathbf{r} = (x, y)$, target $\mathbf{t} = (t_x, t_y)$, impulse $a$, and maximum speed $s$, let $\mathbf{d} = \mathbf{t} - \mathbf{r}$ and $\hat{\mathbf{d}} = \mathbf{d} / \|\mathbf{d}\|$. Velocity accelerates along $\hat{\mathbf{d}}$ and is clamped to $s$:
+    Snapping to $\mathbf{d} / \Delta t$ within the single-tick arrival threshold prevents target oscillation.
 
-    If $\|\mathbf{d}\|$ lies within the single-tick arrival threshold, velocity snaps to the remaining displacement to prevent oscillation.
+##### Physics: Gravity
 
-7. **`boundaries`**: Evaluates broad-phase and narrow-phase candidate collisions between dynamic assets and static environmental boundary hulls.
+- Address: `libs.core.physics.gravity`
 
-    Environmental perimeters act as directed barriers with $\mu_{\text{bound}} = 0$. When an Asset's Hitbox penetrates a boundary segment, the Asset is displaced out of the overlap along the boundary normal by penetration depth $\delta$ and its normal velocity component is inverted.
+**Interfaces**
 
-8.  **`constrain`**: Resolves spatial overlap and inverts velocity vectors for assets colliding with infinitely massive boundary hulls.
+1. **`supported`**: Evaluates whether an Asset's active Hitboxes (or its bounding dimensions when Hitboxes are empty) intersect any walkable substrate AABB on an elevated plane $E > 0$.
+
+2. **`step_freefall`**: Integrates orthographic gravitational acceleration $g$ along $+y$ clamped to terminal velocity $v_{\text{term}}$:
+
+    $$
+    v_{y,n+1} = \min\!\left(v_{\text{term}},\; v_{y,n} + g\Delta t\right)
+    $$
+
+    Projects integer vertical displacement $\Delta y_{\text{step}} = \operatorname{trunc}(r_y + v_{y,n+1}\Delta t)$ against the remaining drop distance $\Delta y_{\text{rem}} = \Delta y_{\text{elevation}} - d$. Each crossed elevation plane decrements $E \to E - 1$ and evaluates substrate support. Landing on a supported tier or $E = 0$ clamps the vertical coordinate to the plane intercept and zeroes $v_y$, $r_y$, and accumulated descension.
+
+##### Physics: Navigation
+
+- Address: `libs.core.physics.navigation`
+
+**Interfaces**
+
+1. **`aim`**: Computes the preferred velocity vector directed from position $\mathbf{r}$ toward target $\mathbf{t}$ at speed $s$:
+
+    $$
+    \mathbf{v}_{\text{pref}} = \begin{cases} s \dfrac{\mathbf{t} - \mathbf{r}}{\|\mathbf{t} - \mathbf{r}\|} & \text{if } \mathbf{t} \neq \mathbf{r} \\ \mathbf{0} & \text{otherwise} \end{cases}
+    $$
+
+2. **`avoid`**: Evaluates local Reciprocal Velocity Obstacles (RVO) avoidance for a moving agent with preferred velocity $\mathbf{v}_{\text{pref}}$ against neighboring agents. For each neighbor $j$ with velocity $\mathbf{v}_j$, a candidate velocity $\mathbf{v}_c$ defines the relative velocity:
+
+    $$
+    \mathbf{v}_{\text{rel}} = \begin{cases} \mathbf{v}_c - \mathbf{v}_j & \text{if neighbor } j \text{ is kinematic (full VO)} \\ 2\mathbf{v}_c - (\mathbf{v}_{\text{pref}} + \mathbf{v}_j) & \text{otherwise (reciprocal VO)} \end{cases}
+    $$
+
+    If $\mathbf{v}_{\text{pref}}$ penetrates any neighbor's collision cone within the lookahead horizon $\tau$, angular and speed perturbations around $\mathbf{v}_{\text{pref}}$ are sampled to select a clear velocity minimizing $\|\mathbf{v}_c - \mathbf{v}_{\text{pref}}\|^2$, defaulting to $\mathbf{0}$ if no clear trajectory exists.
 
 #### Library: Graphics
 

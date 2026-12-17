@@ -33,7 +33,7 @@ pytest_plugins = [
     "tests.unit.fixtures.structures",
 ]
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def testbed():
     return "world-testbed"
 

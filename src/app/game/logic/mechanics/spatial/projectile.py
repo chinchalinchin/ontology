@@ -25,6 +25,7 @@ import logging
 if TYPE_CHECKING:
     from app.game.board import Board
 
+import app.game.logic.predicates as predicates
 import app.static.settings as settings
 from app.assets.base import Asset
 from app.static.semantics import (
@@ -36,7 +37,7 @@ from app.game.logic.mechanics.spatial.base import SpatialMechanic
 from app.models.state import DevicePayload
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.queries as queries
 
 logger = logging.getLogger(__name__)
 
@@ -99,8 +100,11 @@ class ProjectileMechanics(SpatialMechanic):
             for effect in board.instances(AssetInstances.REACTABLES, layer, elevation)
             if effect.state.intention == Intentions.ATTACK
         ]
-        obstacles = board.obstacles(layer, elevation)
-
+        obstacles = [
+            obs
+            for obs in board.obstacles(layer, elevation)
+            if not predicates.is_hole(obs)
+        ]
         # Deduplicate target candidates while preserving characters/reactables first
         seen_ids: Set[int] = set()
         targets: List[Asset] = []
@@ -140,7 +144,7 @@ class ProjectileMechanics(SpatialMechanic):
             return
 
         self.grid.clear()
-        colliding_indices = physics.collisions(primitives, self.grid)
+        colliding_indices = queries.pairs(primitives, self.grid)
 
         for id_a, id_b in colliding_indices:
             if id_a in proj_map and id_b in target_map:

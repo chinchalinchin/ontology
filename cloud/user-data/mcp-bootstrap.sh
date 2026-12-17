@@ -67,7 +67,7 @@ Type=simple
 WorkingDirectory=/opt/ontology
 Environment="PYTHONUNBUFFERED=1"
 Environment="OAUTH_SECRET_ARN=${oauth_secret_arn}"
-ExecStart=/usr/local/bin/uv run uvicorn prompts.mcp_server:app --host 127.0.0.1 --port 8000
+ExecStart=/usr/local/bin/uv run uvicorn prompts.mcp:app --host 127.0.0.1 --port 8000
 Restart=on-failure
 RestartSec=3
 

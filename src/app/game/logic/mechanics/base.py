@@ -11,14 +11,16 @@ Abstract for Mechanic interface.
 from __future__ import annotations
 
 # Standard Libraries
-from abc import ABC, abstractmethod
+from abc import (
+    ABC, 
+    abstractmethod
+)
 from typing import (
     Dict,
     Any,
     TYPE_CHECKING
 )
 import collections
-import logging
 
 # Application Libraries
 from app.models.state import DevicePayload
@@ -26,7 +28,7 @@ from app.models.state import DevicePayload
 if TYPE_CHECKING:
     from app.game.board import Board
 
-logger = logging.getLogger(__name__)
+# -------------------------------------------------------------
 
 class Mechanic(ABC):
     executors: Dict[str, Any]
@@ -44,13 +46,11 @@ class Mechanic(ABC):
     def set_relation(self, key: str, relation: Any) -> None:
         self.relations[key] = relation
 
-
     @property
     def executor(self) -> Any:
         if not self.executors:
             return None
         return next(iter(self.executors.values()))
-
 
     @executor.setter
     def executor(self, executor: Any) -> None:
@@ -63,13 +63,11 @@ class Mechanic(ABC):
             else:
                 self.executors["default"] = executor
 
-
     @property
     def relation(self) -> Any:
         if not self.relations:
             return None
         return next(iter(self.relations.values()))
-
 
     @relation.setter
     def relation(self, relation: Any) -> None:
@@ -81,7 +79,6 @@ class Mechanic(ABC):
                 self.relations[first_key] = relation
             else:
                 self.relations["default"] = relation
-
 
     @abstractmethod 
     def update(self, 

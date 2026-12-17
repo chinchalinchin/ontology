@@ -6,6 +6,11 @@
 # Ontology: Source - app.game.engine
 
 Package for core game loop.
+
+## TODOs
+
+1. `self.handlers` should be injected from above.
+
 """
 # Standard Libraries
 import time
@@ -27,7 +32,8 @@ from app.models.menus import (
     TerminalEvent, 
     UpdateEvent,
     StateEvent,
-    SeasonEvent
+    SeasonEvent,
+    NewEvent
 )
 from app.game.menus.core import EventData
 from app.game.menus.handlers import (
@@ -36,6 +42,7 @@ from app.game.menus.handlers import (
     TerminalEventHandler,
     SeasonEventHandler,
     UpdateEventHandler,
+    NewEventHandler,
     EventHandler
 )
 
@@ -91,6 +98,7 @@ class Engine:
         self.handlers = {
             MenuEvent: MenuEventHandler(),
             StateEvent: StateEventHandler(),
+            NewEvent: NewEventHandler(),
             TerminalEvent: TerminalEventHandler(),
             UpdateEvent: UpdateEventHandler(),
             SeasonEvent: SeasonEventHandler()

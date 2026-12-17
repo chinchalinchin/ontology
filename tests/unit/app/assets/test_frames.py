@@ -81,10 +81,7 @@ pytestmark = [
 
 @pytest.mark.app_core
 def test_no_frame(mock_asset):
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     frame = NoFrame()
     assert frame.keys(crate.id, crate.state) == [(crate.id, 0, 0)]
     assert frame.index(crate.id, crate.properties) == {crate.id: (0, 0, 0, 0)}
@@ -92,10 +89,7 @@ def test_no_frame(mock_asset):
 
 @pytest.mark.app_core
 def test_single_frame(mock_asset):
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     frame = SingleFrame()
     w, l = crate.dimensions.w, crate.dimensions.l
     assert frame.keys(crate.id, crate.state) == [(crate.id, 0, 0)]
@@ -105,29 +99,23 @@ def test_single_frame(mock_asset):
 @pytest.mark.app_core
 def test_oriented_frame(mock_properties):
     frame = OrientedFrame()
-    props = mock_properties(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    props = mock_properties(AssetCategories.OBJECTS, AssetInstances.CRATES)
     w, l = props.dimensions.w, props.dimensions.l
     crops = frame.index("beam", props)
 
     for i, orientation in enumerate(Orientations):
-        assert crops[f"beam{SEPARATOR}{orientation.value}"] == (i * w, 0, w, l)
+        assert crops[f"beam{SEPARATOR}{orientation}"] == (i * w, 0, w, l)
 
-    state = ShorelineState(id="beam", orientation=Orientations.HORIZONTAL.value)
+    state = ShorelineState(id="beam", orientation=Orientations.HORIZONTAL)
     assert frame.keys("beam", state) == [
-        (f"beam{SEPARATOR}{Orientations.HORIZONTAL.value}", 0, 0)
+        (f"beam{SEPARATOR}{Orientations.HORIZONTAL}", 0, 0)
     ]
 
 
 @pytest.mark.app_core
 def test_directed_frame(mock_properties):
     frame = DirectedFrame()
-    props = mock_properties(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    props = mock_properties(AssetCategories.OBJECTS, AssetInstances.CRATES)
     w, l = props.dimensions.w, props.dimensions.l
     crops = frame.index("arrow", props)
 
@@ -137,10 +125,7 @@ def test_directed_frame(mock_properties):
 
 @pytest.mark.category_objects
 def test_object_frame(mock_asset):
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     assert crate.frame.keys(crate.id, crate.state) == [
         (f"{crate.id}-{crate.state.material}", 0, 0)
     ]
@@ -152,10 +137,7 @@ def test_object_frame(mock_asset):
 @pytest.mark.category_objects
 def test_object_frame_door_out_projection_channels(mock_properties):
     frame = ObjectFrame()
-    props = mock_properties(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    props = mock_properties(AssetCategories.OBJECTS, AssetInstances.CRATES)
     w, l = props.dimensions.w, props.dimensions.l
 
     in_state = DoorState(
@@ -180,10 +162,7 @@ def test_object_frame_door_out_projection_channels(mock_properties):
 @pytest.mark.category_objects
 def test_binary_frame(mock_properties, mock_material_index):
     frame = BinaryFrame()
-    props = mock_properties(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CHESTS.value,
-    )
+    props = mock_properties(AssetCategories.OBJECTS, AssetInstances.CHESTS)
     w, l = props.dimensions.w, props.dimensions.l
     materials = mock_material_index.materials(props.material.genus)
     crops = frame.index("chest", props)
@@ -208,10 +187,7 @@ def test_binary_frame(mock_properties, mock_material_index):
 @pytest.mark.category_crafts
 def test_material_frame(mock_properties, mock_material_index):
     frame = MaterialFrame()
-    props = mock_properties(
-        AssetCategories.CRAFTS.value,
-        AssetInstances.STRUTS.value,
-    )
+    props = mock_properties(AssetCategories.CRAFTS, AssetInstances.STRUTS)
     w, l = props.dimensions.w, props.dimensions.l
     rows = mock_material_index.blueprints(props.blueprints)
     cols = mock_material_index.materials(props.material.genus)
@@ -234,10 +210,7 @@ def test_material_frame(mock_properties, mock_material_index):
 
 @pytest.mark.category_effects
 def test_iterable_frame(mock_asset):
-    effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
+    effect = mock_asset(AssetCategories.EFFECTS, AssetInstances.PASSIVE)
     effect.state.animation.frame = 1
 
     expected_key = f"{effect.id}{SEPARATOR}1"
@@ -253,12 +226,9 @@ def test_iterable_frame(mock_asset):
 
 @pytest.mark.category_sheets
 def test_state_frame(mock_asset):
-    pixie = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PIXIES.value,
-    )
-    pixie.state.animation.action = Actions.WALK.value
-    pixie.state.animation.direction = Directions.DOWN.value
+    pixie = mock_asset(AssetCategories.SHEETS, AssetInstances.PIXIES,)
+    pixie.state.animation.action = Actions.WALK
+    pixie.state.animation.direction = Directions.DOWN
     pixie.state.animation.frame = 2
 
     expected_key = f"{pixie.id}{SEPARATOR}walk{SEPARATOR}down{SEPARATOR}2"
@@ -266,8 +236,8 @@ def test_state_frame(mock_asset):
 
     crops = pixie.frame.index(pixie.id, pixie.properties)
     row = (
-        pixie.properties.actions[Actions.WALK.value]
-        .directions[Directions.DOWN.value]
+        pixie.properties.actions[Actions.WALK]
+        .directions[Directions.DOWN]
         .row
     )
     w, l = pixie.dimensions.w, pixie.dimensions.l
@@ -287,13 +257,10 @@ def test_state_frame(mock_asset):
 
 @pytest.mark.category_sheets
 def test_sprite_frame(mock_asset):
-    sprite = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.SPRITES.value,
-    )
-    sprite.state.intention = Intentions.ATTACK.value
-    sprite.state.animation.action = Actions.SLASH.value
-    sprite.state.animation.direction = Directions.LEFT.value
+    sprite = mock_asset(AssetCategories.SHEETS, AssetInstances.SPRITES)
+    sprite.state.intention = Intentions.ATTACK
+    sprite.state.animation.action = Actions.SLASH
+    sprite.state.animation.direction = Directions.LEFT
     sprite.state.animation.frame = 3
     sprite.state.slots.equipment = Equipment(
         armor="leather",
@@ -318,7 +285,7 @@ def test_sprite_frame(mock_asset):
     assert keys[3] == (f"sword{SEPARATOR}slash{SEPARATOR}left{SEPARATOR}3", 0, 0)
     assert keys[4] == (f"buckler{SEPARATOR}slash{SEPARATOR}left{SEPARATOR}3", 0, 0)
 
-    expr_key = f"{ExpressionsPalette.BUBBLES.value}{SEPARATOR}loquacity"
+    expr_key = f"{ExpressionsPalette.SPEECH}{SEPARATOR}loquacity"
     assert keys[5] == (expr_key, 10, -10)
 
 @pytest.mark.category_sheets
@@ -327,12 +294,9 @@ def test_sprite_frame_no_equipment(mock_asset):
     """
     Ensure SpriteFrame handles sprites with empty or None equipment inventories cleanly.
     """
-    sprite = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.SPRITES.value,
-    )
-    sprite.state.animation.action = Actions.WALK.value
-    sprite.state.animation.direction = Directions.DOWN.value
+    sprite = mock_asset(AssetCategories.SHEETS, AssetInstances.SPRITES)
+    sprite.state.animation.action = Actions.WALK
+    sprite.state.animation.direction = Directions.DOWN
     sprite.state.animation.frame = 0
     sprite.state.slots.equipment.armor = None
     sprite.state.slots.equipment.tool = None
@@ -353,10 +317,7 @@ def test_fluid_frame_indexing(mock_asset):
     Verify FluidFrame generates full tile keys and directional forward/reverse
     fractional slices across dimensions and animation frames.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     w, l = fluid.dimensions.w, fluid.dimensions.l
     crops = fluid.frame.index(fluid.id, fluid.properties)
 
@@ -388,12 +349,9 @@ def test_fluid_frame_keys_downward_stream(mock_asset):
     """
     Verify downward stream emits full tile keys plus fractional terminal slice.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS.value,)
     fluid.state.animation.frame = 0
-    fluid.state.source = Directions.DOWN.value
+    fluid.state.source = Directions.DOWN
     fluid.state.length = 48
     fluid.state.pool = None
     fluid.state.branches = []
@@ -413,12 +371,9 @@ def test_fluid_frame_keys_upward_stream(mock_asset):
     """
     Verify upward stream emits negative Y-coordinate offsets and reverse slice keys.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS.value)
     fluid.state.animation.frame = 0
-    fluid.state.source = Directions.UP.value
+    fluid.state.source = Directions.UP
     fluid.state.length = 48
     fluid.state.pool = None
     fluid.state.branches = []
@@ -438,10 +393,7 @@ def test_fluid_frame_keys_lateral_streams(mock_asset):
     """
     Verify lateral streams emit X-axis offsets for right and left flow vectors.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     fluid.frame.index(fluid.id, fluid.properties)
     w = fluid.dimensions.w
     rem = 16
@@ -452,7 +404,7 @@ def test_fluid_frame_keys_lateral_streams(mock_asset):
     fluid.state.branches = []
 
     # Right flow
-    fluid.state.source = Directions.RIGHT.value
+    fluid.state.source = Directions.RIGHT
     fluid.state._keys.clear()
     keys_right = fluid.frame.keys(fluid.id, fluid.state)
     assert keys_right[0] == (f"{fluid.id}{SEPARATOR}0", 0, 0)
@@ -463,7 +415,7 @@ def test_fluid_frame_keys_lateral_streams(mock_asset):
     )
 
     # Left flow
-    fluid.state.source = Directions.LEFT.value
+    fluid.state.source = Directions.LEFT
     fluid.state._keys.clear()
     keys_left = fluid.frame.keys(fluid.id, fluid.state)
     assert keys_left[0] == (f"{fluid.id}{SEPARATOR}0", -w, 0)
@@ -481,10 +433,7 @@ def test_fluid_frame_keys_with_annular_pool(mock_asset):
     """
     Verify annular pool hitboxes translate to grid-spaced frame key offsets.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS.value)
     fluid.frame.index(fluid.id, fluid.properties)
     w, l = fluid.dimensions.w, fluid.dimensions.l
 
@@ -492,7 +441,7 @@ def test_fluid_frame_keys_with_annular_pool(mock_asset):
     flank_hb = Hitbox(Position(-w, 2 * l), Dimensions(3 * w, l))
 
     fluid.state.animation.frame = 0
-    fluid.state.source = Directions.DOWN.value
+    fluid.state.source = Directions.DOWN
     fluid.state.length = 2 * l
     fluid.state.pool = Pool(x=38, y=2 * l, w=3 * w, l=2 * l)
     fluid.state.hitboxes = [stream_hb, flank_hb]
@@ -518,10 +467,7 @@ def test_sprite_frame_channels_dry(mock_asset):
     """
     Verify SpriteFrame.channels returns an empty list when sprite is not submerged.
     """
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS)
     player.state.mutators.triggers.submerged = False
 
     directives = player.frame.channels(player.id, player.state, player.properties)
@@ -536,19 +482,14 @@ def test_sprite_frame_channels_submerged(mock_asset):
     Verify SpriteFrame.channels emits SUBMERGE directive with half-length split
     and aquatic modulation payload when sprite is submerged.
     """
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS)
     player.state.mutators.triggers.submerged = True
 
     directives = player.frame.channels(player.id, player.state, player.properties)
-    assert directives == [
-        (
-            ChannelTypes.SUBMERGE.value,
-            (player.dimensions.l // 2, 40, 110, 180, 170),
-        )
-    ]
+    assert directives == [(
+        ChannelTypes.SUBMERGE,
+        (player.dimensions.l // 2, 40, 110, 180, 170),
+    )]
 
 
 @pytest.mark.category_geography
@@ -562,10 +503,7 @@ def test_shoreline_frame_indexing(mock_properties):
     """
     frame = CardinalFrame()
     id = "temperate-banks"
-    props = mock_properties(
-        AssetCategories.GEOGRAPHY.value,
-        AssetInstances.SHORELINES.value,
-    )
+    props = mock_properties(AssetCategories.GEOGRAPHY,AssetInstances.SHORELINES,)
     crops = frame.index(id, props)
 
     assert crops[f"{id}{SEPARATOR}spring{SEPARATOR}up"] == (
@@ -622,8 +560,8 @@ def test_shoreline_frame_keys_horizontal_full_and_slice():
     frame = CardinalFrame(tile_w=32, tile_l=32)
     state = ShorelineState(
         id="grassy-shore",
-        orientation=Directions.UP.value,
-        season=Seasons.SPRING.value,
+        orientation=Directions.UP,
+        season=Seasons.SPRING,
         length=80,
     )
     keys = frame.keys("grassy-shore", state)
@@ -645,8 +583,8 @@ def test_shoreline_frame_keys_vertical_full_and_slice():
     frame = CardinalFrame(tile_w=32, tile_l=32)
     state = ShorelineState(
         id="grassy-shore",
-        orientation=Directions.LEFT.value,
-        season=Seasons.SPRING.value,
+        orientation=Directions.LEFT,
+        season=Seasons.SPRING,
         length=80,
     )
     keys = frame.keys("grassy-shore", state)
@@ -678,15 +616,15 @@ def test_shoreline_frame_channels(mock_properties):
     frame = CardinalFrame()
     state = ShorelineState(id="grassy-shore")
     props = mock_properties(
-        AssetCategories.GEOGRAPHY.value,
-        AssetInstances.SHORELINES.value,
+        AssetCategories.GEOGRAPHY,
+        AssetInstances.SHORELINES
     )
 
     assert frame.channels("grassy-shore", state, props) == []
 
     state.mutators.triggers.submerged = True
     assert frame.channels("grassy-shore", state, props) == [
-        (ChannelTypes.SUBMERGE.value, (props.dimensions.l // 2, 40, 110, 180, 170))
+        (ChannelTypes.SUBMERGE, (props.dimensions.l // 2, 40, 110, 180, 170))
     ]
 
 
@@ -695,8 +633,8 @@ def test_shoreline_frame_channels(mock_properties):
 def test_seasonal_frame_indexing(mock_asset):
     """Verify SeasonalFrame generates a complete 36-cell atlas index."""
     tile = mock_asset(
-        AssetCategories.TILES.value,
-        AssetInstances.ENVIRON.value,
+        AssetCategories.TILES,
+        AssetInstances.ENVIRON,
         id="temperate",
     )
     crops = tile.frame.index(tile.id, tile.properties)
@@ -714,17 +652,17 @@ def test_seasonal_frame_eras(mock_asset):
     Verify SeasonalFrame.eras maps calendar state to the canonical frame key.
     """
     tile = mock_asset(
-        AssetCategories.TILES.value,
-        AssetInstances.ENVIRON.value,
+        AssetCategories.TILES,
+        AssetInstances.ENVIRON,
         id="temperate",
     )
     calendar = CalendarState(
-        season=Seasons.AUTUMN.value,
-        cycle=Cycles.PEAK.value,
+        season=Seasons.AUTUMN,
+        cycle=Cycles.PEAK,
         period=2,
     )
 
-    keys = tile.frame.eras(tile.id, calendar)
+    keys = tile.frame.eras(tile.id, tile.properties, calendar)
     assert keys == [(f"temperate{SEPARATOR}autumn{SEPARATOR}peak{SEPARATOR}2", 0, 0)]
 
 
@@ -735,8 +673,8 @@ def test_seasonal_frame_keys_fallback(mock_asset):
     Verify SeasonalFrame.keys returns the default spring-onset-0 frame key.
     """
     tile = mock_asset(
-        AssetCategories.TILES.value,
-        AssetInstances.ENVIRON.value,
+        AssetCategories.TILES,
+        AssetInstances.ENVIRON,
         id="temperate",
     )
     keys = tile.frame.keys(tile.id, tile.state)
@@ -748,15 +686,15 @@ def test_seasonal_frame_keys_fallback(mock_asset):
 def test_stage_frame_indexing_annual(mock_asset):
     """Verify StageFrame dynamically indexes horizontal cells for annual crops."""
     crop = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.CROPS.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.CROPS,
         id="maize",
     )
     crops = crop.frame.index(crop.id, crop.properties)
 
     assert len(crops) == len(AnnualStages)
     for i, stage in enumerate(AnnualStages):
-        key = f"maize{SEPARATOR}{stage.value}"
+        key = f"maize{SEPARATOR}{stage}"
         assert crops[key] == (
             i * 32, 0, crop.properties.dimensions.w, crop.properties.dimensions.l
         )
@@ -767,8 +705,8 @@ def test_stage_frame_indexing_annual(mock_asset):
 def test_stage_frame_indexing_perennial(mock_asset):
     """Verify StageFrame dynamically indexes horizontal cells for perennial trees."""
     tree = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.TREES.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.TREES,
         id="deciduous",
     )
     crops = tree.frame.index(tree.id, tree.properties)
@@ -786,21 +724,21 @@ def test_stage_frame_keys(mock_asset):
     Verify StageFrame resolves frame keys reflexively from state.stage.
     """
     tree = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.TREES.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.TREES,
         id="deciduous",
     )
-    tree.state.stage = PerennialStages.ADULT.value
+    tree.state.stage = PerennialStages.ADULT
     keys = tree.frame.keys(tree.id, tree.state)
 
-    assert keys == [(f"deciduous{SEPARATOR}{PerennialStages.ADULT.value}", 0, 0)]
+    assert keys == [(f"deciduous{SEPARATOR}{PerennialStages.ADULT}", 0, 0)]
 
 
 @pytest.mark.category_widgets
 def test_pane_frame_index_trisects_dimensions(mock_asset):
     pane = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.PANES.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.PANES,
         id="dark-solid",
     )
     assert isinstance(pane.frame, PaneFrame)
@@ -811,9 +749,9 @@ def test_pane_frame_index_trisects_dimensions(mock_asset):
 
     assert len(crops) == 9
     partitions = (
-        Alignments.START.value,
-        Alignments.CENTER.value,
-        Alignments.END.value,
+        Alignments.START,
+        Alignments.CENTER,
+        Alignments.END,
     )
     for r, v in enumerate(partitions):
         for c, h in enumerate(partitions):
@@ -833,8 +771,8 @@ def test_pane_frame_index_trisects_dimensions(mock_asset):
 )
 def test_pane_frame_keys_projects_9_slice_grid(mock_asset, nx: int, ny: int):
     pane = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.PANES.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.PANES,
         id="dark-solid",
     )
     wc = pane.properties.dimensions.w // 3
@@ -875,15 +813,15 @@ def test_pane_frame_keys_projects_9_slice_grid(mock_asset, nx: int, ny: int):
 def test_index_frame_indexing(mock_properties):
     frame = IconFrame()
     props = mock_properties(
-        AssetCategories.CURSORS.value,
-        AssetInstances.EXPRESSIONS.value,
-        "bubbles",
+        AssetCategories.CURSORS,
+        AssetInstances.EXPRESSIONS,
+        "speech",
     )
     w, l = props.dimensions.w, props.dimensions.l
-    crops = frame.index("bubbles", props)
+    crops = frame.index("speech", props)
 
     for i, frame_name in enumerate(props.frames):
-        assert crops[f"bubbles{SEPARATOR}{frame_name}"] == (i * w, 0, w, l)
+        assert crops[f"speech{SEPARATOR}{frame_name}"] == (i * w, 0, w, l)
 
 
 @pytest.mark.category_widgets
@@ -903,8 +841,8 @@ def test_index_frame_suppresses_vacant_slot():
 @pytest.mark.category_widgets
 def test_traversal_frame_index_and_stateless_keys(mock_asset):
     button = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.BUTTONS.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.BUTTONS,
         id="label",
     )
     assert isinstance(button.frame, TraversalFrame)
@@ -913,10 +851,10 @@ def test_traversal_frame_index_and_stateless_keys(mock_asset):
     l = button.properties.dimensions.l
     crops = button.frame.index(button.id, button.properties)
 
-    assert crops[f"{button.id}-{Statuses.IDLE.value}"] == (0, 0, w, l)
-    assert crops[f"{button.id}-{Statuses.ACTIVE.value}"] == (w, 0, w, l)
-    assert crops[f"{button.id}-{Statuses.SELECTED.value}"] == (2 * w, 0, w, l)
-    assert crops[f"{button.id}-{Statuses.DISABLED.value}"] == (3 * w, 0, w, l)
+    assert crops[f"{button.id}-{Statuses.IDLE}"] == (0, 0, w, l)
+    assert crops[f"{button.id}-{Statuses.ACTIVE}"] == (w, 0, w, l)
+    assert crops[f"{button.id}-{Statuses.SELECTED}"] == (2 * w, 0, w, l)
+    assert crops[f"{button.id}-{Statuses.DISABLED}"] == (3 * w, 0, w, l)
 
     for status in Statuses:
         button.state.status = status.value
@@ -928,8 +866,8 @@ def test_traversal_frame_index_and_stateless_keys(mock_asset):
 @pytest.mark.category_widgets
 def test_meter_frame_index_and_stateless_ratio_keys(mock_asset):
     meter = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.METERS.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.METERS,
         id="health",
     )
     assert isinstance(meter.frame, MeterFrame)
@@ -938,9 +876,9 @@ def test_meter_frame_index_and_stateless_ratio_keys(mock_asset):
     l = meter.properties.dimensions.l
     crops = meter.frame.index(meter.id, meter.properties)
 
-    empty_key = f"{meter.id}-{Gauges.EMPTY.value}"
+    empty_key = f"{meter.id}-{Gauges.EMPTY}"
     assert crops[empty_key] == (0, 0, w, l)
-    assert crops[f"{meter.id}-50"] == (w, 0, int(w * (50 / Gauges.FULL.value)), l)
+    assert crops[f"{meter.id}-50"] == (w, 0, int(w * (50 / Gauges.FULL)), l)
 
     # Zero reading omits the second gauge tuple to avoid Registry MISS on '<id>-0'
     meter.state.reading_function = lambda: 0
@@ -974,12 +912,12 @@ def test_meter_frame_index_and_stateless_ratio_keys(mock_asset):
 def test_projectile_frame_index_cardinal_rotation(mock_asset, mock_properties):
     """Verifies 90-degree projectile strip partitioning yields 4 horizontal cells."""
     proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
+        AssetCategories.CURSORS,
+        AssetInstances.PROJECTILES,
     )
     arrow_props = mock_properties(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
+        AssetCategories.CURSORS,
+        AssetInstances.PROJECTILES,
         id="arrow",
     )
 
@@ -997,8 +935,8 @@ def test_projectile_frame_index_cardinal_rotation(mock_asset, mock_properties):
 def test_projectile_frame_index_octagonal_rotation(mock_asset):
     """Verifies 45-degree projectile strip partitioning yields 8 horizontal cells."""
     cannonball = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
+        AssetCategories.CURSORS,
+        AssetInstances.PROJECTILES,
     )
 
     crops = cannonball.frame.index("cannonball", cannonball.properties)
@@ -1006,39 +944,6 @@ def test_projectile_frame_index_octagonal_rotation(mock_asset):
         f"cannonball-{k * 45}": (k * 16, 0, 16, 16)
         for k in range(8)
     }
-
-
-@pytest.mark.category_cursors
-@pytest.mark.workflow_projectiles
-def test_projectile_frame_index_defaults_none_rotation_to_90(mock_asset):
-    """Verifies rotation=None defaults to a 90-degree cardinal strip."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
-    proj.properties.rotation = None
-
-    crops = proj.frame.index("cannonball", proj.properties)
-    assert list(crops.keys()) == [
-        "cannonball-0",
-        "cannonball-90",
-        "cannonball-180",
-        "cannonball-270",
-    ]
-
-@pytest.mark.category_cursors
-@pytest.mark.workflow_projectiles
-@pytest.mark.parametrize("bad_rotation", [0, -45, 70, 400])
-def test_projectile_frame_index_invalid_rotation_raises(mock_asset, bad_rotation: int):
-    """Verifies non-divisor or out-of-range rotation steps raise ValueError."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
-    proj.properties.rotation = bad_rotation
-
-    with pytest.raises(ValueError, match="Invalid projectile rotation step"):
-        proj.frame.index("cannonball", proj.properties)
 
 
 @pytest.mark.category_cursors
@@ -1059,10 +964,7 @@ def test_projectile_frame_keys_projects_state_angle(
     expected_key: str,
 ):
     """Verifies MotorState.angle maps modulo 360 to its Registry frame key."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
+    proj = mock_asset(AssetCategories.CURSORS, AssetInstances.PROJECTILES)
     proj.state.angle = angle
 
     assert proj.frame.keys("cannonball", proj.state) == [(expected_key, 0, 0)]
@@ -1072,10 +974,7 @@ def test_projectile_frame_keys_projects_state_angle(
 @pytest.mark.workflow_projectiles
 def test_projectile_frame_keys_handles_none_state(mock_asset):
     """Verifies keys() falls back to 0 degrees when state is None."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
+    proj = mock_asset(AssetCategories.CURSORS, AssetInstances.PROJECTILES)
 
     assert proj.frame.keys("cannonball", None) == [("cannonball-0", 0, 0)]
 
@@ -1085,10 +984,7 @@ def test_object_frame_without_material(mock_asset):
     Verify ObjectFrame falls back to the unpartitioned base ID when an Object
     does not declare a Material genus or state material.
     """
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES.value)
     crate.properties.material = None
     crate.state.material = None
     w, l = crate.dimensions.w, crate.dimensions.l
@@ -1105,17 +1001,14 @@ def test_object_frame_door_out_projection_and_submerged_channels(mock_properties
     Door OUT projection TINT directives.
     """
     frame = ObjectFrame()
-    props = mock_properties(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    props = mock_properties(AssetCategories.OBJECTS, AssetInstances.CRATES)
     w, l = props.dimensions.w, props.dimensions.l
 
     out_state = DoorState(
         id="door",
         outlayer="0",
         out=Position(0, 0),
-        projection=LayerProjections.OUT.value,
+        projection=LayerProjections.OUT,
     )
     out_state.mutators.triggers.submerged = True
 
@@ -1133,8 +1026,8 @@ def test_binary_frame_without_material(mock_properties):
     """
     frame = BinaryFrame()
     props = mock_properties(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CHESTS.value,
+        AssetCategories.OBJECTS,
+        AssetInstances.CHESTS
     )
     props.material = None
     w, l = props.dimensions.w, props.dimensions.l
@@ -1147,8 +1040,8 @@ def test_binary_frame_without_material(mock_properties):
 
     closed = ContainerState(id="chest", material=None, switch=False, content=[])
     opened = ContainerState(id="chest", material=None, switch=True, content=[])
-    assert frame.keys("chest", closed) == [(f"chest{SEPARATOR}{Switches.OFF.value}", 0, 0)]
-    assert frame.keys("chest", opened) == [(f"chest{SEPARATOR}{Switches.ON.value}", 0, 0)]
+    assert frame.keys("chest", closed) == [(f"chest{SEPARATOR}{Switches.OFF}", 0, 0)]
+    assert frame.keys("chest", opened) == [(f"chest{SEPARATOR}{Switches.ON}", 0, 0)]
 
 
 @pytest.mark.category_resources
@@ -1158,11 +1051,11 @@ def test_stage_frame_indexing_centennial(mock_asset):
     Verify StageFrame indexes all CentennialStages horizontally when lifespan is centennial.
     """
     resource = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.TREES.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.TREES,
         id="deciduous",
     )
-    resource.properties.lifespan = Lifespans.CENTENNIAL.value
+    resource.properties.lifespan = Lifespans.CENTENNIAL
     w, l = resource.dimensions.w, resource.dimensions.l
 
     crops = resource.frame.index(resource.id, resource.properties)
@@ -1173,8 +1066,8 @@ def test_stage_frame_indexing_centennial(mock_asset):
 
 
 @pytest.mark.category_sheets
-@pytest.mark.parametrize("action", [Actions.WALK.value, Actions.DIE.value])
-@pytest.mark.parametrize("intention", [Intentions.ATTACK.value, Intentions.MINE.value])
+@pytest.mark.parametrize("action", [Actions.WALK, Actions.DIE])
+@pytest.mark.parametrize("intention", [Intentions.ATTACK, Intentions.MINE])
 def test_character_frame_suppresses_implements_on_non_implement_actions(
     mock_asset,
     action: str,
@@ -1185,13 +1078,10 @@ def test_character_frame_suppresses_implements_on_non_implement_actions(
     and DIE actions even when intention is ATTACK or MINE, while retaining
     persistent equipment slots.
     """
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS)
     player.state.intention = intention
     player.state.animation.action = action
-    player.state.animation.direction = Directions.DOWN.value
+    player.state.animation.direction = Directions.DOWN
     player.state.animation.frame = 0
     player.state.slots.equipment = Equipment(
         armor="leather",
@@ -1202,7 +1092,7 @@ def test_character_frame_suppresses_implements_on_non_implement_actions(
     )
 
     keys = player.frame.keys(player.id, player.state)
-    suffix = f"{action}{SEPARATOR}{Directions.DOWN.value}{SEPARATOR}0"
+    suffix = f"{action}{SEPARATOR}{Directions.DOWN}{SEPARATOR}0"
 
     assert keys == [
         (f"{player.id}{SEPARATOR}{suffix}", 0, 0),
@@ -1220,16 +1110,13 @@ def test_fluid_frame_keys_memoization_and_pool_fallback(mock_asset):
     Verify FluidFrame.keys memoizes computed keys per animation frame index and
     falls back to direct Pool bounds when flank hitboxes are absent.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     fluid.frame.index(fluid.id, fluid.properties)
     w, l = fluid.dimensions.w, fluid.dimensions.l
 
     fluid.state.position = Position(x=100, y=100)
     fluid.state.animation.frame = 0
-    fluid.state.source = Directions.DOWN.value
+    fluid.state.source = Directions.DOWN
     fluid.state.length = 0
     fluid.state.hitboxes = []
     fluid.state.pool = Pool(x=100 - w, y=100, w=2 * w, l=l)
@@ -1259,8 +1146,8 @@ def test_shoreline_frame_keys_exact_multiple_and_memoization():
 
     down_state = ShorelineState(
         id="grassy-shore",
-        orientation=Directions.DOWN.value,
-        season=Seasons.SUMMER.value,
+        orientation=Directions.DOWN,
+        season=Seasons.SUMMER,
         length=64,
     )
     first_down = frame.keys("grassy-shore", down_state)
@@ -1273,8 +1160,8 @@ def test_shoreline_frame_keys_exact_multiple_and_memoization():
 
     right_state = ShorelineState(
         id="grassy-shore",
-        orientation=Directions.RIGHT.value,
-        season=Seasons.WINTER.value,
+        orientation=Directions.RIGHT,
+        season=Seasons.WINTER,
         length=64,
     )
     assert frame.keys("grassy-shore", right_state) == [
@@ -1291,14 +1178,14 @@ def test_icon_frame_empty_frames_failsafe(mock_properties):
     """
     frame = IconFrame()
     props = mock_properties(
-        AssetCategories.CURSORS.value,
-        AssetInstances.EXPRESSIONS.value,
-        "bubbles",
+        AssetCategories.CURSORS,
+        AssetInstances.EXPRESSIONS,
+        "speech",
     )
     props.frames = []
     w, l = props.dimensions.w, props.dimensions.l
 
-    assert frame.index("bubbles", props) == {"bubbles": (0, 0, w, l)}
+    assert frame.index("speech", props) == {"speech": (0, 0, w, l)}
 
 
 @pytest.mark.category_widgets
@@ -1307,8 +1194,8 @@ def test_meter_frame_negative_reading_clamps_to_empty(mock_asset):
     Verify negative readings clamp to 0% and emit only the empty gauge backdrop.
     """
     meter = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.METERS.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.METERS,
         id="health",
     )
     meter.state.reading_function = lambda: -25

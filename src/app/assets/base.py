@@ -93,6 +93,7 @@ class Frame(Singleton):
 
     def eras(self, 
         id: str, 
+        properties: AssetProperties,
         calendar: CalendarState
     ) -> List[Tuple[str, int, int]]:
         """
@@ -157,7 +158,6 @@ class HitboxSchema(Singleton):
     ) -> List[Hitbox]:
         """Resolves active physical hitboxes at the specified elevation plane."""
         pass
-
 
 class Asset:
     """

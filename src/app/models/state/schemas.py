@@ -40,7 +40,11 @@ from app.models.state.assets import (
     CharacterState,
     CraftState,
     ResourceState,
-    StairState
+    StairState,
+    StrataState,
+    LandscapeState,
+    EmbankmentState,
+    FormationState
 )
 
 # --------------------------------------------------------------
@@ -67,12 +71,18 @@ class EffectStateInstances:
     fluids: List[FluidState] = field(default_factory=list)
 
 @dataclass(slots=True)
+class GeographyStateInstances:
+    strata: List[StrataState] = field(default_factory=list)
+    formations: List[FormationState] = field(default_factory=list)
+    landscapes: List[LandscapeState] = field(default_factory=list)
+    embankments: List[EmbankmentState] = field(default_factory=list)
+
+@dataclass(slots=True)
 class ObjectStateInstances:
     chests: List[ContainerState] = field(default_factory=list)
     crates: List[MotiveState] = field(default_factory=list)
     doors: List[DoorState] = field(default_factory=list)
     gates: List[SwitchState] = field(default_factory=list)
-    obstacles: List[MotiveState] = field(default_factory=list)
     plates: List[SwitchState] = field(default_factory=list)
     signs: List[DialogueState] = field(default_factory=list)
     rafts: List[MotiveState] = field(default_factory=list)

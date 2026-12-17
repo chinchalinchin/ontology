@@ -53,11 +53,14 @@ class EffectPropertyInstances:
 
 @dataclass(slots=True)
 class GeographyPropertyInstances:
+    embankments: Dict[str, GeographyProperties] = field(default_factory=dict)
     shorelines: Dict[str, GeographyProperties] = field(default_factory=dict)
+    strata: Dict[str, GeographyProperties] = field(default_factory=dict)
+    landscapes: Dict[str, GeographyProperties] = field(default_factory=dict)
+    formations: Dict[str, GeographyProperties] = field(default_factory=dict)
 
 @dataclass(slots=True)
 class ObjectPropertyInstances:
-    obstacles: Dict[str, ObjectProperties] = field(default_factory=dict)
     chests: Dict[str, ObjectProperties] = field(default_factory=dict)
     crates: Dict[str, ObjectProperties] = field(default_factory=dict)
     doors: Dict[str, ObjectProperties] = field(default_factory=dict)

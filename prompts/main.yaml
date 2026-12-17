@@ -7,12 +7,12 @@ context: true
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
-  template: maintain/patch.md.j2
+  template: iterate/cover.md.j2
 # ----------------------------------------------------
   parameters:
     description: |
-      todo
-    title: todo
+     TODO
+    title: TODO
 # ----------------------------------------------------
 # ----------------------------------------------------
 # ---------------------------------------------- TOOLS
@@ -25,8 +25,8 @@ tools:
     # ------------------------ TOOL VIEWS: MANAGER
     # --------------------------------------------
     manager:
-      board: false
-      bugs: true
+      board: true
+      bugs: false
       docs: true
       templates: true
     # --------------------------------------------
@@ -44,7 +44,7 @@ tools:
     # ------------------------ TOOL VIEWS: SOURCE
     # --------------------------------------------
     source:
-      data: false
+      data: true
       filter: true
     # --------------------------------------------
     # ------------------------ TOOL VIEWS: SHELL
@@ -56,8 +56,8 @@ tools:
     # ------------------------ TOOL VIEWS: TESTS
     # --------------------------------------------
     tests:  
-      configuration: false
-      pipeline: false
+      configuration: true
+      pipeline: true
       session: false
 # ----------------------------------------------------
   parameters:
@@ -66,27 +66,19 @@ tools:
     # --------------------------------------------
     manager:
       board:
-        phase: 01-02
+        phase: '11-03'
         action: refactor
       bugs: []
       docs:
-        exclude:
-          # - 00-overview
-          # - 01-assets
-          # - 02-sprites
-          - 03-compositions
-          # - 04-intentions
-          # - 05-mechanics
-          - 06-widgets
-          - 07-acoustics
-          - 08-narratives
-          # - 09-ecology
-          - 10-chemistry
-          - 11-emergence
-          # - 12-architecture
+        include:
+          - 00-overview
+          - 01-assets
+          - 05-mechanics
+          - 09-world
+          - 12-architecture
       templates:
         # - template-docs
-        - template-backlog
+        # - template-backlog
         - template-bug
         # - template-design
         # - template-merge
@@ -109,50 +101,65 @@ tools:
             scan:
               domain: [ system ]
               app: [ core, component ]
-          - title: 'Application - Devices'
-            scan:
-              domain: [ user ]
-              app: [ device ]
-          - title: 'Asset - Abstract'
+          - title: 'Application - Abstract: Asset'
             scan:
               domain: [ abstract ]
               app: [ asset ]
-          - title: 'Mechanic - Abstract'
-            scan:
-              domain: [ abstract] 
+          - title: 'Application - Abstract: Mechanics'
+            scan: 
+              domain: [ abstract ]
               app: [ mechanic ]
-          - title: 'Asset - Models'
-            scan:
-              domain: [ model ]
-              app: [ asset, core ]
-          - title: 'Asset - Models: Sheet'
-            scan:
-              domain: [ model ]
+          - title: 'Asset - Cursor: Frame'
+            scan: 
+              domain: [ concrete ]
               app: [ asset ]
-              category: [ sheets ]
-          - title: 'Asset - Implementations: Sheets'
+              asset: [ frame ]
+              category: [ cursors ]
+          - title: 'Asset - Cursor: Hitbox'
             scan:
               domain: [ concrete ]
               app: [ asset ]
-              category: [ sheets ]
-          - title: 'Automata - Intentional Transitions'
-            scan: 
-              domain: [ automata ]
-              modality: [ intention ]
-          - title: 'Mechanics - Intentional'
+              asset: [ hitbox ]
+              category: [ cursors ]
+          - title: 'Mechanics - Spatial'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic, base ]
+              workflows: [ collisions ]
+          - title: 'Mechanics - Projectiles'
             scan:
               domain: [ concrete ]
               app: [ mechanic ]
-              modality: [ intention ]
-          - title: 'Libraries - Navigation'
-            scan: 
+              workflows: [ projectiles ]            
+          - title: 'Relations - Projectiles'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              workflows: [ projectiles ] 
+          - title: 'Semantics - Predicates'
+            scan:
+              domain: [ logic ]
+              app: [ module, semantics ]
+          - title: 'Library - Physics: Collisions'
+            scan:
               domain: [ system ]
               app: [ library ]
-              workflows: [ navigation ]
+              workflows: [ collisions ]
+          # --------------------------------
+          - title: 'Tests - Fixtures'
+            scan:
+              domain: [ test ]
+              test: [ fixtures ]
+          - title: 'Tests - Projectiles'
+            scan:
+              domain: [ test ]
+              physics: [ projectiles ]
       data:
-        properties: [ ]
+        properties: [ cursors ]
         state: [ ]
-        configurations: [  ]
+        # properties: [ effects/fluids, tiles, geography ]
+        # state: [ world-testbed/fluids, world-testbed/tiles ]
+        configurations: [ assets/materials ]
         templates: [ ]
     # --------------------------------------------
     # --------------------- TOOL PARAMETERS: SHELL
@@ -168,5 +175,5 @@ tools:
     tests:
       pipeline:
         command: pytest -m
-        marker: '"app_core or workflow_collisions"'
+        marker: 'physics_fields'
         # scope: '**/test_{actuator,cartographer}.py'

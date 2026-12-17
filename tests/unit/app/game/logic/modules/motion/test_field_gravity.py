@@ -2,7 +2,6 @@
 @domain.test
 @test.unit
 @app.module
-@physics.motion
 @physics.fields
 @workflow.gravity
 
@@ -63,7 +62,7 @@ def test_gravity_stairs_ascent_tread_support(
 
     stairs.elevation = 0
     stairs.state.delta = 1
-    stairs.state.direction = "up"
+    stairs.state.blueprint = Directions.UP.value
     stairs.state.position = Position(500, 500)
 
     # Position player on the stair tread moving North (vy < 0, tread_progress <= 0.85)
@@ -83,8 +82,7 @@ def test_gravity_stairs_ascent_tread_support(
     motion.update(mock_board, 0.016, mock_bus, payload)
     assert player.elevation == 1
     assert player.state.mutators.triggers.falling is False
-
-
+    
 def test_gravity_single_tier_freefall_drop_distance(
     mock_mechanic,
     mock_board,
@@ -397,12 +395,12 @@ def test_gravity_ground_tier_clears_stale_falling_state(
 def test_fields_support_aabb_cache_invalidates_on_strut_add_and_remove(
     mock_board,
     mock_asset,
+    mock_field_cache,
 ):
     """
-    Verifies Phase 03.07 cached elevated support AABBs in fields.py invalidate
-    when walkable floor Struts are added to or removed from the Board.
+    Verifies FieldCache elevated support AABBs invalidate when walkable floor
+    Struts are added to or removed from the Board.
     """
-    fields.clear_cache()
     player = mock_board.player()
     layer = player.state.layer
     hb = player.hitboxes[0]
@@ -414,7 +412,7 @@ def test_fields_support_aabb_cache_invalidates_on_strut_add_and_remove(
     player.state.mutators.triggers.falling = False
     player.state.mutators.parameters.descension = 0.0
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
     assert player.state.mutators.triggers.falling is True
 
     # 2. Add a walkable floor strut at E = 1 -> invalidates static_version & supports player
@@ -433,12 +431,12 @@ def test_fields_support_aabb_cache_invalidates_on_strut_add_and_remove(
     player.state.mutators.triggers.falling = False
     player.state.mutators.parameters.descension = 0.0
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
     assert player.state.mutators.triggers.falling is False
 
     # 3. Remove floor strut -> cache rebuilds and player falls again
     mock_board.remove([floor])
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
     assert player.state.mutators.triggers.falling is True
 
 
@@ -447,12 +445,12 @@ def test_fields_support_aabb_cache_invalidates_on_strut_add_and_remove(
 def test_fields_bridge_and_fluid_bundles_invalidate_on_static_changes(
     mock_board,
     mock_asset,
+    mock_field_cache,
 ):
     """
-    Verifies Phase 03.07 cached Bridge and Fluid sensor bundles in fields.py
-    invalidate across add/remove mutations while splash spawning preserves version.
+    Verifies FieldCache Bridge and Fluid sensor bundles invalidate across
+    add/remove mutations while splash spawning preserves static_version.
     """
-    fields.clear_cache()
     player = mock_board.player()
     layer = player.state.layer
     hb = player.hitboxes[0]
@@ -478,7 +476,7 @@ def test_fields_bridge_and_fluid_bundles_invalidate_on_static_changes(
     player.state.position = Position(5000 - hb.position.x + 16, 5000 - hb.position.y + 16)
     player.state.velocity = Velocity(0.0, 0.0)
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
     assert player.state.mutators.triggers.submerged is True
     assert player.state.velocity.vx == fluid.state.flow * settings.BASE_FLOW_SPEED
     # Spawning passive splash effect does not churn static_version
@@ -494,13 +492,13 @@ def test_fields_bridge_and_fluid_bundles_invalidate_on_static_changes(
     mock_board.add([bridge])
 
     player.state.velocity = Velocity(0.0, 0.0)
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
     assert player.state.mutators.triggers.submerged is False
     assert player.state.velocity.vx == 0.0
 
     # 3. Remove bridge -> rebuilds empty bridge bundle and restores fluid immersion
     mock_board.remove([bridge])
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
     assert player.state.mutators.triggers.submerged is True
     assert player.state.velocity.vx == fluid.state.flow * settings.BASE_FLOW_SPEED
 
@@ -512,12 +510,12 @@ def test_fields_board_switch_resets_sensor_cache(
     mock_configurations_schema,
     mock_equipment,
     mock_asset,
+    mock_field_cache,
 ):
     """
-    Verifies switching Board instances resets the module-level fields cache so
-    fluids cached from Board A do not submerge entities on Board B.
+    Verifies switching Board instances resets the FieldCache so fluids cached
+    from Board A do not submerge entities on Board B.
     """
-    fields.clear_cache()
     player_a = mock_board.player()
     layer = player_a.state.layer
     hb = player_a.hitboxes[0]
@@ -539,8 +537,8 @@ def test_fields_board_switch_resets_sensor_cache(
     player_a.state.position = Position(5000 - hb.position.x + 16, 5000 - hb.position.y + 16)
     player_a.state.velocity = Velocity(0.0, 0.0)
 
-    # Warm fields cache on mock_board
-    fields.update([player_a], mock_board, 0.016)
+    # Warm FieldCache on Board A
+    fields.update([player_a], mock_board, 0.016, mock_field_cache)
     assert player_a.state.mutators.triggers.submerged is True
 
     # Build a clean Board B with no fluids at (5000, 5000)
@@ -560,6 +558,6 @@ def test_fields_board_switch_resets_sensor_cache(
         equipment=mock_equipment,
     )
 
-    fields.update([player_b], board_b, 0.016)
+    fields.update([player_b], board_b, 0.016, mock_field_cache)
     assert player_b.state.mutators.triggers.submerged is False
     assert player_b.state.velocity.vx == 0.0

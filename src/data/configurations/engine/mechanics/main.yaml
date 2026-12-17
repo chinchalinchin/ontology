@@ -27,7 +27,8 @@ mechanics:
       relations: []
     - key: motion
       executors: []
-      relations: []
+      relations: 
+        - materials
     - key: interaction
       executors: []
       relations: []
@@ -40,7 +41,7 @@ mechanics:
     - key: fluid
       executors: []
       relations:
-        - shorelines
+        - terrain
     - key: season
       executors:
         - annual

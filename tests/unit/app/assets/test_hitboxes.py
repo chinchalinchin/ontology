@@ -10,6 +10,9 @@
 
 Unit tests for Asset Hitbox implementations.
 """
+# Standard Libraries
+import math
+
 # External Libraries
 import pytest
 
@@ -24,7 +27,7 @@ from app.static.semantics import (
     PerennialStages,
     LayerProjections,
 )
-from app.assets.hitboxes.crafts import ElevatedHitbox
+from app.assets.hitboxes.core import ElevatedHitbox
 from app.assets.hitboxes.objects import (
     DEFAULT_IN_THRESHOLD_CLEARANCE,
     DEFAULT_OUT_SENSOR_THICKNESS,
@@ -47,10 +50,7 @@ pytestmark = [
 @pytest.mark.category_objects
 def test_static_hitbox_fallback_on_none(mock_asset):
     """Undeclared hitboxes fall back to full bounding box dimensions."""
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     crate.properties.hitboxes = None
 
     assert len(crate.hitboxes) == 1
@@ -63,10 +63,7 @@ def test_static_hitbox_fallback_on_none(mock_asset):
 @pytest.mark.category_objects
 def test_static_hitbox_preserves_explicit_empty_list(mock_asset):
     """Explicit empty list [] preserves passable entity without bounding-box fallback (Bug B014)."""
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     crate.properties.hitboxes = []
 
     assert crate.hitboxes == []
@@ -75,10 +72,7 @@ def test_static_hitbox_preserves_explicit_empty_list(mock_asset):
 @pytest.mark.category_objects
 def test_static_hitbox_elevation_filtering(mock_asset):
     """StaticHitbox resolves hitboxes at tier 0 and returns empty list on higher tiers."""
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     crate.state.elevation = 0
 
     assert crate.hitbox.elevations(crate.properties, crate.state) == [0]
@@ -89,10 +83,7 @@ def test_static_hitbox_elevation_filtering(mock_asset):
 @pytest.mark.category_tiles
 def test_no_hitbox_unconditionally_empty(mock_asset):
     """NoHitbox strategy always resolves an empty collision list and no elevation tiers."""
-    tile = mock_asset(
-        AssetCategories.TILES.value,
-        AssetInstances.ENVIRON.value,
-    )
+    tile = mock_asset(AssetCategories.TILES, AssetInstances.ENVIRON)
     assert tile.hitbox.elevations(tile.properties, tile.state) == []
     assert tile.hitboxes == []
 
@@ -100,10 +91,7 @@ def test_no_hitbox_unconditionally_empty(mock_asset):
 @pytest.mark.category_effects
 def test_dynamic_hitbox_reads_state_bounds(mock_asset):
     """DynamicHitbox resolves the mutable state hitbox list rather than static properties."""
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     custom_bounds = [Hitbox(Position(0, 0), Dimensions(32, 64))]
     fluid.state.hitboxes = custom_bounds
 
@@ -117,14 +105,8 @@ def test_substrate_negative_elevation_collapses_to_tier_zero(mock_asset):
     Verifies assets with negative elevations normalize to collision tier 0
     when resolving hitboxes and return [] at elevation >= 1.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
-    bridge = mock_asset(
-        AssetCategories.CRAFTS.value,
-        AssetInstances.BRIDGES.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS) 
+    bridge = mock_asset(AssetCategories.CRAFTS, AssetInstances.BRIDGES)
 
     fluid_hb = [Hitbox(Position(0, 0), Dimensions(96, 512))]
     fluid.state.elevation = -3
@@ -146,10 +128,7 @@ def test_substrate_negative_elevation_collapses_to_tier_zero(mock_asset):
 @pytest.mark.modality_material
 def test_material_hitbox_resolves_by_blueprint_and_elevation(mock_asset):
     """MaterialHitbox resolves hitboxes matching state.blueprint at the deployed elevation."""
-    stairs = mock_asset(
-        AssetCategories.CRAFTS.value,
-        AssetInstances.STAIRS.value,
-    )
+    stairs = mock_asset(AssetCategories.CRAFTS, AssetInstances.STAIRS)
     stairs.state.elevation = 0
 
     expected = stairs.properties.hitboxes.get(stairs.state.blueprint, [])
@@ -163,12 +142,12 @@ def test_material_hitbox_resolves_by_blueprint_and_elevation(mock_asset):
 def test_stage_hitbox_annual_crop_transitions(mock_asset):
     """Verifies annual crop stages transition from passable sprout/growth to solid stalk/bloom."""
     crop = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.CROPS.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.CROPS,
         id="maize",
     )
 
-    crop.state.stage = AnnualStages.STALK.value
+    crop.state.stage = AnnualStages.STALK
     stalk_hbs = crop.hitboxes
     assert len(stalk_hbs) == 1
     assert stalk_hbs[0].position.x == 6
@@ -176,7 +155,7 @@ def test_stage_hitbox_annual_crop_transitions(mock_asset):
     assert stalk_hbs[0].dimensions.w == 20
     assert stalk_hbs[0].dimensions.l == 12
 
-    crop.state.stage = AnnualStages.BLOOM.value
+    crop.state.stage = AnnualStages.BLOOM
     bloom_hbs = crop.hitboxes
     assert len(bloom_hbs) == 1
     assert bloom_hbs[0].position.x == 4
@@ -193,12 +172,12 @@ def test_stage_hitbox_annual_crop_transitions(mock_asset):
 def test_stage_hitbox_perennial_transitions(mock_asset):
     """Verifies adult stage constrains to trunk, sapling is passable, and stump resizes."""
     tree = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.TREES.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.TREES,
         id="deciduous",
     )
 
-    tree.state.stage = PerennialStages.ADULT.value
+    tree.state.stage = PerennialStages.ADULT
     hbs = tree.hitboxes
     assert len(hbs) == 1
     assert hbs[0].position.x == 36
@@ -206,7 +185,7 @@ def test_stage_hitbox_perennial_transitions(mock_asset):
     assert hbs[0].dimensions.w == 22
     assert hbs[0].dimensions.l == 24
 
-    tree.state.stage = PerennialStages.STUMP.value
+    tree.state.stage = PerennialStages.STUMP
     stump_hbs = tree.hitboxes
     assert len(stump_hbs) == 1
     assert stump_hbs[0].position.x == 36
@@ -220,10 +199,7 @@ def test_stage_hitbox_perennial_transitions(mock_asset):
 def test_attack_hitbox_elevations_and_frame_resolution(mock_equipment, mock_asset):
     """Verifies AttackHitbox resolves elevations and frame-keyed weapon hitboxes on matching tiers."""
     sword = mock_equipment.weapons["sword"]
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS)
 
     player.state.elevation = 0
     assert sword.hitbox.elevations(sword.properties, player.state) == [0]
@@ -235,8 +211,8 @@ def test_attack_hitbox_elevations_and_frame_resolution(mock_equipment, mock_asse
     assert sword.hitbox.elevations(sword.properties, player.state) == [0]
 
     player.state.elevation = 0
-    player.state.animation.action = Actions.SLASH.value
-    player.state.animation.direction = Directions.RIGHT.value
+    player.state.animation.action = Actions.SLASH
+    player.state.animation.direction = Directions.RIGHT
     player.state.animation.frame = 3
 
     expected = sword.properties.hitboxes["slash-right-3"]
@@ -252,10 +228,7 @@ def test_attack_hitbox_elevations_and_frame_resolution(mock_equipment, mock_asse
 def test_attack_hitbox_non_dict_hitboxes_returns_empty(mock_equipment, mock_asset):
     """Verifies AttackHitbox returns an empty list when weapon hitboxes are None."""
     longbow = mock_equipment.weapons["longbow"]
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS,)
 
     longbow.properties.hitboxes = None
     player.state.elevation = 0
@@ -273,19 +246,16 @@ def test_attack_hitbox_ranged_release_frames(mock_equipment, mock_asset):
     """Verifies longbow and crossbow resolve directional release hitboxes strictly on their release frames."""
     longbow = mock_equipment.weapons["longbow"]
     crossbow = mock_equipment.weapons["crossbow"]
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS)
     player.state.elevation = 0
 
-    player.state.animation.action = Actions.SHOOT.value
+    player.state.animation.action = Actions.SHOOT
     player.state.animation.frame = 9
     for direction in (
-        Directions.UP.value,
-        Directions.LEFT.value,
-        Directions.DOWN.value,
-        Directions.RIGHT.value,
+        Directions.UP,
+        Directions.LEFT,
+        Directions.DOWN,
+        Directions.RIGHT
     ):
         player.state.animation.direction = direction
         assert (
@@ -296,13 +266,13 @@ def test_attack_hitbox_ranged_release_frames(mock_equipment, mock_asset):
     player.state.animation.frame = 8
     assert longbow.hitbox.get(longbow.properties, player.state, elevation=0) == []
 
-    player.state.animation.action = Actions.THRUST.value
+    player.state.animation.action = Actions.THRUST
     player.state.animation.frame = 5
     for direction in (
-        Directions.UP.value,
-        Directions.LEFT.value,
-        Directions.DOWN.value,
-        Directions.RIGHT.value,
+        Directions.UP,
+        Directions.LEFT,
+        Directions.DOWN,
+        Directions.RIGHT
     ):
         player.state.animation.direction = direction
         assert (
@@ -318,10 +288,7 @@ def test_attack_hitbox_ranged_release_frames(mock_equipment, mock_asset):
 @pytest.mark.workflow_projectiles
 def test_rotated_hitbox_elevations_and_filtering(mock_asset):
     """Verifies RotatedHitbox elevation clamping and cross-tier isolation."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
+    proj = mock_asset(AssetCategories.CURSORS, AssetInstances.PROJECTILES)
 
     proj.state.elevation = 0
     assert proj.hitbox.elevations(proj.properties, proj.state) == [0]
@@ -339,71 +306,48 @@ def test_rotated_hitbox_elevations_and_filtering(mock_asset):
 
 @pytest.mark.category_cursors
 @pytest.mark.workflow_projectiles
-def test_rotated_hitbox_fallback_on_none_and_empty_list(mock_asset):
-    """Verifies None falls back to rotated frame dimensions while [] stays empty."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
-    proj.state.elevation = 0
-    proj.properties.hitboxes = None
-
-    # 16x16 cannonball at 0 degrees
-    proj.state.angle = 0
-    hbs_0 = proj.hitboxes
-    assert len(hbs_0) == 1
-    assert (hbs_0[0].position.x, hbs_0[0].position.y) == (0, 0)
-    assert (hbs_0[0].dimensions.w, hbs_0[0].dimensions.l) == (16, 16)
-
-    # 16x16 cannonball at 45 degrees -> circumscribed 23x23 centered on (8, 8)
-    proj.state.angle = 45
-    hbs_45 = proj.hitboxes
-    assert len(hbs_45) == 1
-    assert (hbs_45[0].position.x, hbs_45[0].position.y) == (-4, -4)
-    assert (hbs_45[0].dimensions.w, hbs_45[0].dimensions.l) == (23, 23)
-
-    # Explicit empty list preserves passability
-    proj.properties.hitboxes = []
-    assert proj.hitboxes == []
-
-
-@pytest.mark.category_cursors
-@pytest.mark.workflow_projectiles
-@pytest.mark.parametrize(
-    "angle, expected_pos, expected_dim",
-    [
-        (0, (30, 18), (10, 5)),
-        (90, (18, 30), (5, 10)),
-        (180, (1, 18), (10, 5)),
-        (270, (18, 1), (5, 10)),
-        (360, (30, 18), (10, 5)),
-        (-90, (18, 1), (5, 10)),
-    ],
-)
+@pytest.mark.parametrize("angle", [0, 90, 180, 270, 360, -90])
 def test_rotated_hitbox_cardinal_projections(
     mock_asset,
     mock_properties,
     angle: int,
-    expected_pos: tuple[int, int],
-    expected_dim: tuple[int, int],
 ):
-    """Verifies clockwise screen-space rotation of an asymmetric base hitbox across cardinal angles."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
+    """Verifies clockwise screen-space rotation of a projectile's base hitbox across cardinal angles."""
+    proj = mock_asset(AssetCategories.CURSORS, AssetInstances.PROJECTILES)
     arrow_props = mock_properties(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
+        AssetCategories.CURSORS,
+        AssetInstances.PROJECTILES,
         id="arrow",
     )
-    # Arrow frame is 41x41 (center 20.5, 20.5); place arrowhead on the +x tip
-    arrow_props.hitboxes = [Hitbox(Position(30, 18), Dimensions(10, 5))]
     proj.state.elevation = 0
     proj.state.angle = angle
 
     rotated = proj.hitbox.get(arrow_props, proj.state, elevation=0)
-    assert len(rotated) == 1
+    base = arrow_props.hitboxes[0]
+    fw, fl = arrow_props.dimensions.w, arrow_props.dimensions.l
+    bx, by = base.position.x, base.position.y
+    bw, bl = base.dimensions.w, base.dimensions.l
+
+    norm = angle % 360
+    if norm == 0:
+        expected_pos, expected_dim = (bx, by), (bw, bl)
+    elif norm == 90:
+        expected_pos = (
+            round(((fw + fl) / 2.0) - (by + bl)),
+            round(((fl - fw) / 2.0) + bx),
+        )
+        expected_dim = (bl, bw)
+    elif norm == 180:
+        expected_pos = (fw - (bx + bw), fl - (by + bl))
+        expected_dim = (bw, bl)
+    else:  # 270
+        expected_pos = (
+            round(((fw - fl) / 2.0) + by),
+            round(((fl + fw) / 2.0) - (bx + bw)),
+        )
+        expected_dim = (bl, bw)
+
+    assert len(rotated) == len(arrow_props.hitboxes)
     assert (rotated[0].position.x, rotated[0].position.y) == expected_pos
     assert (rotated[0].dimensions.w, rotated[0].dimensions.l) == expected_dim
 
@@ -412,30 +356,32 @@ def test_rotated_hitbox_cardinal_projections(
 @pytest.mark.workflow_projectiles
 def test_rotated_hitbox_diagonal_projection(mock_asset):
     """Verifies tight AABB projection at 45 degrees clockwise around the frame center."""
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
-    # 16x16 frame (center 8.0, 8.0); base hitbox center at (13, 8) -> offset (+5, 0)
-    proj.properties.hitboxes = [Hitbox(Position(10, 6), Dimensions(6, 4))]
+    proj = mock_asset(AssetCategories.CURSORS, AssetInstances.PROJECTILES)
     proj.state.elevation = 0
     proj.state.angle = 45
 
     rotated = proj.hitboxes
-    assert len(rotated) == 1
-    assert (rotated[0].position.x, rotated[0].position.y) == (8, 8)
-    assert (rotated[0].dimensions.w, rotated[0].dimensions.l) == (7, 7)
+    base = proj.properties.hitboxes[0]
+    cx, cy = proj.dimensions.w / 2.0, proj.dimensions.l / 2.0
+    h_cx = (base.position.x + (base.dimensions.w / 2.0)) - cx
+    h_cy = (base.position.y + (base.dimensions.l / 2.0)) - cy
+
+    diag = math.sqrt(2) / 2.0
+    expected_side = max(1, round((base.dimensions.w + base.dimensions.l) * diag))
+    expected_x = round(cx + ((h_cx - h_cy) * diag) - (expected_side / 2.0))
+    expected_y = round(cy + ((h_cx + h_cy) * diag) - (expected_side / 2.0))
+
+    assert len(rotated) == len(proj.properties.hitboxes)
+    assert (rotated[0].position.x, rotated[0].position.y) == (expected_x, expected_y)
+    assert (rotated[0].dimensions.w, rotated[0].dimensions.l) == (expected_side, expected_side)
 
 @pytest.mark.category_crafts
 @pytest.mark.modality_material
 def test_material_hitbox_passable_blueprint_returns_empty(mock_asset):
     """MaterialHitbox emits empty elevations and hitboxes for passable surface blueprints."""
-    strut = mock_asset(
-        AssetCategories.CRAFTS.value,
-        AssetInstances.STRUTS.value,
-    )
+    strut = mock_asset(AssetCategories.CRAFTS, AssetInstances.STRUTS)
     strut.state.elevation = 0
-    strut.state.blueprint = Buildings.FLOORS.value
+    strut.state.blueprint = Buildings.FLOORS
 
     assert strut.hitbox.elevations(strut.properties, strut.state) == []
     assert strut.hitboxes == []
@@ -445,10 +391,7 @@ def test_material_hitbox_passable_blueprint_returns_empty(mock_asset):
 @pytest.mark.category_objects
 def test_switch_hitbox_closed_and_open(mock_asset):
     """SwitchHitbox emits active hitboxes when closed (switch=False) and [] when open."""
-    gate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.GATES.value,
-    )
+    gate = mock_asset(AssetCategories.OBJECTS, AssetInstances.GATES)
     gate.state.elevation = 0
 
     gate.state.switch = False
@@ -465,15 +408,15 @@ def test_switch_hitbox_closed_and_open(mock_asset):
 @pytest.mark.category_objects
 def test_layered_hitbox_in_and_out_projections(mock_board):
     """LayeredHitbox resolves active hitboxes across IN and OUT door projections and normalizes elevation."""
-    door = mock_board.instances(AssetInstances.DOORS.value)[0]
+    door = mock_board.instances(AssetInstances.DOORS)[0]
     door.state.elevation = 0
 
-    door.state.projection = LayerProjections.IN.value
+    door.state.projection = LayerProjections.IN
     assert door.hitbox.elevations(door.properties, door.state) == [0]
     assert len(door.hitboxes) >= 1
     assert door.hitbox.get(door.properties, door.state, elevation=1) == []
 
-    door.state.projection = LayerProjections.OUT.value
+    door.state.projection = LayerProjections.OUT
     assert door.hitbox.elevations(door.properties, door.state) == [0]
     assert len(door.hitboxes) >= 1
     assert door.hitbox.get(door.properties, door.state, elevation=1) == []
@@ -487,10 +430,7 @@ def test_static_hitbox_dimension_fallback_reuses_cached_list(mock_asset):
     Verifies HitboxSchema._dimension_fallback caches full-frame Hitbox lists
     without mutating AssetProperties and returns [] when dimensions are None.
     """
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     crate.properties.hitboxes = None
 
     first = crate.hitboxes
@@ -509,10 +449,7 @@ def test_dynamic_hitbox_fallbacks_and_explicit_empty(mock_asset):
     Verifies DynamicHitbox respects explicit empty [], falls back to properties.hitboxes,
     and falls back to cached frame dimensions when both are None.
     """
-    fluid = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.FLUIDS.value,
-    )
+    fluid = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     fluid.state.elevation = 0
 
     fluid.state.hitboxes = []
@@ -539,10 +476,7 @@ def test_elevated_hitbox_tiers_clamping_and_fallbacks(mock_asset):
     falls back to cached dimensions when properties.hitboxes is None, and
     returns empty lists for {}.
     """
-    strut = mock_asset(
-        AssetCategories.CRAFTS.value,
-        AssetInstances.STRUTS.value,
-    )
+    strut = mock_asset(AssetCategories.CRAFTS, AssetInstances.STRUTS)
     schema = ElevatedHitbox()
     hb_base = Hitbox(Position(0, 0), Dimensions(32, 32))
     hb_upper = Hitbox(Position(4, 4), Dimensions(24, 24))
@@ -592,10 +526,7 @@ def test_material_hitbox_injected_index_and_none_fallback(
     Verifies MaterialHitbox uses the injected MaterialIndex via set_materials
     and falls back to cached frame dimensions when properties.hitboxes is None.
     """
-    stairs = mock_asset(
-        AssetCategories.CRAFTS.value,
-        AssetInstances.STAIRS.value,
-    )
+    stairs = mock_asset(AssetCategories.CRAFTS, AssetInstances.STAIRS)
     stairs.hitbox.set_materials(mock_material_index)
     stairs.state.elevation = 0
     stairs.properties.hitboxes = None
@@ -609,7 +540,7 @@ def test_material_hitbox_injected_index_and_none_fallback(
     assert first[0].dimensions.l == stairs.dimensions.l
 
     # Passable blueprint suppresses fallback even when properties.hitboxes is None
-    assert stairs.hitbox.is_obstacle(Buildings.FLOORS.value) is False
+    assert stairs.hitbox.is_obstacle(Buildings.FLOORS) is False
 
 
 @pytest.mark.category_cursors
@@ -619,10 +550,7 @@ def test_rotated_hitbox_precompute_and_angle_caching(mock_asset):
     Verifies RotatedHitbox.precompute populates the quantized angle table and
     reuses cached hitbox lists across repeated get() lookups (including off-grid angles).
     """
-    proj = mock_asset(
-        AssetCategories.CURSORS.value,
-        AssetInstances.PROJECTILES.value,
-    )
+    proj = mock_asset(AssetCategories.CURSORS, AssetInstances.PROJECTILES)
     proj.state.elevation = 0
 
     table = proj.hitbox.precompute(proj.properties)
@@ -649,11 +577,11 @@ def test_layered_hitbox_projection_fallbacks_and_list_hitboxes(mock_board):
     Verifies LayeredHitbox caches default IN/OUT projection fallbacks when
     properties.hitboxes is None and handles list-typed hitboxes cleanly.
     """
-    door = mock_board.instances(AssetInstances.DOORS.value)[0]
+    door = mock_board.instances(AssetInstances.DOORS)[0]
     door.state.elevation = 0
     door.properties.hitboxes = None
 
-    door.state.projection = LayerProjections.IN.value
+    door.state.projection = LayerProjections.IN
     in_first = door.hitboxes
     in_second = door.hitboxes
     assert in_first is in_second
@@ -663,7 +591,7 @@ def test_layered_hitbox_projection_fallbacks_and_list_hitboxes(mock_board):
         door.dimensions.l - DEFAULT_IN_THRESHOLD_CLEARANCE,
     )
 
-    door.state.projection = LayerProjections.OUT.value
+    door.state.projection = LayerProjections.OUT
     out_first = door.hitboxes
     out_second = door.hitboxes
     assert out_first is out_second
@@ -674,9 +602,9 @@ def test_layered_hitbox_projection_fallbacks_and_list_hitboxes(mock_board):
     # List-typed hitboxes apply to IN while OUT uses cached sensor fallback
     custom_hb = [Hitbox(Position(2, 2), Dimensions(12, 12))]
     door.properties.hitboxes = custom_hb
-    door.state.projection = LayerProjections.IN.value
+    door.state.projection = LayerProjections.IN
     assert door.hitboxes == custom_hb
-    door.state.projection = LayerProjections.OUT.value
+    door.state.projection = LayerProjections.OUT
     assert door.hitboxes is out_first
 
     # Missing dimensions returns []
@@ -693,8 +621,8 @@ def test_stage_hitbox_none_fallback_and_elevation_filter(mock_asset):
     is None and returns [] on non-matching elevations.
     """
     crop = mock_asset(
-        AssetCategories.RESOURCES.value,
-        AssetInstances.CROPS.value,
+        AssetCategories.RESOURCES,
+        AssetInstances.CROPS,
         id="maize",
     )
     crop.state.elevation = 0

@@ -86,6 +86,8 @@ The `crafts` Icon Widget can be utilized to represent user-facing Crafts (Primit
 
 ##### User Review I
 
+###### Observation
+
 In order to parameterize Compositions, the PseudoState needs alteration. Since Compositions use the StateSchema for their configuration schema, they get validated against the State Models. This means when the Composition leaves a parameter empty, the PseudoState will fail to validate.
 
 ##### Goals

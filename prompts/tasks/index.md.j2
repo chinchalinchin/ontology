@@ -1,3 +1,17 @@
 # Task: {{ properties.project.title | capitalize }} - {{ task.parameters.title}}
 
 {{ task.parameters.description }}
+
+## Task: Context
+
+### Context: Constraints 
+
+{% include 'blocks/controls/constraint-quality.md' %}
+
+### Context: Guidelines
+
+{% include 'blocks/controls/guideline-models.md' %}
+
+{% include 'blocks/controls/guideline-design.md' %}
+
+{% include 'blocks/controls/guideline-grooming.md' %}

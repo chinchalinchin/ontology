@@ -46,14 +46,17 @@ class AssetInstances(StrEnum):
     PASSIVE         = "passive"
     REACTABLES      = "reactables"
     # GEOGRAPHY     
+    EMBANKMENTS     = "embankments"
+    LANDSCAPES      = "landscapes"
+    FORMATIONS      = "formations"
     SHORELINES      = "shorelines"
+    STRATA          = "strata"
     # OBJECTS
     CHESTS          = "chests"
     CRATES          = "crates"
     DEVICES         = "devices"
     DOORS           = "doors"
     GATES           = "gates"
-    OBSTACLES       = "obstacles"
     PLATES          = "plates"
     SIGNS           = "signs"
     RAFTS           = "rafts"
@@ -126,6 +129,35 @@ class Groups(StrEnum):
 # -------------------------------------------------------
 #   NOTE: Different partitions of Asset image files.
 #           Order matters.
+
+class Biomes(StrEnum):
+    """"""
+    CAVE            = "cave"
+    DESERT          = "desert"
+    HIGHLAND        = "highland"
+    MARSH           = "marsh"
+    TEMPERATE       = "temperate"
+    TROPIC          = "tropic"
+    TUNDRA          = "tundra"
+
+class Families(StrEnum):
+    """"""
+    EMBANKMENTS     = "embankments"
+    BANKS           = "banks"
+    SURFACES        = "surfaces"
+    SINKS           = "sinks"
+    OBSTACLES       = "obstacles"
+    ROSTRUMS        = "rostrums"
+    PLATFORMS       = "platforms"
+    DIFFERENTIALS   = "differentials"
+
+class Cliffs(StrEnum):
+    """"""
+    NORTH           = "north"
+    SOUTH           = "south"
+    EAST            = "east"
+    WEST            = "west"
+    FACADE          = "facade"
 
 class Frequencies(StrEnum):
     """Enumeration of Asset Frequencies."""
@@ -301,7 +333,7 @@ class RequiredAssets(StrEnum):
     PLAYER          = "player"
     
 class ExpressionsPalette(StrEnum):
-    BUBBLES         = "bubbles"
+    SPEECH          = "speech"
     BUFFS           = "buffs"
 
 class EffectsPalette(StrEnum):

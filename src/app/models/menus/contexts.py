@@ -63,6 +63,12 @@ class LoadContext(MenuContext):
 
 
 @dataclass(slots=True)
+class NewContext(MenuContext):
+    registry: Registry
+    screens: Dict[str, Any]
+    screensize: Dimensions
+
+@dataclass(slots=True)
 class DialogueContext(MenuContext):
     plot: PlotState 
     sprite: SpriteState = None

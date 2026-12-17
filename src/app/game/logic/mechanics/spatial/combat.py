@@ -37,7 +37,7 @@ from app.game.logic.mechanics.spatial import SpatialMechanic
 from app.game.logic.modules.maps import CombatMap
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.collisions as physics
 from libs.core.models import Hitbox
 
 logger = logging.getLogger(__name__)

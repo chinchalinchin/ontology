@@ -1,4 +1,3 @@
-
 """
 @domain.model
 @app.config
@@ -13,16 +12,18 @@ Material Configuration Models.
 from typing import (
     Dict,
     Union,
-    Optional
+    Optional,
+    Tuple
 )
 from dataclasses import (
-    dataclass, 
+    dataclass,
     field
 )
 
 # Application Libraries
 from app.static.semantics import (
     AssetInstances,
+    Biomes,
     Blueprints,
     Materials,
     Organics,
@@ -52,15 +53,23 @@ class Cost:
     quantity: int
 
 @dataclass(slots=True, frozen=True)
+class MaterialPartition:
+    density: float = 1.0
+    scarcity: float = 1.0
+    biomes: Tuple[Enumerated[Biomes], ...] = ()
+    moisture: Optional[float] = None
+    adjacent: Optional[Enumerated[Geologics]] = None
+
+@dataclass(slots=True, frozen=True)
 class MaterialSpace:
-    host: Optional[Enumerated[Materials]] = None
+    hosts: Tuple[Enumerated[Materials], ...] = ()
     partitions: Dict[Union[
-        Enumerated[Organics], 
-        Enumerated[Chromatics], 
-        Enumerated[Ceramics], 
+        Enumerated[Organics],
+        Enumerated[Chromatics],
+        Enumerated[Ceramics],
         Enumerated[Metallics],
         Enumerated[Geologics]
-    ], float] = field(default_factory=dict)
+    ], MaterialPartition] = field(default_factory=dict)
 
 @dataclass(slots=True, frozen=True)
 class BlueprintPartition:
@@ -85,14 +94,14 @@ class BlueprintSpace:
 @dataclass(slots=True, frozen=True)
 class MaterialsConfiguration(Configuration):
     genera: Dict[
-        Enumerated[Materials], 
+        Enumerated[Materials],
         MaterialSpace
     ] = field(default_factory=dict)
     blueprints: Dict[
-        Enumerated[Blueprints], 
+        Enumerated[Blueprints],
         BlueprintSpace
     ] = field(default_factory=dict)
     substrates: Dict[
-        Enumerated[AssetInstances], 
+        Enumerated[AssetInstances],
         Substrates
     ] = field(default_factory=dict)

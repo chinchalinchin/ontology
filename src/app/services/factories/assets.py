@@ -32,6 +32,7 @@ from app.assets.animations import (
 )
 from app.assets.frames import (
     BinaryFrame,
+    BiomeFrame,
     CardinalFrame,
     CharacterFrame,
     FluidFrame,
@@ -94,6 +95,7 @@ class AssetFactory:
     # ----------- FLYWEIGHT COMPONENTS
     _FRAMES = {
         FrameRecipe.BINARY: BinaryFrame(),
+        FrameRecipe.BIOME: BiomeFrame(),
         FrameRecipe.CARDINAL: CardinalFrame(),
         FrameRecipe.CHARACTER: CharacterFrame(),
         FrameRecipe.FLUID: FluidFrame(),

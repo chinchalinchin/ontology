@@ -1,5 +1,104 @@
+##### Bug: Residual 1px Overlap (and Zero Separation for 1x1 Hitboxes) on Coincident Centers in `libs.core.physics.collisions`
+
+**STATUS**: OPEN
+**SEVERITY**: MEDIUM
+
+**Description**
+
+In both `_separate_aabb` (`src/libs/core/physics/collisions.pyx:34-41`) and `collide` (`src/libs/core/physics/collisions.pyx:83-89`), when two overlapping AABBs have identical centers (`dx == 0.0 and dy == 0.0`), the fallback mutates `dx = 1.0` *prior* to evaluating `overlap_x = (w1 / 2.0 + w2 / 2.0) - abs(dx)`. Subtracting the synthetic `1.0` reduces `overlap_x` by 1 pixel:
+
+* For equal-sized `32x32` boxes at `(10, 10)`, `overlap_x` becomes `31.0` instead of `32.0`, shifting `pos.x` to `-21` in `constrain` (leaving `[10, 11)` overlapped) and shifting to `pos1.x = -5, pos2.x = 26` in `collide` (leaving `[26, 27)` overlapped).
+* For coincident `1x1` boxes (`w1 / 2.0 + w2 / 2.0 == 1.0`), `overlap_x` evaluates to `0.0`, triggering the `overlap_x <= 0.0` early return with zero separation.
+
+**Steps to Replicate**
+
+```python
+from libs.core.models import Dimensions, Hitbox, Position, Velocity
+import libs.core.physics.collisions as collisions
+
+hb = Hitbox(Position(0, 0), Dimensions(1, 1))
+pos = Position(10, 10)
+collisions.constrain(pos, hb, Velocity(10.0, 0.0), False, 10, 10, 1, 1)
+assert pos.x == 10  # Fails to separate coincident 1x1 AABBs
+
+```
+
+**Proposed Remeditation**
+
+Compute `overlap_x` and `overlap_y` from the unmodified `abs(dx)` and `abs(dy)` first, then apply the tie-break separation direction (e.g., `dx >= 0.0` instead of mutating `dx = 1.0` before overlap calculation) in both `_separate_aabb` and `collide`. Once fixed, tighten the coincident-center tests in `test_collisions.py` to assert full non-overlap (`pos.x + w <= bx` and `pos2.x - pos1.x >= w`).
+
+---
+
+Separating the single scalar $\mu$ into **density** ($\rho$, physical mass/packing per unit area) and **scarcity** ($\sigma$, extraction and refinement rarity) untangles the physical and economic roles without requiring any literal string lookups in code. Because `MaterialPartition` is a typed dataclass validated by Pydantic—mirroring `BlueprintPartition` in `src/app/models/configurations/assets/materials.py`—`MaterialIndex` reads typed attributes (`spec.density`, `spec.scarcity`) directly, with no new string semantics needed.
+
+### 1. Exact Factorization ($\mu = \rho \cdot \sigma$)
+
+Factoring the current `materials/main.yaml` scalars as $\mu_m = \rho_m \cdot \sigma_m$ reproduces every existing value and preserves both intra-genus and global orderings verbatim:
+
+| Genus | Material | Current $\mu$ | Density ($\rho$) | Scarcity ($\sigma$) | $\rho \cdot \sigma$ | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| **organics** | `thatches` | `1.0` | `1.0` | `1.0` | `1.0` | Lightest baseline; ubiquitous |
+| **organics** | `wood` | `2.0` | `1.25` | `1.6` | `2.0` | Structural timber; felling and milling effort |
+| **organics** | `cotton` | `5.0` | `1.0` | `5.0` | `5.0` | Light woven textile; high spinning/weaving labor |
+| **ceramics** | `clay` | `1.5` | `1.5` | `1.0` | `1.5` | Denser than timber; abundant surface earth |
+| **geologics** | `limestone` | `3.0` | `2.0` | `1.5` | `3.0` | Common sedimentary rock (moisture-bound) |
+| **geologics** | `feldspar` | `3.5` | `2.0` | `1.75` | `3.5` | Silicate rock (`marsh`, `tropic`) |
+| **geologics** | `granite` | `4.5` | `2.25` | `2.0` | `4.5` | Dense intrusive stone (`tundra`, `highland`) |
+| **geologics** | `marble` | `6.0` | `2.4` | `2.5` | `6.0` | Dense metamorphic stone (`tropic`/`desert` near `limestone`) |
+| **metallics** | `copper` | `5.0` | `2.5` | `2.0` | `5.0` | Base non-ferrous metal |
+| **metallics** | `iron` | `7.5` | `2.5` | `3.0` | `7.5` | Ferrous metal; higher smelting difficulty |
+| **metallics** | `gold` | `15.0` | `3.0` | `5.0` | `15.0` | Densest and rarest precious metal |
+| **chromatics** | `neutral` | `0.0` | `0.0` | `0.0` | `0.0` | Un-dyed baseline |
+| **chromatics** | `blue` / `red` / `yellow` / `green` | `1.0` | `1.0` | `1.0` | `1.0` | Standard dye pigment |
+
+**Physical & Geological Monotonicity**
+
+* **Density ($\rho$)** is strictly ordered across physical classes: `thatches`/`cotton` (`1.0`) $<$ `wood` (`1.25`) $<$ `clay` (`1.5`) $<$ `limestone`/`feldspar` (`2.0`) $<$ `granite` (`2.25`) $<$ `marble` (`2.4`) $<$ `copper`/`iron` (`2.5`) $<$ `gold` (`3.0`).
+* **Scarcity ($\sigma$)** is strictly monotonic within every genus, including `geologics` (`1.5 < 1.75 < 2.0 < 2.5`) and `metallics` (`2.0 < 3.0 < 5.0`).
+
+**One Mathematical Constraint to Note (`cotton` vs. `gold`)**
+Because `materials/main.yaml` currently places `cotton` at `5.0` and `gold` at `15.0`, their ratio is fixed at $3.0$:
+
+$$\frac{\rho(\text{gold})}{\rho(\text{cotton})} \cdot \frac{\sigma(\text{gold})}{\sigma(\text{cotton})} = \frac{15.0}{5.0} = 3.0$$
+
+Keeping `gold` at $3\times$ the density of `cotton` (`3.0` vs. `1.0`) forces $\sigma(\text{cotton}) = \sigma(\text{gold}) = 5.0$ under exact reproduction. If you want `gold` strictly scarcer than `cotton` while keeping the exact same global ordering (`granite < cotton = copper < marble < iron < gold`), bumping `gold` alone to `density: 3.0, scarcity: 6.0` ($\mu = 18.0$) breaks the tie cleanly without disturbing any other material.
+
+---
+
+### 2. Model, Index, and Downstream Payoff
+
+**`MaterialPartition` (`src/app/models/configurations/assets/materials.py`)**
+
+```python
+@dataclass(slots=True, frozen=True)
+class MaterialPartition:
+    density: float = 1.0
+    scarcity: float = 1.0
+    biomes: Tuple[Enumerated[Biomes], ...] = ()
+    moisture: Optional[float] = None
+    adjacent: Optional[Enumerated[Geologics]] = None
+
+```
+
+**`MaterialIndex` (`src/app/game/logic/relations/materials.py`)**
+Replace `_material_weights` / `material_weight(...)` with three focused accessors compiled directly from `MaterialPartition`:
+
+* `density(material_key, genus=None) -> float`: Returns $\rho_m$.
+* `scarcity(material_key, genus=None) -> float`: Returns $\sigma_m$.
+* `valuation(material_key, genus=None) -> float`: Returns $\rho_m \cdot \sigma_m$ (preserving the composite $\mu_m$ for `Materializer.cost`).
+
+
+
+**Direct Phase 11 & Economy Payoff**
+
+* **`Cartographer` (Phase 11)**: When multiple `Geologics` are eligible at a coordinate (e.g., `limestone` and `feldspar` on a wet `tropic` tile, or `feldspar` and `marble` near limestone), `Cartographer` can sample inversely by scarcity ($P(m) \propto 1 / \sigma_m$) using `materials.scarcity(m)` instead of introducing separate spawn-weight constants.
+* **`Materializer` & `Commerce` (Phase `n`)**: Right now `Materializer.cost` uses `valuation` ($\rho \cdot \sigma$) so existing crafting quantities stay unchanged. Once `Commerce` introduces unit prices, `Materializer` can cleanly decouple raw physical quantity ($\propto N \cdot \rho \cdot \delta$) from unit market price ($\propto \sigma$).
+
+---
+
 - spawn falling leaves effects under trees during autumn.
 
+---
 
 ## 1. Engine Profile Analysis (`world-01` UAT)
 

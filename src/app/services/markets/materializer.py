@@ -34,6 +34,10 @@ UNIT_FOOTPRINT = 1024.0
 
 
 class Materializer:
+    """
+    Computes crafting and construction costs from normalized asset area,
+    blueprint volume deltas, and composite material valuations (density * scarcity).
+    """
     materials: MaterialIndex
 
     def __init__(self, materials: MaterialIndex):
@@ -63,6 +67,10 @@ class Materializer:
         blueprints: Optional[str] = None,
         multiple: Optional[Multiple] = None
     ) -> List[Cost]:
+        """
+        Calculates material quantities for an asset deployment across standard
+        and chromatic host-plus-dye material genera.
+        """
         nx = multiple.nx if multiple and multiple.nx else 1
         ny = multiple.ny if multiple and multiple.ny else 1
 
@@ -75,12 +83,12 @@ class Materializer:
 
         if materials and materials.genus == Materials.CHROMATICS:
             host_item = materials.host
-            mu_host = self.materials.material_weight(host_item)
+            mu_host = self.materials.valuation(host_item)
             host_qty = max(1, round(norm_area * mu_host * delta))
             costs.append(Cost(item=host_item, quantity=host_qty))
 
             if material_key != Chromatics.NEUTRAL:
-                mu_dye = self.materials.material_weight(
+                mu_dye = self.materials.valuation(
                     material_key,
                     Materials.CHROMATICS
                 )
@@ -89,7 +97,7 @@ class Materializer:
             return costs
 
         genus = materials.genus if materials else None
-        mu_mat = self.materials.material_weight(material_key, genus)
+        mu_mat = self.materials.valuation(material_key, genus)
         qty = max(1, round(norm_area * mu_mat * delta))
         costs.append(Cost(item=material_key, quantity=qty))
         return costs

@@ -31,6 +31,10 @@ class UpdateEvent(Event):
 class StateEvent(Event):
     id: str
 
+@dataclass(slots=True)
+class NewEvent(Event):
+    id: str
+
 class SeasonEvent(Event):
     pass
 

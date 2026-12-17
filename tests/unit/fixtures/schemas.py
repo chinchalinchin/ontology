@@ -7,8 +7,12 @@
 Loader-backed schema fixtures and lookup factories.
 """
 # Standard Libraries
-from dataclasses import fields, replace
+from dataclasses import (
+    fields, 
+    replace
+)
 from typing import Optional
+import copy
 
 # External Libraries
 import pytest
@@ -26,7 +30,7 @@ from app.models.state import (
 from app.static.loader import Loader
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def mock_properties_schema() -> PropertiesSchema:
     properties = Loader.load_properties()
     configurations = Loader.load_configurations(properties=properties)
@@ -41,15 +45,15 @@ def mock_properties_schema() -> PropertiesSchema:
     return properties
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def mock_configurations_schema(
     mock_properties_schema: PropertiesSchema,
 ) -> ConfigurationSchema:
     return Loader.load_configurations(properties=mock_properties_schema)
 
 
-@pytest.fixture
-def mock_state_schema(testbed: str) -> StateSchema:
+@pytest.fixture(scope="session")
+def _state_schema_template(testbed: str) -> StateSchema:
     return Loader.load_state(testbed)
 
 
@@ -73,9 +77,15 @@ def mock_properties(mock_properties_schema: PropertiesSchema):
 
 
 @pytest.fixture
-def mock_state(mock_state_schema: StateSchema):
+def mock_state_schema(_state_schema_template: StateSchema) -> StateSchema:
+    return copy.deepcopy(_state_schema_template)
+
+
+@pytest.fixture
+def mock_state(_state_schema_template: StateSchema):
     """
-    Fixture factory to retrieve an AssetState by (category, instance, id) with optional field overrides.
+    Fixture factory to retrieve an isolated copy of an AssetState by
+    (category, instance, id) with optional field overrides.
     """
     def _state(
         category: str,
@@ -83,9 +93,9 @@ def mock_state(mock_state_schema: StateSchema):
         id: Optional[str] = None,
         **overrides,
     ) -> AssetState:
-        cat_node = getattr(mock_state_schema, category)
+        cat_node = getattr(_state_schema_template, category)
         bucket: list[AssetState] = getattr(cat_node, instance)
         base = next((s for s in bucket if id is None or s.id == id), bucket[0])
-        return replace(base, **overrides)
+        return replace(copy.deepcopy(base), **overrides)
 
     return _state

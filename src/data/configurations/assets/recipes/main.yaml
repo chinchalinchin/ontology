@@ -17,10 +17,6 @@ recipes:
       frame: material
       animation: none
       hitbox: material
-    decor:
-      frame: single
-      animation: none
-      hitbox: static
     struts:
       frame: material
       animation: none
@@ -39,10 +35,26 @@ recipes:
       animation: none
       hitbox: rotated
   geography:
+    cliffs:
+      frame: biome
+      animation: none
+      hitbox: dynamic
+    formations:
+      frame: object
+      animation: none
+      hitbox: elevated
+    landscapes: 
+      frame: biome
+      animation: none
+      hitbox: static 
     shorelines:
       frame: cardinal
       animation: none
       hitbox: dynamic
+    strata:
+      frame: biome
+      animation: none
+      hitbox: elevated
   effects:
     collectables:
       frame: iterable
@@ -81,10 +93,6 @@ recipes:
       frame: binary
       animation: none
       hitbox: switch
-    obstacles:
-      frame: single
-      animation: none
-      hitbox: static
     plates:
       frame: binary
       animation: none

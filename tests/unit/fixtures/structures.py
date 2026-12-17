@@ -19,11 +19,12 @@ from app.assets.base import (
     Asset,
     Taxonomy,
 )
+from app.game.logic.modules.motion import FieldCache
 from app.game.logic.modules.fields import MoistureField
 from app.game.logic.relations import (
     MaterialIndex,
     ProjectileIndex,
-    ShorelineIndex,
+    TerrainIndex,
 )
 from app.models.configurations import ConfigurationSchema
 from app.models.groups import (
@@ -52,11 +53,14 @@ from libs.core.models import (
 
 
 @pytest.fixture
-def mock_shoreline_index(
+def mock_terrain_index(
     mock_properties_schema: PropertiesSchema,
-) -> ShorelineIndex:
-    return ShorelineIndex.from_properties(
-        mock_properties_schema.geography.shorelines
+) -> TerrainIndex:
+    return TerrainIndex.from_properties(
+        mock_properties_schema.geography.shorelines,
+        mock_properties_schema.geography.strata, 
+        mock_properties_schema.geography.formations,
+        mock_properties_schema.geography.landscapes
     )
 
 
@@ -80,12 +84,12 @@ def mock_projectile_index(
 
 @pytest.fixture
 def mock_relations(
-    mock_shoreline_index: ShorelineIndex,
+    mock_terrain_index: TerrainIndex,
     mock_material_index: MaterialIndex,
     mock_projectile_index: ProjectileIndex,
 ) -> dict[str, Any]:
     return {
-        Relations.SHORELINES.value: mock_shoreline_index,
+        Relations.TERRAIN.value: mock_terrain_index,
         Relations.MATERIALS.value: mock_material_index,
         Relations.PROJECTILES.value: mock_projectile_index,
     }
@@ -158,6 +162,12 @@ def mock_space_grid() -> Space:
 def mock_boundary() -> Boundary:
     return Boundary(Position(10, 20), Dimensions(30, 40))
 
+@pytest.fixture
+def mock_field_cache(
+    mock_material_index: MaterialIndex,
+) -> FieldCache:
+    """Instantiates an isolated FieldCache bound to the compiled MaterialIndex."""
+    return FieldCache(materials=mock_material_index)
 
 @pytest.fixture
 def mock_moisture_field() -> MoistureField:

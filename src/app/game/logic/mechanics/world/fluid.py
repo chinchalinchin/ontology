@@ -2,8 +2,8 @@
 @domain.concrete
 @domain.logic
 @app.mechanic
+@app.world
 @physics.fields
-@category.effects
 @workflow.fluids
 @workflow.ecology
 
@@ -38,7 +38,7 @@ from app.static.semantics import (
 
 if TYPE_CHECKING:
     from app.game.board import Board
-    from app.game.logic.relations.shorelines import ShorelineIndex
+    from app.game.logic.relations.terrain import TerrainIndex
 
 logger = logging.getLogger(__name__)
 
@@ -102,13 +102,13 @@ class FluidMechanics(Mechanic):
     _initialized: bool
 
     @property
-    def shorelines(self) -> Optional[ShorelineIndex]:
-        return self.relations.get(Relations.SHORELINES)
+    def terrain(self) -> Optional[TerrainIndex]:
+        return self.relations.get(Relations.TERRAIN)
 
-    @shorelines.setter
-    def shorelines(self, value: ShorelineIndex) -> None:
-        self.set_relation(Relations.SHORELINES, value)
-
+    @terrain.setter
+    def terrain(self, value: TerrainIndex) -> None:
+        self.set_relation(Relations.TERRAIN, value)
+    
     def __init__(self):
         super().__init__()
         self._gate_states = {}
@@ -198,11 +198,17 @@ class FluidMechanics(Mechanic):
             dirty_layers.update({f.state.layer for f in fluids})
 
         for layer in dirty_layers:
-            layer_fluids = board.instances(AssetInstances.FLUIDS, layer)
-            pre_sig = self._fluid_signature(layer_fluids)
+            pre_sig = self._fluid_signature(board.instances(AssetInstances.FLUIDS, layer))
 
-            # Pass 1: Propagate fluid dynamics across all layer fluids
-            for f in layer_fluids:
+            # Purge prior derived elevation-drop continuations before propagating root emitters
+            Actuator.purge_derived(layer, board)
+            root_fluids = [
+                f for f in board.instances(AssetInstances.FLUIDS, layer)
+                if not f.state.derived
+            ]
+
+            # Pass 1: Propagate fluid dynamics across all root layer fluids
+            for f in root_fluids:
                 logger.info(
                     f"Telemetry:FluidMechanics:PrePropagate:{f.name} "
                     f"pos=({f.state.position.x}, {f.state.position.y}) "
@@ -211,19 +217,19 @@ class FluidMechanics(Mechanic):
                 )
                 Actuator.propagate(f, board)
 
-            # Synchronize layer water cache and compile hydrological superposition field once per layer (Fix B019)
+            # Synchronize layer water cache and compile 3D hydrological superposition field once per layer (Fix B019)
             board.update_fluid_cache(layer)
             moisture_field = Actuator.compile_moisture_field(layer, board)
             board.set_moisture_field(layer, moisture_field)
 
-            post_sig = self._fluid_signature(layer_fluids)
+            post_sig = self._fluid_signature(board.instances(AssetInstances.FLUIDS, layer))
             has_shorelines = bool(board.shorelines(layer))
 
             # Pass 2: Synthesize layer geography if geometry shifted, during initial tick, or if missing
             if pre_sig != post_sig or is_initial or not has_shorelines:
-                if self.shorelines is not None:
+                if self.terrain is not None:
                     Cartographer.purge(layer, board)
-                    new_shores = Cartographer.generate(layer, board, self.shorelines)
+                    new_shores = Cartographer.generate(layer, board, self.terrain)
                     if new_shores:
                         board.add(new_shores)
                         logger.info(
@@ -231,6 +237,6 @@ class FluidMechanics(Mechanic):
                         )
             else:
                 logger.info(f"Telemetry:FluidMechanics:SkipRegeneration:Layer={layer} water geometry invariant.")
-
+                
         # Finalize initialization after first full update cycle
         self._initialized = True

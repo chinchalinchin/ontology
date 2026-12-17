@@ -18,18 +18,16 @@ def main():
         help="Number of vertical frames in the image column"
     )
     parser.add_argument(
-        '-f', '--file', 
-        type=str, 
-        required=True, 
-        help="File path to the input PNG image"
-    )
-    parser.add_argument(
         '-o', '--out', 
         type=str, 
         default="output.png", 
         help="Output filepath (defaults to output.png in the present working directory)"
     )
-    
+    parser.add_argument(
+        'file',
+        type=str, 
+        help="File path to the input PNG image"
+    )
     args = parser.parse_args()
     
     # Resolve input and output filepaths

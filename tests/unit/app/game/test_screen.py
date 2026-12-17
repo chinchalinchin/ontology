@@ -922,13 +922,13 @@ def test_screen_assemble_submerged_composite_expression_bounds(
 
     split_y = sprite.dimensions.l // 2
     expr_tex = mock_screen.registry.image(
-        f"{ExpressionsPalette.BUBBLES.value}-loquacity"
+        f"{ExpressionsPalette.SPEECH.value}-loquacity"
     )
     expr_sl = expr_tex[4]
 
     # 1. Overhead expression (oy < 0 -> local_split >= sl): unmodulated single slice
     sprite.state.psyche.expression = AttachmentState(
-        id=ExpressionsPalette.BUBBLES.value,
+        id=ExpressionsPalette.SPEECH.value,
         layer="0",
         icon="loquacity",
         offset=Position(x=10, y=-expr_sl),
@@ -950,7 +950,7 @@ def test_screen_assemble_submerged_composite_expression_bounds(
 
     # 2. Below-waterline offset (oy >= split_y -> local_split <= 0): fully modulated slice
     sprite.state.psyche.expression = AttachmentState(
-        id=ExpressionsPalette.BUBBLES.value,
+        id=ExpressionsPalette.SPEECH.value,
         layer="0",
         icon="loquacity",
         offset=Position(x=10, y=split_y),

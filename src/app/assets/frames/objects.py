@@ -12,6 +12,7 @@ Object Frame implementations.
 ## TODOs
 
 1. Not a fan of the hidden dependence on MaterialIndex.
+2. With the introduction of Geologic Geography in Phase 11, ObjectFrame is more of a "core" implementation shared by multiple Categories and should be renamed to MaterialFrame, since that is what it is. MaterialFrame in app.assets.frames.crafts should actually be a BlueprintFrame. Frames should be named after the independent dimensions in their Atlases.
 
 """
 # Standard Libraries
@@ -45,6 +46,8 @@ logger = logging.getLogger(__name__)
 
 class ObjectFrame(Frame):
     """
+    ## ObjectFrame
+
     Indexes single-row Material-column Object atlases (Crates, Doors, Signs)
     where columns correspond to Material genus partitions.
     """
