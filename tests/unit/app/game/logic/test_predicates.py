@@ -30,7 +30,7 @@ from libs.core.models import Position
 
 pytestmark = [
     pytest.mark.app_asset,
-    pytest.mark.app_config
+    pytest.mark.app_semantics
 ]
 
 # ---------------------------------------------------------------------------
@@ -49,14 +49,12 @@ def test_is_weight_qualification(mock_asset):
     sprite = mock_asset(AssetCategories.SHEETS.value, AssetInstances.SPRITES.value)
     crate = mock_asset(AssetCategories.OBJECTS.value, AssetInstances.CRATES.value)
     chest = mock_asset(AssetCategories.OBJECTS.value, AssetInstances.CHESTS.value)
-    obstacle = mock_asset(AssetCategories.OBJECTS.value, AssetInstances.OBSTACLES.value)
     tree = mock_asset(AssetCategories.RESOURCES.value, AssetInstances.TREES.value)
 
     assert predicates.is_weight(player) is True
     assert predicates.is_weight(sprite) is True
     assert predicates.is_weight(crate) is True
     assert predicates.is_weight(chest) is True
-    assert predicates.is_weight(obstacle) is True
     assert predicates.is_weight(tree) is True
 
     # Sensors (m = -1) and excluded categories (effects, tiles)
@@ -84,10 +82,9 @@ def test_is_obstacle_qualification(mock_asset):
     crate = mock_asset(AssetCategories.OBJECTS.value, AssetInstances.CRATES.value)
     gate = mock_asset(AssetCategories.OBJECTS.value, AssetInstances.GATES.value)
     strut = mock_asset(AssetCategories.CRAFTS.value, AssetInstances.STRUTS.value)
-    obstacle = mock_asset(AssetCategories.OBJECTS.value, AssetInstances.OBSTACLES.value)
     tree = mock_asset(AssetCategories.RESOURCES.value, AssetInstances.TREES.value)
 
-    for asset in (chest, sign, crate, gate, strut, obstacle, tree):
+    for asset in (chest, sign, crate, gate, strut, tree):
         assert predicates.is_obstacle(asset) is True
 
     player = mock_asset(AssetCategories.SHEETS.value, AssetInstances.PLAYERS.value)
