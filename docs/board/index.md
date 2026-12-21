@@ -12,7 +12,6 @@ This is the Task Board for the project. Below is a backlog of completed and pend
 !!! note "Phase Actions"
   * **Implement**: Complex, multi-task development of new functionality.
   * **Refactor**: Complex, multi-task iteration of existing functionality.
-  * **Patch**: Tasks for fixing logical bugs or errors in the codebase.
   * **Design**: Short, encapsulated tasks for creating data structures.
 
 **Table of Contents**
@@ -29,12 +28,17 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * [x]: [Phase 08: Pathfinding](./phases/implement/implement-08.md)
     * [x]: [Phase 09: Hydrodynamics](./phases/implement/implement-09.md)
     * [x]: [Phase 10: Seasons](./phases/implement/implement-10.md)
-    * [ ]: [Phase 11: Geology](./phases/implement/implement-11.md)
+    * [~]: [Phase 11: Geology](./phases/implement/implement-11.md)
     * [ ]: [Phase 12: Chemistry](./phases/implement/implement-12.md)
     * [ ]: [Phase 13: Acoustics](./phases/implement/implement-13.md)
     * [ ]: [Phase 14: Narratives](./phases/implement/implement-14.md)
+    * [ ]: [Phase 15: Constructs](./phases/implement/implement-15.md)
+    * [ ]: [Phase 16: Commands](./phases/implement/implement-16.md)
+    * [ ]: [Phase 17: Forges](./phases/implement/implement-17.md)
+    * [ ]: [Phase n-1: Knowledge](./phases/implement/implement-n-1.md)
     * [ ]: [Phase n: Commerce](./phases/implement/implement-n.md)
     * [ ]: [Phase n+1: Towns](./phases/implement/implement-n+1.md)
+    * [~]: [Phase MCP: MCP Server](./phases/implement/implement-mcp.md)
   * **Refactor:**
     * *Phase 01:*
       * [x]: [Phase 01.01: Orchestration](./phases/refactor/refactor-01-01.md)
@@ -48,6 +52,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 02.06: Effects](./phases/refactor/refactor-02-06.md)
       * [x]: [Phase 02.07: Registry Data Structures](./phases/refactor/refactor-02-07.md)
       * [ ]: [Phase 02.08: World Chunks](./phases/refactor/refactor-02-08.md)
+      * [ ]: [Phase 02.09: Racialization](./phases/refactor/refactor-02-09.md)
     * *Phase 03:*
       * [x]: [Phase 03.01: Mechanics](./phases/refactor/refactor-03-01.md)
       * [x]: [Phase 03.02: Consolidation](./phases/refactor/refactor-03-02.md)
@@ -55,7 +60,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 03.04: Projectiles](./phases/refactor/refactor-03-04.md)
       * [ ]: [Phase 03.05: Ammunition](./phases/refactor/refactor-03-05.md)
       * [ ]: [Phase 03.06: Perimeter Containment](./phases/refactor/refactor-03-06.md)
-      * [x]: [Phase 03.07: Collision Optimization](./phase/refactor/refactor-03-07.md)
+      * [x]: [Phase 03.07: Collision Optimization](./phases/refactor/refactor-03-07.md)
     * *Phase 04:*
       * [x]: [Phase 04.01: Typography](./phases/refactor/refactor-04-01.md)
       * [x]: [Phase 04.02: Simplification](./phases/refactor/refactor-04-02.md)
@@ -77,6 +82,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 07.04: Materialization](./phases/refactor/refactor-07-04.md)
       * [ ]: [Phase 07.05: Composite Compositions](./phases/refactor/refactor-07-05.md)
       * [~]: [Phase 07.06: Crafting](./phases/refactor/refactor-07-06.md)
+      * [ ]: [Phase 07.07: Chromatization](./phases/refactor/refactor-07-07.md)
     * *Phase 08:*
       * [x]: [Phase 08.01: Obstable Geometry](./phases/refactor/refactor-08-01.md)
       * [x]: [Phase 08.02: NavigationMechanics](./phases/refactor/refactor-08-02.md)
@@ -91,11 +97,17 @@ This is the Task Board for the project. Below is a backlog of completed and pend
       * [x]: [Phase 09.06: Cythonization](./phases/refactor/refactor-09-06.md)
       * [x]: [Phase 09.07: Frame Caching](./phases/refactor/refactor-09-07.md)
       * [ ]: [Phase 09.08: Transverse Fluid Submersion](./phases/refactor/refactor-09-08.md)
+      * [ ]: [Phase 09.09: Fluid Reactables](./phases/refactor/refactor-09-09.md)
+      * [ ]: [Phase 09.10: Shoreline Edges](./phases/refactor/refactor-09-10.md)
     * *Phase 10:*
       * [x]: [Phase 10.01: Stage Hitboxes](./phases/refactor/refactor-10-01.md)
       * [x]: [Phase 10.02: Shoreline Seasonal Indexing](./phases/refactor/refactor-10-02.md)
       * [ ]: [Phase 10.03: Flowers, Pixies & Reproduction](./phases/refactor/refactor-10-03.md)
       * [ ]: [Phase 10.04: Cythonization](./phases/refactor/refactor-10-04.md)
+    * *Phase 11*
+      * [ ]: [Phase 11.01: Parcels](./phases/refactor/refactor-11-01.md)
+      * [x]: [Phase 11.02: Field Cache](./phases/refactor/refactor-11-02.md)
+      * [x]: [Phase 11.03: Physics Modularization](./phases/refactor/refactor-11-03.md)
   * **Design:**
     * *Automaton*
       * [x]: [Intention Automata 000: Dialogue](./phases/design/design-automata-dialogue.md)
@@ -104,7 +116,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * *Compositions:*
       * [x]: [Composition 000: Castle Dawn](./phases/design/design-comp-castle-dawn.md)
       * [ ]: [Composition 001: Temple of Trials](./phases/design/design-comp-temple-of-trials.md)
-      * [~]: [Composition 002: Regalia Galleria](./phases/design/design-comp-regalia-galleria.md)
+      * [x]: [Composition 002: Regalia Galleria](./phases/design/design-comp-regalia-galleria.md)
     * *Menus*
       * [x]: [Menu 000: View](./phases/design/design-menu-view.md)
       * [x]: [Menu 001: Dialogue](./phases/design/design-menu-dialogue.md)

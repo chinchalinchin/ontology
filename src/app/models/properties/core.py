@@ -10,6 +10,7 @@ Core Property Models.
 """
 from typing import (
     Dict,
+    List,
     Optional,
     Union
 )
@@ -17,6 +18,7 @@ from dataclasses import dataclass
 
 # Applicaiton Libraries
 from app.static.semantics import (
+    Biomes,
     Directions,
     Frequencies,
     Materials,
@@ -37,7 +39,10 @@ class Direction:
 @dataclass(slots=True)
 class Action:
     count: int
-    directions: Dict[Enumerated[Directions], Direction]
+    directions: Dict[
+        Enumerated[Directions], 
+        Direction
+    ]
     delay: int = 1
 
 @dataclass(slots=True)
@@ -67,10 +72,17 @@ class Material:
             raise ValueError(
                 f"Non-chromatic genus '{self.genus}' cannot declare a host material."
             )
-            
+        
+@dataclass(slots=True)
+class Relationship:
+    environ: Optional[
+        List[Enumerated[Biomes]]
+    ] = None 
+    fluid: Optional[str] = None
+    
 # --------------------------------------------------------------
 
-@dataclass(slots=True)
+@dataclass(slots=True, frozen=True)
 class AssetProperties:
     dimensions: Dimensions # type: ignore
     priority: int = 0

@@ -1,0 +1,62 @@
+sheets:
+  players: 
+    - id: player
+      name: player
+      layer: '0'
+      position:
+        x: 05
+        y: 60
+      meters:
+        health: 
+          current: 50
+          maximum: 100
+        magic: 
+          current: 100
+          maximum: 100
+      character:
+        strength: 5
+        defense: 5
+        speed: 100
+        impulse: 25
+      mutators:
+        parameters:
+          action:
+            radius: 30
+          hand: right
+      inventory: 
+        belt:
+          - shovel
+          - pickaxe
+          - hammer
+          - axe
+        bag: 
+          - lantern
+          - stave
+          - sapphire
+          - ruby
+          - emerald
+        sheathe: 
+          - cane
+          - knife
+          - dagger
+          - sword
+          - spear
+          - crossbow
+          - longbow
+        pack: 
+          wood: 10
+        pouch: 
+          bomb: 5
+          bolt: 20
+          arrow: 20
+        sack: {}
+      slots:
+        equipment:
+          armor: null
+          tool: null
+          utility: null
+          weapon: sword
+          shield: buckler
+        grip:
+          left: null
+          right: null

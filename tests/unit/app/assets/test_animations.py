@@ -34,19 +34,13 @@ pytestmark = [
 
 @pytest.mark.app_core
 def test_no_animation(mock_asset):
-    crate = mock_asset(
-        AssetCategories.OBJECTS.value,
-        AssetInstances.CRATES.value,
-    )
+    crate = mock_asset(AssetCategories.OBJECTS, AssetInstances.CRATES)
     assert crate.animation.animate(crate.state, crate.properties) == crate.state
 
 
 @pytest.mark.category_effects
 def test_frequency_animation_inactive(mock_asset):
-    effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
+    effect = mock_asset(AssetCategories.EFFECTS, AssetInstances.PASSIVE)
     effect.state.active = False
     effect.state.animation.frame = 2
     effect.state.animation.tick = 3
@@ -58,15 +52,7 @@ def test_frequency_animation_inactive(mock_asset):
 
 @pytest.mark.category_effects
 def test_frequency_animation_continuous(mock_asset):
-    effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
-    effect.properties.count = 3
-    effect.properties.frequency = Frequency(
-        type=Frequencies.CONTINUOUS.value,
-        delay=2,
-    )
+    effect = mock_asset(AssetCategories.EFFECTS, AssetInstances.FLUIDS)
     effect.state.active = True
     effect.state.animation.frame = 0
     effect.state.animation.tick = 0
@@ -77,14 +63,16 @@ def test_frequency_animation_continuous(mock_asset):
     assert effect.state.animation.frame == 0
 
     # Tick 2: Delay reached, frame increments
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
     assert effect.state.animation.tick == 0
     assert effect.state.animation.frame == 1
 
     # Advance to end of cycle and verify modulo wrap
-    effect.state.animation.frame = 2
-    effect.state.animation.tick = 1
+    effect.state.animation.frame = effect.properties.count - 1
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
+    
     assert effect.state.animation.tick == 0
     assert effect.state.animation.frame == 0
 
@@ -92,49 +80,43 @@ def test_frequency_animation_continuous(mock_asset):
 @pytest.mark.category_effects
 def test_frequency_animation_temporary_non_persisting(mock_asset):
     effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
-    effect.properties.count = 3
-    effect.properties.frequency = Frequency(
-        type=Frequencies.TEMPORARY.value,
-        delay=1,
-        persist=False,
+        AssetCategories.EFFECTS,
+        AssetInstances.PASSIVE,
+        id = 'splash'
     )
     effect.state.active = True
     effect.state.animation.frame = 0
-    effect.state.animation.tick = 0
 
     # Advances through frames up to count
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
+
     assert effect.state.animation.frame == 1
 
-    effect.state.animation.frame = 3
-    effect.animation.animate(effect.state, effect.properties)
     # Beyond count, frame advancement halts for garbage collection
-    assert effect.state.animation.frame == 3
+    effect.state.animation.frame = effect.properties.count - 1
+    effect.animation.animate(effect.state, effect.properties)
+
+    assert effect.state.animation.frame == effect.properties.count - 1
 
 
 @pytest.mark.category_effects
 def test_frequency_animation_temporary_persisting(mock_asset):
     effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
-    )
-    effect.properties.count = 3
-    effect.properties.frequency = Frequency(
-        type=Frequencies.TEMPORARY.value,
-        delay=1,
-        persist=True,
+        AssetCategories.EFFECTS, 
+        AssetInstances.REACTABLES,
+        id='spinning-dummy'
     )
     effect.state.active = True
     effect.state.animation.frame = 1
-    effect.state.animation.tick = 0
-
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
+
     assert effect.state.animation.frame == 2
 
     # Clamps to count - 1 when persist=True
+    effect.state.animation.frame = effect.properties.count - 1
+    effect.state.animation.tick = effect.properties.frequency.delay
     effect.animation.animate(effect.state, effect.properties)
     assert effect.state.animation.frame == 2
 
@@ -142,8 +124,9 @@ def test_frequency_animation_temporary_persisting(mock_asset):
 @pytest.mark.category_effects
 def test_frequency_animation_periodic(mock_asset):
     effect = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.PASSIVE.value,
+        AssetCategories.EFFECTS,
+        AssetInstances.PASSIVE,
+        id="birdbath"
     )
     effect.properties.count = 2
     effect.properties.frequency = Frequency(
@@ -177,12 +160,12 @@ def test_frequency_animation_periodic(mock_asset):
 @pytest.mark.category_effects
 def test_frequency_animation_cooldown_and_reset(mock_asset):
     reactable = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.REACTABLES.value,
+        AssetCategories.EFFECTS,
+        AssetInstances.REACTABLES
     )
     reactable.properties.count = 3
     reactable.properties.frequency = Frequency(
-        type=Frequencies.TEMPORARY.value,
+        type=Frequencies.TEMPORARY,
         delay=1,
         cooldown=60,
         persist=True,
@@ -207,15 +190,12 @@ def test_frequency_animation_cooldown_and_reset(mock_asset):
 
 @pytest.mark.category_sheets
 def test_state_animation(mock_asset):
-    sprite = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.SPRITES.value,
-    )
-    walk_action = sprite.properties.actions[Actions.WALK.value]
+    sprite = mock_asset(AssetCategories.SHEETS, AssetInstances.SPRITES)
+    walk_action = sprite.properties.actions[Actions.WALK]
     walk_action.delay = 2
     walk_action.count = 3
 
-    sprite.state.animation.action = Actions.WALK.value
+    sprite.state.animation.action = Actions.WALK
     sprite.state.animation.frame = 0
     sprite.state.animation.tick = 0
     sprite.state.mutators.triggers.animated = True
@@ -241,15 +221,12 @@ def test_state_animation(mock_asset):
 
 @pytest.mark.category_sheets
 def test_sprite_animation(mock_asset):
-    sprite = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.SPRITES.value,
-    )
-    walk_action = sprite.properties.actions[Actions.WALK.value]
+    sprite = mock_asset(AssetCategories.SHEETS, AssetInstances.SPRITES)
+    walk_action = sprite.properties.actions[Actions.WALK]
     walk_action.delay = 1
     walk_action.count = 3
 
-    sprite.state.animation.action = Actions.WALK.value
+    sprite.state.animation.action = Actions.WALK
     sprite.state.animation.frame = 0
     sprite.state.animation.tick = 0
     sprite.state.mutators.triggers.animated = True
@@ -276,10 +253,7 @@ def test_state_animation_pixie_wraparound(mock_asset):
     Verify StateAnimation advances Pixie frames unconditionally (ignoring
     triggers.animated) and wraps back to frame 0 upon reaching action count.
     """
-    pixie = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PIXIES.value,
-    )
+    pixie = mock_asset(AssetCategories.SHEETS, AssetInstances.PIXIES)
     action = pixie.properties.actions[pixie.state.animation.action]
     action.delay = 1
     action.count = 2
@@ -301,15 +275,12 @@ def test_character_animation_player_gating_and_wraparound(mock_asset):
     Verify CharacterAnimation resets frame/tick when animated is False and
     cycles through all action frames when animated is True.
     """
-    player = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.PLAYERS.value,
-    )
-    walk = player.properties.actions[Actions.WALK.value]
+    player = mock_asset(AssetCategories.SHEETS, AssetInstances.PLAYERS)
+    walk = player.properties.actions[Actions.WALK]
     walk.delay = 1
     walk.count = 2
 
-    player.state.animation.action = Actions.WALK.value
+    player.state.animation.action = Actions.WALK
     player.state.animation.frame = 1
     player.state.animation.tick = 1
     player.state.mutators.triggers.animated = False
@@ -332,10 +303,7 @@ def test_sprite_animation_expression_ttl_decays_when_not_animated(mock_asset):
     Verify SpriteAnimation decays Psyche expression TTL unconditionally even
     while triggers.animated is False and Action frames are held at idle 0.
     """
-    sprite = mock_asset(
-        AssetCategories.SHEETS.value,
-        AssetInstances.SPRITES.value,
-    )
+    sprite = mock_asset(AssetCategories.SHEETS, AssetInstances.SPRITES)
     sprite.state.mutators.triggers.animated = False
     sprite.state.animation.frame = 2
     sprite.state.psyche.expression = AttachmentState(
@@ -359,13 +327,10 @@ def test_frequency_animation_cooldown_guards_and_non_persisting_limit(mock_asset
     Verify FrequencyAnimation.cooldown leaves cooldown untouched prior to the
     terminal frame and uses frame == count as the threshold when persist=False.
     """
-    reactable = mock_asset(
-        AssetCategories.EFFECTS.value,
-        AssetInstances.REACTABLES.value,
-    )
+    reactable = mock_asset(AssetCategories.EFFECTS, AssetInstances.REACTABLES)
     reactable.properties.count = 3
     reactable.properties.frequency = Frequency(
-        type=Frequencies.TEMPORARY.value,
+        type=Frequencies.TEMPORARY,
         delay=1,
         cooldown=30,
         persist=False,

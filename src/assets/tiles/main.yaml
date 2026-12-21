@@ -1,24 +1,44 @@
+# -------------------------------------------------------------
+themes:
+  dimensions:
+    tile: &tile
+      w: 32
+      l: 32
 # -------------------------------------------------------
-  tiles:
-    grid:
-      focus:
-        dimensions:
-          w: 32
-          l: 32
-      cell:
-        dimensions:
-          w: 32
-          l: 32
-    environ:
-      temperate:
-        priority: -4
-        dimensions:
-          w: 32
-          l: 32
-        friction: 100
-      highland:
-        priority: -4
-        dimensions:
-          w: 32
-          l: 32
-        friction: 150
+tiles:
+  environ:
+    temperate:
+      priority: -4
+      dimensions: *tile
+      friction: 100
+      periods: 3
+    highland:
+      priority: -4
+      dimensions: *tile
+      friction: 150
+      periods: 1
+    cave:
+      priority: -4
+      dimensions: *tile
+      friction: 100
+      periods: 1
+    marsh:
+      priority: -4
+      dimensions: *tile
+      friction: 200
+      periods: 1
+    desert:
+      priority: -4
+      dimensions: *tile
+      friction: 300
+      periods: 1
+    tundra:
+      priority: -4
+      dimensions: *tile
+      friction: 300
+      periods: 1
+    tropic:
+      priority: -4
+      dimensions: *tile
+      friction: 100
+      periods: 1

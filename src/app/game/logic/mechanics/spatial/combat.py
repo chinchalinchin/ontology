@@ -37,7 +37,7 @@ from app.game.logic.mechanics.spatial import SpatialMechanic
 from app.game.logic.modules.maps import CombatMap
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.queries as physics
 from libs.core.models import Hitbox
 
 logger = logging.getLogger(__name__)
@@ -140,7 +140,7 @@ class CombatMechanics(SpatialMechanic):
 
         # Query physics.collisions exclusively between active weapon primitives and targets
         self.grid.clear()
-        colliding_indices = physics.collisions(primitives, self.grid)
+        colliding_indices = physics.pairs(primitives, self.grid)
 
         for id_a, id_b in colliding_indices:
             if id_a in attacker_map and id_b in target_map:

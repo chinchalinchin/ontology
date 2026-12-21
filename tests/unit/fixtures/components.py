@@ -33,7 +33,7 @@ from app.game.engine import Engine
 from app.game.logic.mechanics import Mechanic
 from app.game.logic.relations import (
     MaterialIndex,
-    ShorelineIndex,
+    TerrainIndex,
 )
 from app.game.screen import Screen
 from app.models.configurations import (
@@ -274,7 +274,7 @@ def mock_board(
     mock_keyboard: Keyboard,
     mock_actuator: Actuator,
     mock_decomposer: Decomposer,
-    mock_shoreline_index: ShorelineIndex,
+    mock_terrain_index: TerrainIndex,
 ) -> Board:
     board = Board(
         assets=mock_assets,
@@ -301,13 +301,58 @@ def mock_board(
             layer,
             mock_actuator.compile_moisture_field(layer, board),
         )
-        shores = Cartographer.generate(layer, board, mock_shoreline_index)
+        shores = Cartographer.generate(layer, board, mock_terrain_index)
         if shores:
             board.add(shores)
 
     return board
 
 
+@pytest.fixture
+def make_board(
+    mock_configurations_schema: ConfigurationSchema,
+    mock_equipment: EquipmentGroup,
+    mock_cradle: Cradle,
+    mock_keyboard: Keyboard,
+    mock_actuator: Actuator,
+    mock_terrain_index: TerrainIndex,
+):
+    def _make_board(
+        assets: Optional[List[Asset]] = None,
+        *,
+        propagate: bool = False,
+        shorelines: bool = False,
+        perimeters: bool = False,
+    ) -> Board:
+        board = Board(
+            assets=list(assets or []),
+            configurations=mock_configurations_schema,
+            equipment=mock_equipment,
+        )
+        board.set_cradle(mock_cradle)
+        board.set_device(mock_keyboard)
+
+        if perimeters:
+            for layer in board.layers():
+                board.perimeters[layer] = Perimeter.generate(board, layer)
+
+        if propagate:
+            for layer in {f.state.layer for f in board.instances(AssetInstances.FLUIDS.value)}:
+                for fluid in board.instances(AssetInstances.FLUIDS.value, layer):
+                    mock_actuator.propagate(fluid, board)
+                board.update_fluid_cache(layer)
+                board.set_moisture_field(
+                    layer,
+                    mock_actuator.compile_moisture_field(layer, board),
+                )
+                if shorelines:
+                    shores = Cartographer.generate(layer, board, mock_terrain_index)
+                    if shores:
+                        board.add(shores)
+
+        return board
+
+    return _make_board
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------- MECHANICS
 # ---------------------------------------------------------------------------

@@ -93,24 +93,24 @@ def test_screen_camera_clamping(mock_screen):
 @pytest.mark.asset_frame
 def test_frame_keys_generation(mock_board):
     """Ensure keys() methods calculate correctly for core Frame implementations."""
-    obstacle = mock_board.instances(AssetInstances.OBSTACLES.value)[0]
-    effect = mock_board.instances(AssetInstances.PASSIVE.value)[0]
-    pixie = mock_board.instances(AssetInstances.PIXIES.value)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
+    effect = mock_board.instances(AssetInstances.PASSIVE)[0]
+    pixie = mock_board.instances(AssetInstances.PIXIES)[0]
     player = mock_board.player()
 
     effect.state.animation = AnimationState(
-        action=Actions.WALK.value,
-        direction=Directions.DOWN.value,
+        action=Actions.WALK,
+        direction=Directions.DOWN,
         frame=2,
     )
     pixie.state.animation = AnimationState(
-        action=Actions.WALK.value,
-        direction=Directions.DOWN.value,
+        action=Actions.WALK,
+        direction=Directions.DOWN,
         frame=2,
     )
     player.state.animation = AnimationState(
-        action=Actions.THRUST.value,
-        direction=Directions.UP.value,
+        action=Actions.THRUST,
+        direction=Directions.UP,
         frame=4,
     )
     player.state.slots.equipment.armor = "leather"
@@ -120,10 +120,10 @@ def test_frame_keys_generation(mock_board):
     player.state.slots.equipment.shield = "buckler"
 
     # 1. NoFrame
-    assert NoFrame().keys(obstacle.id, obstacle.state) == [(obstacle.id, 0, 0)]
+    assert NoFrame().keys(crate.id, crate.state) == [(crate.id, 0, 0)]
 
     # 2. SingleFrame
-    assert obstacle.frame.keys(obstacle.id, obstacle.state) == [(obstacle.id, 0, 0)]
+    assert crate.frame.keys(crate.id, crate.state) == [(crate.id, 0, 0)]
 
     # 3. IterableFrame
     assert effect.frame.keys(effect.id, effect.state) == [(f"{effect.id}-2", 0, 0)]
@@ -133,7 +133,7 @@ def test_frame_keys_generation(mock_board):
 
     # 5. SpriteFrame (Strict Z-index: Base -> Armor -> Utility -> [Tool | Weapon] -> Shield)
     # ATTACK renders weapon ('spear') and suppresses tool ('shovel') despite shared THRUST action
-    player.state.intention = Intentions.ATTACK.value
+    player.state.intention = Intentions.ATTACK
     assert player.frame.keys(player.id, player.state) == [
         ("player-thrust-up-4", 0, 0),
         ("leather-thrust-up-4", 0, 0),
@@ -143,7 +143,7 @@ def test_frame_keys_generation(mock_board):
     ]
 
     # MINE renders tool ('shovel') and suppresses weapon ('spear') despite shared THRUST action
-    player.state.intention = Intentions.MINE.value
+    player.state.intention = Intentions.MINE
     assert player.frame.keys(player.id, player.state) == [
         ("player-thrust-up-4", 0, 0),
         ("leather-thrust-up-4", 0, 0),
@@ -153,7 +153,7 @@ def test_frame_keys_generation(mock_board):
     ]
 
     # IDLE suppresses both tool and weapon while retaining persistent gear
-    player.state.intention = Intentions.IDLE.value
+    player.state.intention = Intentions.IDLE
     assert player.frame.keys(player.id, player.state) == [
         ("player-thrust-up-4", 0, 0),
         ("leather-thrust-up-4", 0, 0),
@@ -169,23 +169,23 @@ def test_screen_draw_culling_and_sorting(mock_screen, mock_board, mock_render):
     mock_screen.screensize = Dimensions(w=800, l=600)
     mock_screen.boardsize = Dimensions(w=1600, l=1200)
 
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
-    obstacle_culled = mock_board.instances(AssetInstances.OBSTACLES.value)[0]
-    obstacle_fore = mock_board.instances(AssetInstances.OBSTACLES.value)[1]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
+    sprite_culled = mock_board.instances(AssetInstances.SPRITES)[0]
+    sprite_fore = mock_board.instances(AssetInstances.SPRITES)[1]
 
     # Asset 1: Inside camera view (cam is 0,0 to 800,600), l=32 -> ground_y=132
     crate.state.elevation = 0
     crate.state.position = Position(x=100, y=100)
 
     # Asset 2: Outside camera view (culled)
-    obstacle_culled.state.elevation = 0
-    obstacle_culled.state.position = Position(x=1000, y=1000)
+    sprite_culled.state.elevation = 0
+    sprite_culled.state.position = Position(x=1000, y=1000)
 
     # Asset 3: Inside view, renders on top of Asset 1 (l=56 -> ground_y=176)
-    obstacle_fore.state.elevation = 0
-    obstacle_fore.state.position = Position(x=100, y=120)
+    sprite_fore.state.elevation = 0
+    sprite_fore.state.position = Position(x=100, y=120)
 
-    assets = [obstacle_fore, obstacle_culled, crate]
+    assets = [sprite_fore, sprite_culled, crate]
     mock_screen.draw(assets, focus=Position(x=0, y=0), dim=Dimensions(w=32, l=32))
 
     rendered_assets = mock_render.render.call_args[0][2]
@@ -261,7 +261,10 @@ def test_screen_draw_submerge_channel_splitting(mock_screen, mock_board, mock_re
 
     channels = player.frame.channels(player.id, player.state, player.properties)
     submerge_payload = next(
-        payload for c_type, payload in channels if c_type == ChannelTypes.SUBMERGE.value
+        payload 
+        for c_type, payload
+        in channels 
+        if c_type == ChannelTypes.SUBMERGE
     )
     split_y, r, g, b, a = submerge_payload
     rem_l = player.dimensions.l - split_y
@@ -292,19 +295,19 @@ def test_screen_draw_tint_channel_dispatch(mock_screen, mock_board, mock_render)
     Verify Screen.draw forwards ChannelTypes.TINT payloads (such as Door OUT projections)
     to render.channel.
     """
-    doors = mock_board.instances(AssetInstances.DOORS.value)
+    doors = mock_board.instances(AssetInstances.DOORS)
     if not doors:
         pytest.skip("No Door assets present in testbed.")
 
     door = doors[0]
     door.state.position = Position(x=64, y=64)
-    door.state.projection = LayerProjections.OUT.value
+    door.state.projection = LayerProjections.OUT
 
     mock_render.channel.reset_mock()
     mock_screen.draw([door], focus=Position(x=0, y=0), dim=Dimensions(w=32, l=32))
 
     channels = door.frame.channels(door.id, door.state, door.properties)
-    if any(c_type == ChannelTypes.TINT.value for c_type, _ in channels):
+    if any(c_type == ChannelTypes.TINT for c_type, _ in channels):
         assert mock_render.channel.called
 
 
@@ -313,10 +316,11 @@ def test_screen_assemble_tint_channel_deduplication_and_culling(mock_screen, moc
     Verify Screen._assemble culls off-screen TINT channel operations and emits
     TINT channel payloads once per asset rather than duplicating per frame key (Bug B034).
     """
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
     orig_state = crate.state
     orig_keys_fn = crate.frame.keys
 
+    # TODO: don't do this. use fixture factories.
     crate.state = DoorState(
         id=crate.id,
         name=crate.name,
@@ -325,9 +329,11 @@ def test_screen_assemble_tint_channel_deduplication_and_culling(mock_screen, moc
         material=orig_state.material,
         outlayer="0",
         out=Position(x=0, y=0),
-        projection=LayerProjections.OUT.value,
+        projection=LayerProjections.OUT,
     )
     base_key = orig_keys_fn(crate.id, crate.state)[0][0]
+
+    # TODO: what the fuck is this? no, get rid of this.
     crate.frame.keys = lambda _id, _state: [(base_key, 0, 0) for _ in range(3)]
 
     try:
@@ -360,8 +366,8 @@ def test_screen_sort_elevation_precedence(mock_screen, mock_board):
     higher elevation assets sort after lower elevation assets regardless of
     lower ground_y values.
     """
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
-    tree = mock_board.instances(AssetInstances.TREES.value)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
+    tree = mock_board.instances(AssetInstances.TREES)[0]
 
     # tree: elevation=1, smaller ground_y
     tree_y = 10
@@ -407,8 +413,8 @@ def test_screen_sort_ground_perspective_and_anchor(mock_screen, mock_board):
     (y + l + anchor) ahead of quaternary priority, and that anchor shifts
     flip relative draw order.
     """
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
-    tree = mock_board.instances(AssetInstances.TREES.value)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
+    tree = mock_board.instances(AssetInstances.TREES)[0]
 
     base_ground_y = max(crate.dimensions.l, tree.dimensions.l) + 50
 
@@ -471,8 +477,8 @@ def test_screen_sort_coplanar_priority_tie_breaker(mock_screen, mock_board):
     tie-breakers between coplanar assets sharing identical elevation,
     substrate, and ground contact baselines.
     """
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
-    tree = mock_board.instances(AssetInstances.TREES.value)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
+    tree = mock_board.instances(AssetInstances.TREES)[0]
 
     target_ground_y = max(crate.dimensions.l, tree.dimensions.l) + 50
 
@@ -516,19 +522,19 @@ def test_screen_sort_substrate_hierarchy(mock_screen, mock_board):
     plane underneath standard physical entities at the same elevation, while
     excluding pre-rendered Tile assets from dynamic assembly.
     """
-    environ_tile = mock_board.instances(AssetInstances.ENVIRON.value)[0]
-    fluid = mock_board.instances(AssetInstances.FLUIDS.value)[0]
-    bridge = mock_board.instances(AssetInstances.BRIDGES.value)[0]
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
+    environ_tile = mock_board.instances(AssetInstances.ENVIRON)[0]
+    fluid = mock_board.instances(AssetInstances.FLUIDS)[0]
+    bridge = mock_board.instances(AssetInstances.BRIDGES)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
 
-    assert environ_tile.substrate == Substrates.ENVIRON.value
-    assert fluid.substrate == Substrates.FLUIDS.value
-    assert bridge.substrate == Substrates.OVERLAYS.value
-    assert crate.substrate == Substrates.STANDARD.value
+    assert environ_tile.substrate == Substrates.ENVIRON
+    assert fluid.substrate == Substrates.FLUIDS
+    assert bridge.substrate == Substrates.OVERLAYS
+    assert crate.substrate == Substrates.STANDARD
 
     # Normalize fluid to a single deterministic stream tile
     fluid.state.animation.frame = 0
-    fluid.state.source = Directions.DOWN.value
+    fluid.state.source = Directions.DOWN
     fluid.state.length = fluid.dimensions.l
     fluid.state.pool = None
     fluid.state.branches = []
@@ -588,11 +594,11 @@ def test_screen_initialization_with_calendar(mock_board, mock_registry, mock_ren
     mock_render.construct.reset_mock()
 
     calendar = CalendarState(
-        season=Seasons.AUTUMN.value,
-        cycle=Cycles.PEAK.value,
+        season=Seasons.AUTUMN,
+        cycle=Cycles.PEAK,
         period=1,
     )
-    tile = mock_board.instances(AssetInstances.ENVIRON.value)[0]
+    tile = mock_board.instances(AssetInstances.ENVIRON)[0]
 
     screen = Screen(
         screensize=Dimensions(w=480, l=480),
@@ -626,11 +632,11 @@ def test_screen_reconstruct_updates_canvases_without_reallocating(
     mock_render.construct.reset_mock()
 
     updated_calendar = CalendarState(
-        season=Seasons.WINTER.value,
-        cycle=Cycles.DECLINE.value,
+        season=Seasons.WINTER,
+        cycle=Cycles.DECLINE,
         period=2,
     )
-    tile = mock_board.instances(AssetInstances.ENVIRON.value)[0]
+    tile = mock_board.instances(AssetInstances.ENVIRON)[0]
 
     mock_screen.reconstruct([tile], updated_calendar)
 
@@ -649,7 +655,7 @@ def test_screen_interface_and_stamp(mock_engine, mock_screen, mock_render):
     """
     mock_engine.bus.append(
         MenuEvent(
-            id=Menus.PAUSE.value,
+            id=Menus.PAUSE,
             context=PauseContext(board=mock_engine.board),
         )
     )
@@ -739,7 +745,7 @@ def test_screen_export_map_tint_channel_targets_full_canvas(
     Verify Screen.export_map routes ChannelTypes.TINT operations to full_target
     rather than the default viewport backbuffer (Bug B026).
     """
-    crate = mock_board.instances(AssetInstances.CRATES.value)[0]
+    crate = mock_board.instances(AssetInstances.CRATES)[0]
     orig_state = crate.state
     crate.state = DoorState(
         id=crate.id,
@@ -749,7 +755,7 @@ def test_screen_export_map_tint_channel_targets_full_canvas(
         material=orig_state.material,
         outlayer="0",
         out=Position(x=0, y=0),
-        projection=LayerProjections.OUT.value,
+        projection=LayerProjections.OUT,
     )
 
     mock_render.render.reset_mock()
@@ -790,7 +796,10 @@ def test_screen_export_map_submerge_channel_splitting(
 
     channels = player.frame.channels(player.id, player.state, player.properties)
     submerge_payload = next(
-        payload for c_type, payload in channels if c_type == ChannelTypes.SUBMERGE.value
+        payload 
+        for c_type, payload 
+        in channels 
+        if c_type == ChannelTypes.SUBMERGE
     )
     split_y, r, g, b, a = submerge_payload
     rem_l = player.dimensions.l - split_y
@@ -822,13 +831,14 @@ def test_screen_release_destroys_menu_pane_canvases(
     Verify Screen.bake allocates widget canvases in Registry and Screen.release
     destroys and removes them from Registry._canvases.
     """
-    pause_menu = mock_menu(Menus.PAUSE.value)
+    pause_menu = mock_menu(Menus.PAUSE)
     mock_screen.bake(pause_menu)
 
     baked_panes = [
         w.name
         for w in pause_menu.widgets.values()
-        if isinstance(w.state, PaneState) and mock_screen.registry.get_canvas(w.name) is not None
+        if isinstance(w.state, PaneState)
+        and mock_screen.registry.get_canvas(w.name) is not None
     ]
     assert len(baked_panes) > 0
 
@@ -852,9 +862,9 @@ def test_screen_stamp_transparent_pane_lifecycle_and_clearing(
     canvases when content is cleared to '' (Bug B035).
     """
     pane = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.PANES.value,
-        id=SystemPanes.TRANSPARENT.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.PANES,
+        id=SystemPanes.TRANSPARENT
     )
     pane.state.content = [""]
     pane.state.content_function = None
@@ -889,8 +899,8 @@ def test_screen_stamp_transparent_pane_lifecycle_and_clearing(
 
     # 5. Non-PaneState widget and zero-dimension pane are ignored safely
     button = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.BUTTONS.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.BUTTONS,
     )
     mock_render.construct.reset_mock()
     mock_screen.stamp(button, "Ignored")
@@ -911,7 +921,7 @@ def test_screen_assemble_submerged_composite_expression_bounds(
     frame so submerged sprites with overhead or deep-offset expressions never
     produce negative crop heights or corrupt slicing (Bug B050).
     """
-    sprite = mock_board.instances(AssetInstances.SPRITES.value)[0]
+    sprite = mock_board.instances(AssetInstances.SPRITES)[0]
     sprite.state.position = Position(x=120, y=120)
     sprite.state.slots.equipment.armor = None
     sprite.state.slots.equipment.weapon = None
@@ -922,13 +932,13 @@ def test_screen_assemble_submerged_composite_expression_bounds(
 
     split_y = sprite.dimensions.l // 2
     expr_tex = mock_screen.registry.image(
-        f"{ExpressionsPalette.BUBBLES.value}-loquacity"
+        f"{ExpressionsPalette.SPEECH}-loquacity"
     )
     expr_sl = expr_tex[4]
 
     # 1. Overhead expression (oy < 0 -> local_split >= sl): unmodulated single slice
     sprite.state.psyche.expression = AttachmentState(
-        id=ExpressionsPalette.BUBBLES.value,
+        id=ExpressionsPalette.SPEECH,
         layer="0",
         icon="loquacity",
         offset=Position(x=10, y=-expr_sl),
@@ -950,7 +960,7 @@ def test_screen_assemble_submerged_composite_expression_bounds(
 
     # 2. Below-waterline offset (oy >= split_y -> local_split <= 0): fully modulated slice
     sprite.state.psyche.expression = AttachmentState(
-        id=ExpressionsPalette.BUBBLES.value,
+        id=ExpressionsPalette.SPEECH,
         layer="0",
         icon="loquacity",
         offset=Position(x=10, y=split_y),
@@ -979,12 +989,14 @@ def test_screen_prerender_routes_environ_and_canopy_tiles(
     Verify Screen._prerender separates Environ tiles onto bg_canvas and
     Canopy tiles onto fg_canvas.
     """
-    tiles = mock_board.categories(AssetCategories.TILES.value, "0")
+    tiles = mock_board.categories(AssetCategories.TILES, "0")
     expected_back = sum(
-        1 for t in tiles if t.taxonomy.instance == AssetInstances.ENVIRON.value
+        1 for t in tiles 
+        if t.taxonomy.instance == AssetInstances.ENVIRON
     )
     expected_fore = sum(
-        1 for t in tiles if t.taxonomy.instance == AssetInstances.CANOPY.value
+        1 for t in tiles 
+        if t.taxonomy.instance == AssetInstances.CANOPY
     )
 
     mock_render.construct.reset_mock()
@@ -1017,8 +1029,8 @@ def test_screen_stamp_missing_font_skips_write(
     render.write cleanly when the requested font key is absent from Registry.
     """
     pane = mock_asset(
-        AssetCategories.WIDGETS.value,
-        AssetInstances.PANES.value,
+        AssetCategories.WIDGETS,
+        AssetInstances.PANES,
         id="dark-solid",
     )
     pane.state.font = "nonexistent-font"

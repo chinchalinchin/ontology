@@ -11,15 +11,21 @@ MotionMechanics implementation.
 from __future__ import annotations
 
 # Standard Libraries
-from typing import TYPE_CHECKING
+from typing import (
+    Any,
+    Optional,
+    TYPE_CHECKING
+)
 import collections
 import logging
 
 # Application Libraries
 from app.static.semantics import (
-    AssetInstances, 
+    AssetInstances,
+    Relations
 )
 from app.game.logic.modules.motion import (
+    FieldCache,
     motive,
     kinematic,
     frictive,
@@ -32,23 +38,37 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.motion as motion
 from libs.core.math.space import Space
 
 logger = logging.getLogger(__name__)
 
 
 class MotionMechanics(Mechanic):
+    """Integrates locomotion, environmental fields, and symplectic Euler motion."""
     grid: Space
+    cache: Optional[FieldCache]
+    _cell_size: int
 
     def __init__(self, cell_size: int = 64, max_entities: int = 2000):
         super().__init__()
+        self._cell_size = cell_size
         self.grid = Space(cell_size=cell_size, max_entities=max_entities)
+        self.cache = None
 
-    def update(self, 
-        board: Board, 
-        delta: float, 
-        bus: collections.deque, 
+    def set_relation(self, key: str, relation: Any) -> None:
+        """Binds injected relations and initializes FieldCache on MaterialIndex."""
+        super().set_relation(key, relation)
+        if key == Relations.MATERIALS:
+            self.cache = FieldCache(
+                materials=relation,
+                cell_size=self._cell_size
+            )
+
+    def update(self,
+        board: Board,
+        delta: float,
+        bus: collections.deque,
         payload: DevicePayload
     ) -> None:
         players = board.instances(AssetInstances.PLAYERS)
@@ -60,7 +80,17 @@ class MotionMechanics(Mechanic):
         kinematic.update(players, payload, delta)
         motive.update(sprites, board, delta)
         frictive.update(crates, board, delta)
-        
+
         all_mutable = players + sprites + crates + projectiles + rafts
-        fields.update(all_mutable, board, delta, grid=self.grid)
-        physics.integrate(all_mutable, delta)
+        fields.update(
+            all_mutable,
+            board,
+            delta,
+            cache=self.cache,
+            grid=self.grid
+        )
+        bodies = [
+            (asset.state.position, asset.state.velocity)
+            for asset in all_mutable
+        ]
+        motion.integrate(bodies, delta)

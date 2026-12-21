@@ -23,15 +23,15 @@ sheets:
       dimensions: *lpc
       actions: lpc-full
       hitboxes: null
-      stack: [ ruby ]
+      stack: [ wand-ruby ]
     emerald:
       dimensions: *lpc
       actions: lpc-full
       hitboxes: null
-      stack: [ emerald ]
+      stack: [ wand-emerald ]
     sapphire:
       dimensions: *lpc
       actions: lpc-full
       hitboxes: null
-      stack: [ sapphire ]
+      stack: [ wand-sapphire ]
 

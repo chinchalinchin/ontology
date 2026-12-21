@@ -7,8 +7,12 @@
 Loader-backed Asset factory and aggregate fixtures.
 """
 # Standard Libraries
-from dataclasses import fields
+from dataclasses import (
+    fields,
+    replace
+)
 from typing import Optional
+import itertools
 
 # External Libraries
 import pytest
@@ -110,11 +114,14 @@ def mock_asset(
     """
     Instantiates an Asset (or Widget for category='widgets') via AssetFactory from the YAML-loaded schemas.
     """
+    counter = itertools.count(1)
+
     def _asset(
         category: str,
         instance: str,
         id: Optional[str] = None,
         asset_state: Optional[AssetState] = None,
+        **overrides
     ) -> Asset:
         recipe = getattr(
             getattr(mock_configurations_schema.recipes, category),
@@ -170,6 +177,13 @@ def mock_asset(
             )
 
         resolved_state = asset_state or mock_state(category, instance, id=id)
+
+        if asset_state is None:
+            overrides.setdefault("name", f"test-{instance}-{next(counter)}")
+            resolved_state = mock_state(category, instance, id=id, **overrides)
+        else:
+            resolved_state = replace(asset_state, **overrides) if overrides else asset_state
+
         properties = prop_map[resolved_state.id]
 
         return AssetFactory.asset(

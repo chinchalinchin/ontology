@@ -120,7 +120,7 @@ The Registry loads in all of the Asset files while the application bootstraps. E
 
 * Address: `app.game.board`
 
-The Board acts as the Application's in-memory "database". It holds all Assets and Configurations during the Engine Loop, providing queryable interfaces to the Mechanics.
+The Board acts as the Application's in-memory "database". It holds all Assets and Configurations during the Engine Loop, and provides queryable interfaces to the Mechanics.
 
 The State files for each Board are maintained in `/src/data/state/<board-key>/**`.
 
@@ -133,12 +133,14 @@ The Board exposes interfaces for querying the State:
     2. `board.categories(key, layer)`: Returns a List of Assets on the given Layer, filtered by Category `key`.
 * Physics Queries
     1. `board.bridges(layer)`: Returns a list of Bridge Assets on a given Layer.
-    2. `board.weights(layer)`: Returns a list of Assets with non-negative mass ($m \ge 0$) on a given Layer (includes static and dynamic bodies; excludes sensors).
-    3. `board.obstacles(layer)`: Returns a list of Assets that qualify as Obstacles.
+    2. `weights(layer, elevation)`: Returns Assets with non-negative mass ($m \ge 0$) on a Layer, optionally filtered by Elevation.
+    3. `dynamics(layer, elevation)`: Returns movable bodies ($m \gt 0$) on a Layer, optionally filtered by Elevation.
+    4. `statics(layer, elevation)`: Returns immovable bodies ($m = 0$) on a Layer, indexed by Elevation.
+    5. `obstacles(layer, elevation)`: Returns navigational Obstacle Assets on a Layer, optionally filtered by Elevation.
 * Environment Queries
     1. `board.tile(layer, position, instance)`: Retrieves [Environ or Canopy Tiles](./01-assets.md#category-tiles) via spatial hash lookup.
     2. `board.shorelines(layer=None)`: Retrieves procedurally generated [Shorelines](./09-ecology.md#geography-shorelines) for a given Layer or across all Layers.
-    1. `board.moisture(layer, x, y)`: Queries the [Moisture Field](./05-mechanics.md#field-fluids) potential scalar at a point, $\Phi(x, y)$.
+    3. `board.moisture(layer, x, y)`: Queries the [Moisture Field](./05-mechanics.md#field-fluids) potential scalar at a point, $\Phi(x, y)$.
 
 **Interface: Predicates**
 

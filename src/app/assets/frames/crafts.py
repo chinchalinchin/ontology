@@ -28,7 +28,11 @@ from app.game.logic.relations.materials import MaterialIndex
 from app.models.state import CraftState
 from app.models.properties import CraftProperties
 
+# ------------------------------------------------------
+
 logger = logging.getLogger(__name__)
+
+# ------------------------------------------------------
 
 class MaterialFrame(Frame):
     """

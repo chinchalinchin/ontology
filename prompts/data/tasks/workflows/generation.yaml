@@ -1,0 +1,177 @@
+context: true
+# ----------------------------------------------- TASK
+# ----------------------------------------------------
+task:
+# ----------------------------------------------------
+  template: iterate/groom.md.j2
+  # template: iterate/implement.md.j2
+  # template: iterate/review.md.j2
+# ----------------------------------------------------
+tools:
+# ----------------------------------------------------
+  views:
+    # --------------------------------------------
+    manager:
+      board: true
+      docs: true
+      templates: true
+    # --------------------------------------------
+    source:
+      data: true
+      filter: true
+    # --------------------------------------------
+    shell:
+      directory: true
+    # --------------------------------------------
+    tests:  
+      configuration: false
+      pipeline: false
+      session: false
+# ----------------------------------------------------
+  parameters:
+    # --------------------------------------------
+    manager:
+      board:
+        phase: '11'
+        action: implement
+      docs:
+        include:
+          - 00-overview
+          - 01-assets
+          - 05-mechanics
+          - 09-world
+          - 12-architecture
+      templates:
+        - template-bug
+        - template-backlog
+        - template-docs
+        # - template-review
+    # --------------------------------------------
+    source:
+      filter:
+        default: AND
+        queries:
+          - title: 'Application - Core'
+            scan:
+              domain: [ system ]
+              app: [ core, component ]
+          # - title: 'Application - Board: Cache'
+          #   scan:
+          #     domain: [ system ]
+          #     app: [ board, module ]
+          - title: 'Application - Abstract: Asset'
+            scan:
+              domain: [ abstract ]
+              app: [ asset ]
+          - title: 'Application - Abstract: Mechanics'
+            scan: 
+              domain: [ abstract ]
+              app: [ mechanic ]
+          - title: 'Application - Abstract: Controller'
+            scan:
+              domain: [ abstract ]
+              app: [ menu ]
+              menu: [ controller ]
+          - title: 'Logic - Predicates'
+            scan:
+              domain: [ logic ]
+              app: [ module, semantics ]
+          - title: 'Mechanics - World'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic, world ]
+          - title: 'Mechanics - Collisions'
+            scan:
+              domain: [ concrete ]
+              app: [ mechanic ]
+              workflows: [ collisions ]
+          - title: 'Module - Motion: Fields'
+            scan:
+              domain: [ logic ]
+              app: [ module ]
+              physics: [ fields ]
+          - title: 'Asset - Geography: Models'
+            scan:
+              domain: [ model ]
+              app: [ asset ]
+              category: [ geography ]
+          - title: 'Asset - Tiles: Models'
+            scan:
+              domain: [ model ]
+              app: [ asset ]
+              category: [ tiles ]
+          # - title: 'Asset - Geography: Frames'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ asset ]
+          #     asset: [ frame ]
+          #     category: [ geography ]
+          # - title: 'Asset - Tiles: Frames'
+          #   scan:
+          #     domain: [ concrete ]
+          #     app: [ asset ]
+          #     asset: [ frame ]
+          #     category: [ tiles ]
+          - title: 'Asset - Hitbox: Core'
+            scan:
+              domain: [ concrete ]
+              app: [ asset, core ]
+              asset: [ hitbox ]
+          - title: 'Relations - Terrain'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              workflows: [ generation ]
+          - title: 'Relations - Material'
+            scan:
+              domain: [ logic ]
+              app: [ relation ]
+              modality: [ material ]
+          - title: 'Handler - Seasons'
+            scan: 
+              domain: [ concrete ]
+              app: [ menu ]
+              menu: [ handler ]
+              workflows: [ seasons ]
+          - title: 'Workflow - Hydration'
+            scan:
+              domain: [ concrete ]
+              app: [ menu ]
+              workflows: [ hydration ]
+          - title: 'Services - Generation: System'
+            scan: 
+              domain: [ system ]
+              app: [ service ]
+              workflows: [ generation ]
+          - title: 'Services - Generation: Logic'
+            scan:
+              domain: [ logic ]
+              app: [ service ]
+              workflows: [ generation ]
+          - title: 'Services - Orchestration: Hydration'
+            scan:
+              domain: [ system ]
+              app: [ service, orchestration ]
+              workflows: [ hydration ]
+          - title: 'Libraries - Collisions'
+            scan: 
+              domain: [ system ]
+              app: [ library ]
+              workflows: [ collisions ]
+      data:
+        properties: [ tiles, geography ]
+        state: [ ]
+        configurations: [ assets/materials ]
+        templates: [ ]
+
+    # --------------------------------------------
+    shell:
+      directory: |
+        tree -L 3 --gitignore -I "build|*.so|*.png|__pycache__|__init__.py"
+      commands: []
+    # --------------------------------------------
+    tests:
+      pipeline:
+        command: pytest -m
+        marker: '"workflow_collisions or physics_motion"'
+        # scope: '**/test_{actuator,cartographer}.py'

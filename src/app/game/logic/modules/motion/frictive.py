@@ -4,6 +4,8 @@
 @physics.motion
 
 # Ontology: Source - app.game.logic.modules.motion.frictive
+
+Frictive module for MotionMechanics.
 """
 from __future__ import annotations
 
@@ -18,10 +20,11 @@ if TYPE_CHECKING:
     from app.game.board import Board
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.motion as motion
 from libs.core.models import Position
 
 logger = logging.getLogger(__name__)
+
 
 def update(assets: List[Asset], board: Board, delta: float) -> None:
     """
@@ -31,13 +34,13 @@ def update(assets: List[Asset], board: Board, delta: float) -> None:
     for asset in assets:
         if asset.state.mutators.triggers.falling:
             continue
-        
+
         if asset.state.velocity is None:
             continue
 
         cx = asset.state.position.x + (asset.dimensions.w / 2.0)
         cy = asset.state.position.y + (asset.dimensions.l / 2.0)
-        
+
         center_pos = Position(int(cx), int(cy))
 
         # Suspend friction calculations while the asset is floating in water
@@ -49,4 +52,4 @@ def update(assets: List[Asset], board: Board, delta: float) -> None:
         if not tile:
             continue
 
-        physics.friction(asset.state.velocity, tile.properties.friction, delta)
+        motion.friction(asset.state.velocity, tile.properties.friction, delta)

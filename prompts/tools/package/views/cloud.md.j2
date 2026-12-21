@@ -1,3 +1,20 @@
+{% set cloud = [
+    'locals.tf',
+    'main.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources.tf',
+    'variables.tf',
+    'user-data/mcp-bootstrap.sh'
+] %}
+{% set ddb_module = [
+    'data.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources.tf',
+    'variables.tf'
+] %}
 {% set ec2_module = [
     'data.tf',
     'outputs.tf',
@@ -8,6 +25,15 @@
     'terraform.tf',
     'user-data/user-data.sh'
 ]%}
+{% set ecr_module = [
+    'data.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources.tf',
+    'terraform.tf',
+    'variables.tf'
+] %}
 {% set plat_module = [
     'data.tf',
     'outputs.tf',
@@ -45,23 +71,74 @@
     'variables.tf',
     'terraform.tf'
 ]%}
-# Tool: Cloud
-
-The **Cloud Tool** provides **Views** into Cloud deployments of Application Resources.
-
-## Views
-
+{% set s3_module = [
+    'data.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources_buckets.tf',
+    'resources_logs.tf',
+    'resources_support.tf',
+    'terraform.tf',
+    'variables.tf'
+] %}
+{% set iam_module = [
+    'data.tf',
+    'locals_policies.tf',
+    'locals_roles.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources_policies.tf',
+    'resources_roles.tf',
+    'terraform.tf',
+    'variables.tf',
+    'policies/platform/logging.tftpl',
+    'policies/platform/tagging.tftpl',
+    'policies/sts/assume-role.tftpl'
+]%}
+{% set lb_module = [
+    'data.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources.tf',
+    'terraform.tf',
+    'variables.tf'
+] %}
+{% set api_module = [
+    'data.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources.tf',
+    'terraform.tf',
+    'variables.tf'
+] %}
+{% set lambda_module = [
+    'data.tf',
+    'locals.tf',
+    'modules.tf',
+    'outputs.tf',
+    'resources.tf',
+    'terraform.tf',
+    'variables.tf'
+] %}
 ### Views: Deployment
 
 The **Deployment View** displays the currently deployed Cloud resources.
 
 #### Deployment: State
 
-**ontology/cloud/main.tf**
+{% for c in cloud  %}
 
-```terraform
-{{ file('/Users/gmoore/Home/projects/ontology/cloud/main.tf')}}
+**ontology/cloud/{{ c }}**
+
+```{{ typehint(c) }}
+{{ file(properties.paths.root + 'cloud/' + c)}}
 ```
+
+{% endfor %}
 
 #### Deployment: Modules
 
@@ -72,144 +149,127 @@ The **Deployment View** displays the currently deployed Cloud resources.
 **terraform/platform/{{ plat }}**
 
 ```{{ typehint(plat)}}
-{{ file('/Users/gmoore/Home/projects/terraform/platform/' + plat) }}
+{{ file(properties.paths.terraform + '/platform/' + plat) }}
 ```
 
 {% endfor %}
 
-## Module: compute/ec2
+##### Module: compute/ec2
 
 {% for ec2 in ec2_module %}
 
 **terraform/compute-ec2/{{ ec2 }}**
 
 ```{{ typehint(ec2) }}
-{{ file('/Users/gmoore/Home/projects/terraform/compute-ec2/' + ec2) }}
+{{ file(properties.paths.terraform + '/compute-ec2/' + ec2) }}
 ```
 
 {% endfor %}
 
+##### Module: compute/lambda
 
-## Module: security/kms
+{% for lambda in lambda_module %}
+
+**terraform/compute-lambda/{{ lambda }}**
+
+```{{ typehint(lambda) }}
+{{ file(properties.paths.terraform + '/compute-lambda/' + lambda) }}
+```
+
+{% endfor %}
+
+##### Module: network/api
+
+{% for api in api_module %}
+
+**terraform/network-api/{{ api }}**
+
+```{{ typehint(api) }}
+{{ file(properties.paths.terraform + '/network-api/' + api) }}
+```
+
+{% endfor %}
+
+##### Module: security/kms
 
 {% for kms in kms_module %}
 
 **terraform/security-kms/{{ kms }}**
 
 ```{{ typehint(kms) }}
-{{ file('/Users/gmoore/Home/projects/terraform/security-kms/' + kms) }}
+{{ file(properties.paths.terraform + '/security-kms/' + kms) }}
 ```
 
 {% endfor %}
 
-## Module: security/sg
+##### Module: security/sg
 
 {% for sg in sg_module %}
 
-**terraform/security-sg/{{ kms }}**
+**terraform/security-sg/{{ sg }}**
 
 ```{{ typehint(sg) }}
-{{ file('/Users/gmoore/Home/projects/terraform/security-sg/' + sg) }}
+{{ file(properties.paths.terraform + '/security-sg/' + sg) }}
 ```
 
 {% endfor %}
 
-## Module: security/sm
+##### Module: security/sm
 
 {% for sm in sm_module %}
 
 **terraform/security-sm/{{ sm }}**
 
 ```{{ typehint(sm) }}
-{{ file('/Users/gmoore/Home/projects/terraform/security-sm/' + sm) }}
+{{ file(properties.paths.terraform + '/security-sm/' + sm) }}
 ```
 
 {% endfor %}
 
-# Task: Ontology - MCP Server
+##### Module: security/iam
 
-Set up the Terraform and user-data script for an MCP server.
+{% for iam in iam_module %}
 
-## Additional Context
+**terraform/security-iam/{{ iam }}**
 
-This is the pyproject.toml for the project that will be exposing an MCP interface,
-
-```toml
-[project]
-name = "ontology"
-version = "0.0.0"
-requires-python = ">=3.14"
-dependencies = [
-    "Cython==3.2.8",
-    "pydantic==2.13.4",
-    "pydantic-settings[yaml]==2.14.2",
-    "PyYAML==6.0.3",
-    "Jinja2==3.1.6",
-]
-
-[dependency-groups]
-build = [
-    "setuptools==83.0.0",
-]
-test = [
-    "pytest==9.1.1",
-    "pytest-cov==7.1.0",
-    "pytest-xdist==3.8.0"
-]
-scripts = [
-    "pillow==12.3.0",
-    "music21==10.5.0",
-    "numpy==2.5.4",
-    "matplotlib==3.11.2"
-]
-docs = [
-    "mkdocs",
-    "mkdocs-material",
-    "mkdocstrings[python]",
-]
-analysis = [
-    "gprof2dot",
-    "pydeps",
-    "vulture"
-]
-prompts = [
-    "panflute"
-]
-
-[tool.uv]
-package = false
+```{{ typehint(iam) }}
+{{ file(properties.paths.terraform + '/security-iam/' + iam) }}
 ```
 
-This is the Dockerfile for running unit tests and other continuous integration workflows,
+{% endfor %}
 
-```dockerfile
-FROM ubuntu:24.04
+##### Module: storage/ecr
 
-ENV DEBIAN_FRONTEND=noninteractive
-ENV PYTHONUNBUFFERED=1
-ENV PATH="/root/.local/bin:$PATH"
+{% for ecr in ecr_module %}
 
-# Install system build dependencies, SDL2 headers, graphviz, and git
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    ca-certificates \
-    git \
-    gcc \
-    build-essential \
-    libsdl2-dev \
-    libsdl2-image-dev \
-    libsdl2-ttf-dev \
-    libsdl2-mixer-dev \
-    graphviz \
-    && rm -rf /var/lib/apt/lists/*
+**terraform/storage-ecr/{{ ecr }}**
 
-# Install uv package manager
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Pre-install Python 3.14
-RUN uv python install 3.14
-
-COPY src /workspace
-
-WORKDIR /workspace
+```{{ typehint(ecr) }}
+{{ file(properties.paths.terraform + '/storage-ecr/' + ecr) }}
 ```
+
+{% endfor %}
+
+##### Module: storage/s3
+
+{% for s3 in s3_module %}
+
+**terraform/storage-s3/{{ s3 }}**
+
+```{{ typehint(s3) }}
+{{ file(properties.paths.terraform + '/storage-s3/' + s3) }}
+```
+
+{% endfor %}
+
+##### Module: storage/ddb
+
+{% for ddb in ddb_module %}
+
+**terraform/storage-ddb/{{ ddb }}**
+
+```{{ typehint(ddb) }}
+{{ file(properties.paths.terraform + '/storage-ddb/' + ddb) }}
+```
+
+{% endfor %}

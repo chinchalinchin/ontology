@@ -16,7 +16,7 @@ SpatialMechanic implementation base class.
 import collections
 from typing import (
     Dict,
-    List, 
+    List,
     Set,
     Tuple,
     Optional
@@ -24,16 +24,16 @@ from typing import (
 import logging
 
 # Application Libraries
-from app.static.semantics import AssetInstances
+import app.game.logic.predicates as predicates
 from app.assets.base import Asset
 from app.game.logic.mechanics import Mechanic
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.queries as queries
 from libs.core.math.space import Space
 from libs.core.models import (
-    Position, 
-    Dimensions, 
+    Position,
+    Dimensions,
     Hitbox,
     Boundary
 )
@@ -79,7 +79,7 @@ class SpatialMechanic(Mechanic):
 
     def collisions(self, assets: List[Asset], elevation: Optional[int] = None) -> List[Tuple[Asset, Asset]]:
         """
-        Extracts primitives using standard physics hitboxes, queries the C-grid, 
+        Extracts primitives using standard physics hitboxes, queries the C-grid,
         and returns colliding Asset pairs.
         """
         if len(assets) < 2:
@@ -89,11 +89,11 @@ class SpatialMechanic(Mechanic):
                 i,
                 asset.hitbox.get(asset.properties, asset.state, elevation)
             )
-            if elevation is not None else 
+            if elevation is not None else
             asset.primitive(i)
             for i, asset in enumerate(assets)
         ]
-        colliding_indices = physics.collisions(primitive_data, self.grid)
+        colliding_indices = queries.pairs(primitive_data, self.grid)
         return [(assets[id_a], assets[id_b]) for id_a, id_b in colliding_indices]
 
     def bipartite(
@@ -126,7 +126,7 @@ class SpatialMechanic(Mechanic):
             asset.primitive(i)
             for i, asset in enumerate(statics)
         ]
-        colliding_indices = physics.bipartite_collisions(
+        colliding_indices = queries.bipartite_hitboxes(
             dynamic_primitives,
             static_primitives,
             self.grid
@@ -159,14 +159,18 @@ class SpatialMechanic(Mechanic):
             for i, asset in enumerate(tier_assets):
                 base_hbs = asset.hitbox.get(asset.properties, asset.state, tier)
 
-                if asset.instance in (
-                    AssetInstances.PLAYERS, 
-                    AssetInstances.SPRITES
-                ):
+                # TODO: padding should be a mutator parameter
+                if predicates.is_sprite(asset):
                     padded_hbs = [
                         Hitbox(
-                            position=Position(x=hb.position.x - 2, y=hb.position.y - 2),
-                            dimensions=Dimensions(w=hb.dimensions.w + 4, l=hb.dimensions.l + 4)
+                            position=Position(
+                                x=hb.position.x - 2,
+                                y=hb.position.y - 2
+                            ),
+                            dimensions=Dimensions(
+                                w=hb.dimensions.w + 4,
+                                l=hb.dimensions.l + 4
+                            )
                         )
                         for hb in base_hbs
                     ]
@@ -174,7 +178,7 @@ class SpatialMechanic(Mechanic):
                 else:
                     primitive_data.append(asset.primitive(i, hitboxes=base_hbs))
 
-            colliding_indices = physics.collisions(primitive_data, self.grid)
+            colliding_indices = queries.pairs(primitive_data, self.grid)
             for id_a, id_b in colliding_indices:
                 asset_a = tier_assets[id_a]
                 asset_b = tier_assets[id_b]
@@ -187,7 +191,7 @@ class SpatialMechanic(Mechanic):
 
     def proximities(self, assets: List[Asset]) -> List[Tuple[Asset, Asset]]:
         """
-        Bypasses physics hitboxes, constructing a virtual hitbox padded by 
+        Bypasses physics hitboxes, constructing a virtual hitbox padded by
         the entity's action radius. This determines interaction reach,
         filtered to candidate pairs sharing an elevation tier.
         """
@@ -197,7 +201,7 @@ class SpatialMechanic(Mechanic):
         primitive_data = []
         for i, asset in enumerate(assets):
             # Extract action radius safely, defaulting to 0 when parameters are absent
-            # so static targets remain indexed 1:1 with assets for physics.collisions
+            # so static targets remain indexed 1:1 with assets for queries.pairs
             params = asset.state.mutators.parameters
             radius = (
                 params.action.radius
@@ -207,15 +211,15 @@ class SpatialMechanic(Mechanic):
 
             # Pad the dimensions by the radius in all directions
             pad_hb = Hitbox(
-                position=Position(x=-radius, y=-radius), 
+                position=Position(x=-radius, y=-radius),
                 dimensions=Dimensions(
-                    w=asset.dimensions.w + (radius * 2), 
+                    w=asset.dimensions.w + (radius * 2),
                     l=asset.dimensions.l + (radius * 2)
                 )
             )
             primitive_data.append(asset.primitive(i, hitboxes=[pad_hb]))
 
-        colliding_indices = physics.collisions(primitive_data, self.grid)
+        colliding_indices = queries.pairs(primitive_data, self.grid)
         results: List[Tuple[Asset, Asset]] = []
         for id_a, id_b in colliding_indices:
             asset_a = assets[id_a]
@@ -229,13 +233,13 @@ class SpatialMechanic(Mechanic):
         return results
 
     def constrain(
-        self, 
-        assets: List[Asset], 
-        boundaries: List[Boundary], 
+        self,
+        assets: List[Asset],
+        boundaries: List[Boundary],
         elevation: Optional[int] = None
-    ) -> List[Tuple[Asset, Boundary]]:        
+    ) -> List[Tuple[Asset, Boundary]]:
         """
-        Extracts primitives, queries the C-grid for Negative IDs (Boundaries), 
+        Extracts primitives, queries the C-grid for Negative IDs (Boundaries),
         and returns colliding constraint pairs.
         """
         if not assets or not boundaries:
@@ -245,7 +249,7 @@ class SpatialMechanic(Mechanic):
                 i,
                 asset.hitbox.get(asset.properties, asset.state, elevation)
             )
-            if elevation is not None else 
+            if elevation is not None else
             asset.primitive(i)
             for i, asset in enumerate(assets)
         ]
@@ -253,5 +257,9 @@ class SpatialMechanic(Mechanic):
             (i, b.position.x, b.position.y, b.dimensions.w, b.dimensions.l)
             for i, b in enumerate(boundaries)
         ]
-        colliding_indices = physics.bipartite(primitive_assets, primitive_bounds, self.grid)
+        colliding_indices = queries.bipartite_bounds(
+            primitive_assets,
+            primitive_bounds,
+            self.grid
+        )
         return [(assets[id_a], boundaries[id_b]) for id_a, id_b in colliding_indices]

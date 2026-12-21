@@ -49,6 +49,7 @@ from app.game.board.modules.cache import Cache
 if TYPE_CHECKING:
     from app.services.generators.game import Cradle
     from app.services.orchestration.migrator import Migrator
+    from app.services.orchestration.designer import Designer
 
 # Cython Libraries
 from libs.core.models import (
@@ -83,6 +84,7 @@ class Board:
     cradle: Optional[Cradle]
     materializer: Optional[Any]
     migrator: Optional[Migrator]
+    designer: Optional[Designer]
     menus: List[Menu]
     overlays: List[Menu]
     # ------- Private Fields
@@ -104,6 +106,7 @@ class Board:
         self.cradle = None
         self.materializer = None
         self.migrator = None
+        self.designer = None
         self.calendar = CalendarState()
         self.menus = []
         self.overlays = []
@@ -123,11 +126,12 @@ class Board:
         self,
         layer: str,
         position: Position,
-        exclude: Optional[str] = None
+        exclude: Optional[str] = None,
+        elevation: Optional[int] = None
     ) -> bool:
         """
         Evaluates whether Cartesian coordinate (pos.x, pos.y) intersects an active
-        fluid stream corridor or annular pool on the layer.
+        fluid stream corridor or annular pool on the layer (optionally filtered by elevation).
         Uses O(1) broad-phase spatial hash lookup followed by narrow-phase AABB validation.
         """
         cx = int(position.x) // settings.TILE_HASH_SIZE
@@ -138,6 +142,8 @@ class Board:
 
         for fluid in bucket:
             if exclude and fluid.name == exclude:
+                continue
+            if elevation is not None and fluid.elevation != elevation:
                 continue
 
             if predicates.in_fluid(position, fluid):
@@ -166,6 +172,10 @@ class Board:
     def set_migrator(self, migrator: Migrator) -> None:
         self.migrator = migrator
 
+    def set_designer(self, designer: Designer) -> None:
+        """Attaches the standalone procedural world Designer service."""
+        self.designer = designer
+    
     # ------------------------------------------------ GETTERS
 
     def player(self, slot: int = 0) -> Optional[Asset]:
@@ -280,7 +290,7 @@ class Board:
 
     def renderables(self, layer: Optional[str] = None) -> List[Asset]:
         if layer is None:
-            return [asset for asset in self._assets if asset.category != AssetCategories.TILES]
+            return [asset for asset in self._assets if predicates.is_renderable(asset)]
         return self._cache.get_renderables(layer)
 
 
@@ -293,15 +303,14 @@ class Board:
         return self.instances(AssetInstances.SHORELINES)
 
     
-    def moisture(self, layer: str, x: int, y: int) -> float:
+    def moisture(self, layer: str, x: int, y: int, z: int = 0) -> float:
         """
-        Queries scalar moisture potential at coordinates (x, y) on the specified layer.
+        Queries scalar moisture potential at coordinates (x, y, z) on the specified layer.
         """
         field = self._moisture_fields.get(layer)
         if not field:
             return 0.0
-        return field.evaluate(x, y)
-
+        return field.evaluate(x, y, z)
 
     def size(self, layer: Optional[str] = None) -> List[Dimensions]:
         """Returns cached layer dimensions for a specific layer or all layers."""
@@ -312,7 +321,7 @@ class Board:
 
     def set_moisture_field(self, layer: str, field: MoistureField) -> None:
         """
-        Stores the compiled MoistureField for the layer and precomputes
+        Stores the compiled 3D MoistureField for the layer and precomputes
         moisture_flux directly on all static ResourceState instances.
         """
         self._moisture_fields[layer] = field
@@ -321,12 +330,13 @@ class Board:
             if resource.state.position:
                 flux = field.evaluate(
                     resource.state.position.x,
-                    resource.state.position.y
+                    resource.state.position.y,
+                    resource.elevation
                 )
                 resource.state.moisture_flux = flux
                 logger.debug(
                     f"Board: Layer={layer} resource='{resource.name}' at "
-                    f"({resource.state.position.x}, {resource.state.position.y}) "
+                    f"({resource.state.position.x}, {resource.state.position.y}, z={resource.elevation}) "
                     f"moisture_flux={flux:.4f}"
                 )
         logger.info(
@@ -398,31 +408,7 @@ class Board:
         dump: Dict[str, Any] = {}
 
         for asset in self._assets:
-            if asset.category in (
-                AssetCategories.WIDGETS,
-                AssetCategories.GEOGRAPHY
-            ):
-                continue
-
-            if (
-                asset.instance == AssetInstances.DOORS
-                and asset.state.projection == LayerProjections.OUT
-            ):
-                continue
-
-            if asset.category == AssetCategories.EFFECTS:
-                if (
-                    asset.properties.frequency
-                    and asset.properties.frequency.type == Frequencies.TEMPORARY
-                    and not asset.properties.frequency.persist
-                ):
-                    continue
-
-            if asset.category == AssetCategories.SHEETS and asset.instance not in (
-                AssetInstances.SPRITES,
-                AssetInstances.PLAYERS,
-                AssetInstances.PIXIES
-            ):
+            if predicates.is_stateless(asset):
                 continue
 
             cat = str(asset.category)

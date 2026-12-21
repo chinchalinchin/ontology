@@ -129,7 +129,7 @@ class SocialMechanics(SpatialMechanic):
 
                                 # Spawns LOQUACITY for BOTH NPC-to-NPC and Player-to-NPC
                                 sprite.state.psyche.expression = board.cradle.spawn_expression(
-                                    ExpressionsPalette.BUBBLES, 
+                                    ExpressionsPalette.SPEECH, 
                                     Expressions.LOQUACITY, 
                                     sprite
                                 )

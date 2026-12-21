@@ -13,10 +13,7 @@ Unit tests for the Perimeter class.
 import pytest
 
 # Application Libraries
-from app.static.semantics import (
-    AssetCategories,
-    AssetInstances,
-)
+from app.static.semantics import AssetInstances
 
 # -----------------------------------------------------
 
@@ -38,7 +35,6 @@ def test_perimeter_generator_extract(mock_perimeter, mock_board):
     """
     environ = mock_board.instances(AssetInstances.ENVIRON.value, "0")[0]
     gate = mock_board.instances(AssetInstances.GATES.value, "0")[0]
-    obstacle = mock_board.instances(AssetInstances.OBSTACLES.value, "0")[0]
     sign = mock_board.instances(AssetInstances.SIGNS.value, "0")[0]
     strut = mock_board.asset("test-strut", "0")
 
@@ -57,7 +53,7 @@ def test_perimeter_generator_extract(mock_perimeter, mock_board):
         int(environ.state.position.y) + environ.properties.dimensions.l * environ.state.multiple.ny,
     ) in rects
 
-    for static_obj in (gate, obstacle, sign, strut):
+    for static_obj in (gate, sign, strut):
         assert (
             int(static_obj.state.position.x),
             int(static_obj.state.position.y),

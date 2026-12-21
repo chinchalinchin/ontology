@@ -7,22 +7,22 @@
 
 # Ontology: Tests - tests.unit.app.game.logic.modules.motion.test_field_motion
 
-Unit Tests for Field motion calculations.
+Unit tests for environmental field resolution passes in motion.fields.
 """
-# Standard Libraries
-from unittest.mock import patch
-
 # External Libraries
 import pytest
 
 # Application Libraries
+import app.static.settings as settings
+from app.game.logic.modules.motion import fields
+from app.game.logic.modules.motion.cache import SHORELINE_NORMALS
+from app.game.logic.relations import TerrainIndex
+from app.services.generators.game import Cartographer
 from app.static.semantics import (
     AssetCategories,
     AssetInstances,
     Directions,
 )
-from app.game.logic.modules.motion import fields
-from app.services.generators.game import Cartographer
 
 # Cython Libraries
 from libs.core.models import (
@@ -30,11 +30,13 @@ from libs.core.models import (
     Hitbox,
     Position,
     Velocity,
+    Multiple
 )
 
 # -----------------------------------------------------
 
 pytestmark = [
+    pytest.mark.app_module,
     pytest.mark.physics_fields,
     pytest.mark.workflow_fluids,
 ]
@@ -42,76 +44,51 @@ pytestmark = [
 # -----------------------------------------------------
 
 
-def test_direction_vectors():
-    """
-    Verify normalized direction vector mapping across cardinal directions.
-    """
-    assert fields._direction_vector(Directions.UP.value) == (0.0, -1.0)
-    assert fields._direction_vector(Directions.DOWN.value) == (0.0, 1.0)
-    assert fields._direction_vector(Directions.LEFT.value) == (-1.0, 0.0)
-    assert fields._direction_vector(Directions.RIGHT.value) == (1.0, 0.0)
-    assert fields._direction_vector("unknown") == (0.0, 0.0)
-
-
-def test_shoreline_normals():
-    """
-    Verify inward water normal vectors across cardinal bank orientations.
-    """
-    assert fields._shoreline_normal(Directions.UP.value) == (0.0, 1.0)
-    assert fields._shoreline_normal(Directions.DOWN.value) == (0.0, -1.0)
-    assert fields._shoreline_normal(Directions.LEFT.value) == (1.0, 0.0)
-    assert fields._shoreline_normal(Directions.RIGHT.value) == (-1.0, 0.0)
-    assert fields._shoreline_normal("unknown") == (0.0, 0.0)
-
-
-@patch("app.static.settings.BASE_FLOW_SPEED", 20)
-def test_fluid_velocity(mock_asset):
-    """
-    Verify current velocity calculation based on emitter source and flow intensity.
-    """
-    mock_fluid = mock_asset(
+def test_raft_passively_drifts_in_fluid(make_board, mock_asset, mock_field_cache):
+    tile = mock_asset(
+        AssetCategories.TILES.value,
+        AssetInstances.ENVIRON.value,
+        layer="0",
+        position=Position(0, 0),
+        multiple=Multiple(10, 10),
+    )
+    fluid = mock_asset(
         AssetCategories.EFFECTS.value,
         AssetInstances.FLUIDS.value,
+        layer="0",
+        position=Position(64, 0),
+        source=Directions.DOWN.value,
+        flow=2,
     )
-    vx, vy = fields._fluid_velocity(mock_fluid)
-    assert vx == 0.0
-    assert vy == 40.0  # flow (2) * BASE_FLOW_SPEED (20.0)
+    raft = mock_asset(
+        AssetCategories.OBJECTS.value,
+        AssetInstances.RAFTS.value,
+        layer="0",
+        position=Position(64, 64),
+    )
+    board = make_board([tile, fluid, raft], propagate=True)
 
-
-def test_raft_passively_drifts_in_fluid(mock_board):
-    """
-    Verify raft intersecting an active fluid corridor acquires current velocity.
-    """
-    fluid = mock_board.instances(AssetInstances.FLUIDS.value)[0]
-    raft = mock_board.instances(AssetInstances.RAFTS.value)[0]
-
-    fluid.state.length = 100
-    fluid.state.hitboxes = [Hitbox(Position(0, 0), Dimensions(32, 100))]
-
-    raft.state.position = Position(x=70, y=50)
-
-    fields.update([raft], mock_board, 0.016)
+    fields.update([raft], board, 0.016, mock_field_cache)
 
     assert raft.state.velocity.vx == 0.0
-    assert raft.state.velocity.vy == 40.0
+    assert raft.state.velocity.vy == fluid.state.flow * settings.BASE_FLOW_SPEED
 
 
-def test_raft_halts_when_outside_fluid(mock_board):
+def test_raft_halts_when_outside_fluid(mock_board, mock_field_cache):
     """
     Verify raft halts to zero velocity when not intersecting any fluid.
     """
     raft = mock_board.instances(AssetInstances.RAFTS.value)[0]
-
     raft.state.position = Position(x=300, y=300)
     raft.state.velocity = Velocity(vx=10.0, vy=10.0)
 
-    fields.update([raft], mock_board, 0.016)
+    fields.update([raft], mock_board, 0.016, mock_field_cache)
 
     assert raft.state.velocity.vx == 0.0
     assert raft.state.velocity.vy == 0.0
 
 
-def test_raft_halts_when_layer_has_no_fluids(mock_board):
+def test_raft_halts_when_layer_has_no_fluids(mock_board, mock_field_cache):
     """
     Verify raft velocity resets to zero when all layer fluids are removed.
     """
@@ -121,13 +98,13 @@ def test_raft_halts_when_layer_has_no_fluids(mock_board):
     raft = mock_board.instances(AssetInstances.RAFTS.value)[0]
     raft.state.velocity = Velocity(vx=15.0, vy=25.0)
 
-    fields.update([raft], mock_board, 0.016)
+    fields.update([raft], mock_board, 0.016, mock_field_cache)
 
     assert raft.state.velocity.vx == 0.0
     assert raft.state.velocity.vy == 0.0
 
 
-def test_surface_interception_passenger_on_raft(mock_board):
+def test_surface_interception_passenger_on_raft(mock_board, mock_field_cache):
     """
     Verify passenger on a raft inherits raft drift and suppresses submersion.
     """
@@ -142,7 +119,6 @@ def test_surface_interception_passenger_on_raft(mock_board):
 
     player = mock_board.player()
     phb = player.hitboxes[0]
-    # Align player hitbox (offset 23, 34) directly over raft hitbox at (70, 50)
     player.state.position = Position(
         x=raft.state.position.x + rhb.position.x - phb.position.x,
         y=raft.state.position.y + rhb.position.y - phb.position.y,
@@ -150,15 +126,18 @@ def test_surface_interception_passenger_on_raft(mock_board):
     player.state.velocity = Velocity(vx=5.0, vy=0.0)
     player.state.mutators.triggers.submerged = True
 
-    fields.update([raft, player], mock_board, 0.016)
+    expected_vy = fluid.state.flow * settings.BASE_FLOW_SPEED
+    fields.update([raft, player], mock_board, 0.016, mock_field_cache)
 
-    # Player voluntary velocity (5, 0) + raft velocity (0, 40)
     assert player.state.velocity.vx == 5.0
-    assert player.state.velocity.vy == 40.0
+    assert player.state.velocity.vy == expected_vy
     assert player.state.mutators.triggers.submerged is False
 
 
-def test_direct_immersion_in_fluid_adds_velocity_and_spawns_splash(mock_board):
+def test_direct_immersion_in_fluid_adds_velocity_and_spawns_splash(
+    mock_board,
+    mock_field_cache,
+):
     """
     Verify un-rafted entity entering fluid acquires current velocity,
     sets submerged=True, and generates a splash asset on the board layer.
@@ -169,30 +148,32 @@ def test_direct_immersion_in_fluid_adds_velocity_and_spawns_splash(mock_board):
     fluid.state.length = 150
     fluid.state.hitboxes = [Hitbox(Position(0, 0), Dimensions(32, 150))]
 
-    # test-fluid-00 spans x in [60, 92], y in [0, 150].
-    # Player at (50, 50) places its hitbox [50+23, 50+41] = [73, 91] inside the stream.
     player = mock_board.player()
-    player.state.position = Position(x=50, y=50)
-    player.state.velocity = Velocity(vx=0.0, vy=10.0)
+    phb = player.hitboxes[0]
+    player.state.position = Position(
+        x=fluid.state.position.x - phb.position.x + 8,
+        y=50,
+    )
+    voluntary_vy = 10.0
+    player.state.velocity = Velocity(vx=0.0, vy=voluntary_vy)
     player.state.mutators.triggers.submerged = False
 
     initial_passives = len(mock_board.instances(AssetInstances.PASSIVE.value, "0"))
+    expected_vy = voluntary_vy + (fluid.state.flow * settings.BASE_FLOW_SPEED)
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
-    # Net velocity = voluntary (0, 10) + current (0, 40)
     assert player.state.velocity.vx == 0.0
-    assert player.state.velocity.vy == 50.0
+    assert player.state.velocity.vy == expected_vy
     assert player.state.mutators.triggers.submerged is True
 
-    # Confirm splash entity is persisted to the active board layer
     passives = mock_board.instances(AssetInstances.PASSIVE.value, "0")
     assert len(passives) == initial_passives + 1
-    assert passives[-1].state.position.x == 50
-    assert passives[-1].state.position.y == 82  # 50 + (64 // 2)
+    assert passives[-1].state.position.x == player.state.position.x
+    assert passives[-1].state.position.y == player.state.position.y + (player.dimensions.l // 2)
 
 
-def test_entity_leaving_fluid_clears_submersion(mock_board):
+def test_entity_leaving_fluid_clears_submersion(mock_board, mock_field_cache):
     """
     Verify entity leaving fluid corridor clears submerged trigger.
     """
@@ -201,12 +182,12 @@ def test_entity_leaving_fluid_clears_submersion(mock_board):
     player.state.velocity = Velocity(vx=0.0, vy=0.0)
     player.state.mutators.triggers.submerged = True
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
     assert player.state.mutators.triggers.submerged is False
 
 
-def test_lateral_fluid_flow_left(mock_board):
+def test_lateral_fluid_flow_left(mock_board, mock_field_cache):
     """
     Verify lateral leftward fluid flow correctly imparts negative X velocity.
     """
@@ -219,22 +200,24 @@ def test_lateral_fluid_flow_left(mock_board):
     fluid.state.length = 150
     fluid.state.hitboxes = [Hitbox(Position(-150, 0), Dimensions(150, 32))]
 
-    # Stream spans x in [100, 250], y in [100, 132].
-    # Player at (130, 75) has hitbox at [153, 171] x [109, 124].
     player = mock_board.player()
-    player.state.position = Position(x=130, y=75)
+    phb = player.hitboxes[0]
+    player.state.position = Position(
+        x=150 - phb.position.x,
+        y=108 - phb.position.y,
+    )
     player.state.velocity = Velocity(vx=0.0, vy=0.0)
     player.state.mutators.triggers.submerged = False
 
-    fields.update([player], mock_board, 0.016)
+    expected_vx = -(fluid.state.flow * settings.BASE_FLOW_SPEED)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
-    # flow = 1 * BASE_FLOW_SPEED (20.0) directed LEFT -> vx = -20.0
-    assert player.state.velocity.vx == -20.0
+    assert player.state.velocity.vx == expected_vx
     assert player.state.velocity.vy == 0.0
     assert player.state.mutators.triggers.submerged is True
 
 
-def test_projectiles_bypass_field_forces(mock_board, mock_asset):
+def test_projectiles_bypass_field_forces(mock_board, mock_asset, mock_field_cache):
     """
     Verify ballistic projectiles ignore environmental fluid fields.
     """
@@ -247,19 +230,20 @@ def test_projectiles_bypass_field_forces(mock_board, mock_asset):
     fluid.state.hitboxes = [Hitbox(Position(0, 0), Dimensions(32, 100))]
 
     mock_board.add([projectile])
+    init_vx = projectile.state.velocity.vx
+    init_vy = projectile.state.velocity.vy
 
-    fields.update([projectile], mock_board, 0.016)
+    fields.update([projectile], mock_board, 0.016, mock_field_cache)
 
-    # Ballistic velocity remains unaffected by current
-    assert projectile.state.velocity.vx == 50.0
-    assert projectile.state.velocity.vy == 0.0
+    assert projectile.state.velocity.vx == init_vx
+    assert projectile.state.velocity.vy == init_vy
 
 
-def test_fields_shoreline_entry_nudge_and_submerge(mock_board):
+def test_fields_shoreline_entry_nudge_and_submerge(mock_board, mock_field_cache):
     """
     Verify crossing shoreline into water applies orthogonal step-down displacement
-    accounting for shoreline thickness (22px) and half asset width (32px),
-    toggles submerged=True, and spawns splash particles.
+    accounting for TerrainIndex.thickness and half asset width, toggles submerged=True,
+    and spawns splash particles.
     """
     shoreline = mock_board.shorelines("0")[0]
     other_shores = [s for s in mock_board.shorelines("0") if s is not shoreline]
@@ -271,27 +255,25 @@ def test_fields_shoreline_entry_nudge_and_submerge(mock_board):
 
     player = mock_board.player()
     player.state.position = Position(x=300, y=300)
-    # Moving East (+X) into water against West shoreline (orientation=LEFT, normal=(1, 0))
     player.state.velocity = Velocity(vx=4.0, vy=0.0)
     player.state.mutators.triggers.submerged = False
 
     initial_passives = len(mock_board.instances(AssetInstances.PASSIVE.value, "0"))
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
-    expected_step = shoreline.properties.thickness + (player.dimensions.w // 2)
+    expected_step = TerrainIndex.thickness(shoreline.properties) + (player.dimensions.w // 2)
     assert player.state.position.x == 300 + expected_step
     assert player.state.position.y == 300
     assert player.state.mutators.triggers.submerged is True
 
-    # Verify splash particle spawned at post-displacement position
     passives = mock_board.instances(AssetInstances.PASSIVE.value, "0")
     assert len(passives) == initial_passives + 1
     assert passives[-1].state.position.x == 300 + expected_step
     assert passives[-1].state.position.y == 300 + (player.dimensions.l // 2)
 
 
-def test_surface_interception_bridge_deck_crossings(mock_board):
+def test_surface_interception_bridge_deck_crossings(mock_board, mock_field_cache):
     """
     Verify entities traversing a bridge deck suppress submersion, bypass fluid current
     drift, and do not emit splash particles.
@@ -310,7 +292,7 @@ def test_surface_interception_bridge_deck_crossings(mock_board):
 
     initial_passives = len(mock_board.instances(AssetInstances.PASSIVE.value, "0"))
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
     assert player.state.velocity.vx == 4.0
     assert player.state.velocity.vy == 0.0
@@ -318,7 +300,7 @@ def test_surface_interception_bridge_deck_crossings(mock_board):
     assert len(mock_board.instances(AssetInstances.PASSIVE.value, "0")) == initial_passives
 
 
-def test_surface_interception_bridge_preempts_shoreline(mock_board):
+def test_surface_interception_bridge_preempts_shoreline(mock_board, mock_field_cache):
     """
     Verify bridge deck surface interception evaluates before shoreline edge crossing,
     suppressing orthogonal drop nudges and splash triggers.
@@ -336,42 +318,34 @@ def test_surface_interception_bridge_preempts_shoreline(mock_board):
     player.state.velocity = Velocity(vx=4.0, vy=0.0)
     player.state.mutators.triggers.submerged = False
 
-    fields.update([player], mock_board, 0.016)
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
-    # Position is not nudged by shoreline
     assert player.state.position.x == 300
     assert player.state.position.y == 300
     assert player.state.mutators.triggers.submerged is False
 
 
 @pytest.mark.parametrize(
-    "orientation,init_x,init_y,vx,vy,expected_x,expected_y",
+    "orientation,vx,vy",
     [
-        # temperate-banks thickness (22) + player half-dimension (32) = 54px nudge
-        # West bank (normal = (1, 0)): nudged +X by 54 -> 354
-        (Directions.LEFT.value, 300, 300, 4.0, 0.0, 354, 300),
-        # East bank (normal = (-1, 0)): nudged -X by 54 -> 246
-        (Directions.RIGHT.value, 300, 300, -4.0, 0.0, 246, 300),
-        # North bank (normal = (0, 1)): nudged +Y by 54 -> 354
-        (Directions.UP.value, 300, 300, 0.0, 4.0, 300, 354),
-        # South bank (normal = (0, -1)): nudged -Y by 54 -> 246
-        (Directions.DOWN.value, 300, 300, 0.0, -4.0, 300, 246),
+        (Directions.LEFT.value, 4.0, 0.0),
+        (Directions.RIGHT.value, -4.0, 0.0),
+        (Directions.UP.value, 0.0, 4.0),
+        (Directions.DOWN.value, 0.0, -4.0),
     ],
 )
 def test_fields_shoreline_entry_nudge_cardinal_axes(
     mock_board,
+    mock_field_cache,
     orientation,
-    init_x,
-    init_y,
     vx,
     vy,
-    expected_x,
-    expected_y,
 ):
     """
-    Verify orthogonal displacement applies thickness + half-dimension across all
-    cardinal entry normals (w // 2 for horizontal, l // 2 for vertical).
+    Verify orthogonal displacement applies TerrainIndex.thickness + half-dimension
+    across all cardinal entry normals (w // 2 for horizontal, l // 2 for vertical).
     """
+    init_x, init_y = 300, 300
     shoreline = mock_board.shorelines("0")[0]
     other_shores = [s for s in mock_board.shorelines("0") if s is not shoreline]
     mock_board.remove(other_shores)
@@ -385,30 +359,35 @@ def test_fields_shoreline_entry_nudge_cardinal_axes(
     player.state.velocity = Velocity(vx=vx, vy=vy)
     player.state.mutators.triggers.submerged = False
 
-    fields.update([player], mock_board, 0.016)
+    nx, ny = SHORELINE_NORMALS[orientation]
+    thickness = TerrainIndex.thickness(shoreline.properties)
+    expected_x = init_x + int(nx * (thickness + (player.dimensions.w // 2)))
+    expected_y = init_y + int(ny * (thickness + (player.dimensions.l // 2)))
+
+    fields.update([player], mock_board, 0.016, mock_field_cache)
 
     assert player.state.position.x == expected_x
     assert player.state.position.y == expected_y
     assert player.state.mutators.triggers.submerged is True
 
-def test_fields_bipartite_heterogeneous_resolution(mock_board):
+
+def test_fields_bipartite_heterogeneous_resolution(mock_board, mock_field_cache):
     """
-    Verify physics.environment resolves multiple entities across bridges, rafts,
+    Verify fields.update resolves multiple entities across bridges, rafts,
     and direct fluid immersion in a single frame update.
     """
     Cartographer.purge("0", mock_board)
 
-    # Active stream corridor along x in [60, 60 + fw], y in [0, 500]
     fluid = mock_board.instances(AssetInstances.FLUIDS.value)[0]
     fw = fluid.properties.dimensions.w
     fluid.state.length = 500
     fluid.state.hitboxes = [Hitbox(Position(0, 0), Dimensions(fw, 500))]
+    expected_vy = fluid.state.flow * settings.BASE_FLOW_SPEED
 
     # 1. Bridge deck spans over upstream corridor at (50, 20)
     bridge = mock_board.bridges("0")[0]
     bridge.state.position = Position(x=50, y=20)
 
-    # Player on bridge deck: voluntary movement only, submerged=False
     player = mock_board.player()
     player.state.position = Position(x=50, y=20)
     player.state.velocity = Velocity(vx=5.0, vy=0.0)
@@ -419,7 +398,6 @@ def test_fields_bipartite_heterogeneous_resolution(mock_board):
     raft.state.position = Position(x=70, y=250)
     rhb = raft.hitboxes[0]
 
-    # NPC Sprite aboard the raft: inherits raft velocity
     sprite = mock_board.instances(AssetInstances.SPRITES.value)[0]
     shb = sprite.hitboxes[0]
     sprite.state.layer = "0"
@@ -436,18 +414,14 @@ def test_fields_bipartite_heterogeneous_resolution(mock_board):
     crate.state.velocity = Velocity(vx=0.0, vy=0.0)
     crate.state.mutators.triggers.submerged = False
 
-    all_entities = [raft, player, crate, sprite]
-    fields.update(all_entities, mock_board, 0.016)
+    fields.update([raft, player, crate, sprite], mock_board, 0.016, mock_field_cache)
 
-    # 1. Player on bridge deck
     assert player.state.velocity.vx == 5.0
     assert player.state.velocity.vy == 0.0
     assert player.state.mutators.triggers.submerged is False
 
-    # 2. Crate in water corridor
-    assert crate.state.velocity.vy == 40.0
+    assert crate.state.velocity.vy == expected_vy
     assert crate.state.mutators.triggers.submerged is True
 
-    # 3. Sprite aboard drifting raft
-    assert sprite.state.velocity.vy == 40.0
+    assert sprite.state.velocity.vy == expected_vy
     assert sprite.state.mutators.triggers.submerged is False

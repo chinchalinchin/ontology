@@ -31,16 +31,32 @@ ext_modules = [
         sources=["src/libs/core/math/geometry.pyx"],
     ),
     Extension(
-        "libs.core.math.physics",
-        sources=["src/libs/core/math/physics.pyx"],
-    ),
-    Extension(
         "libs.core.math.space",
         sources=["src/libs/core/math/space.pyx"],
     ),
     Extension(
         "libs.core.math.paths",
-        sources=["src/libs/core/math/paths.pyx"]
+        sources=["src/libs/core/math/paths.pyx"],
+    ),
+    Extension(
+        "libs.core.physics.collisions",
+        sources=["src/libs/core/physics/collisions.pyx"],
+    ),
+        Extension(
+        "libs.core.physics.gravity",
+        sources=["src/libs/core/physics/gravity.pyx"],
+    ),
+    Extension(
+        "libs.core.physics.motion",
+        sources=["src/libs/core/physics/motion.pyx"],
+    ),
+        Extension(
+        "libs.core.physics.navigation",
+        sources=["src/libs/core/physics/navigation.pyx"],
+    ),
+    Extension(
+        "libs.core.physics.queries",
+        sources=["src/libs/core/physics/queries.pyx"],
     ),
     Extension(
         "libs.graphics.render",
@@ -53,8 +69,7 @@ ext_modules = [
         sources=["src/libs/graphics/registry.pyx"],
         libraries=["SDL2", "SDL2_image", "SDL2_ttf"],
         **sdl_common,
-        define_macros=[('CYTHON_TRACE', '1')] 
-    )
+    ),
 ]
 
 setup(

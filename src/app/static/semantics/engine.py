@@ -92,7 +92,7 @@ class Reactions(StrEnum):
     
 class Relations(StrEnum):
     """Enumeration of Relations"""
-    SHORELINES      = "shorelines"
+    TERRAIN         = "terrain"
     MATERIALS       = "materials"
     PROJECTILES     = "projectiles"
 

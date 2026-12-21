@@ -26,10 +26,12 @@ import logging
 if TYPE_CHECKING:
     from app.game.board import Board
 
+import app.game.logic.predicates as predicates
 from app.assets.base import Asset
 from app.static.semantics import (
     AssetInstances,
-    Directions
+    Directions,
+    Families
 )
 from app.game.logic.mechanics.spatial import SpatialMechanic
 from app.models.state import (
@@ -39,7 +41,8 @@ from app.models.state import (
 )
 
 # Cython Libraries
-import libs.core.math.physics as physics
+import libs.core.physics.collisions as collisions
+import libs.core.physics.queries as queries
 import libs.core.math.geometry as geometry
 from libs.core.math.space import Space
 from libs.core.models import (
@@ -68,14 +71,21 @@ class CollisionMechanics(SpatialMechanic):
     """
     _board_ref: Optional[Board]
     _static_cache: Dict[Tuple[str, int], Tuple[int, List[Asset], List[Tuple], Space]]
-    _perimeter_cache: Dict[str, Tuple[Optional[List[Boundary]], int, List[Tuple], Space]]
+    _perimeter_cache: Dict[Tuple[str, int], Tuple[Optional[List[Boundary]], int, List[Tuple], Space]]
 
     @staticmethod
     def _stair_hitboxes(stairs: Asset) -> List[Hitbox]:
         """
-        Resolves active blueprint hitboxes for a stair asset, falling back to full
-        frame dimensions only when its HitboxSchema returns an empty list.
+        Resolves active incline tread hitboxes for a stair or differential strata asset,
+        reading `properties.decks` directly for differentials and falling back to full
+        frame dimensions only when a stair HitboxSchema returns empty.
         """
+        if stairs.instance == AssetInstances.STRATA:
+            decks = stairs.properties.decks
+            if not decks:
+                return []
+            return decks.get(max(decks.keys()), [])
+
         hitboxes = stairs.hitboxes
         if hitboxes:
             return hitboxes
@@ -127,20 +137,22 @@ class CollisionMechanics(SpatialMechanic):
                 max_entities=max(self.grid.max_entities, len(active_statics) + 64)
             )
         )
-        physics.populate_statics(static_primitives, static_grid)
+        queries.populate_statics(static_primitives, static_grid)
         self._static_cache[key] = (version, active_statics, static_primitives, static_grid)
         return active_statics, static_primitives, static_grid
 
     def _perimeter_tier(
         self,
         layer: str,
+        elevation: int,
         perimeters: List[Boundary]
     ) -> Tuple[List[Tuple], Space]:
         """
         Retrieves or builds the cached perimeter primitive buffer and pre-populated
-        Space grid for base terrain (elevation == 0) boundary constraints.
+        Space grid for solid containment boundaries on a (layer, elevation) tier.
         """
-        cached = self._perimeter_cache.get(layer)
+        key = (layer, elevation)
+        cached = self._perimeter_cache.get(key)
         perim_len = len(perimeters)
         if cached is not None and cached[0] is perimeters and cached[1] == perim_len:
             return cached[2], cached[3]
@@ -157,26 +169,36 @@ class CollisionMechanics(SpatialMechanic):
                 max_entities=max(256, perim_len + 32)
             )
         )
-        physics.populate_bounds(bound_primitives, bound_grid)
-        self._perimeter_cache[layer] = (perimeters, perim_len, bound_primitives, bound_grid)
+        queries.populate_bounds(bound_primitives, bound_grid)
+        self._perimeter_cache[key] = (perimeters, perim_len, bound_primitives, bound_grid)
         return bound_primitives, bound_grid
 
     def _traverse_stairs(self, sprite: Asset, stairs: Asset) -> None:
         """
-        Evaluates dynamic body progression across stair tread bounds and shifts elevation.
-        Combines normalized sensory foot-anchor positioning with directional velocity
-        gating to prevent premature tier transitions and boundary snapping.
+        Evaluates dynamic body progression across stair or differential ledge tread
+        bounds and shifts elevation. Combines normalized sensory foot-anchor positioning
+        with directional velocity gating to prevent premature tier transitions and
+        boundary snapping.
         """
+        is_differential = stairs.instance == AssetInstances.STRATA
+        if is_differential:
+            decks = stairs.properties.decks
+            if not decks:
+                return
+            delta = max(decks.keys())
+        else:
+            delta = stairs.state.delta
+
         e_base = stairs.elevation
-        e_top = e_base + stairs.state.delta
+        e_top = e_base + delta
         curr_e = sprite.elevation
         prev_e = sprite.elevation
 
-        # Entity must be on either the base or summit tier of the stair incline
+        # Entity must be on either the base or summit tier of the incline
         if curr_e != e_base and curr_e != e_top:
             return
 
-        direction = stairs.state.blueprint
+        direction = Directions.UP if is_differential else stairs.state.blueprint
 
         vel = (
             sprite.state.velocity
@@ -209,7 +231,7 @@ class CollisionMechanics(SpatialMechanic):
             foot_x = sprite.state.position.x + (dim_w // 2)
             foot_y = sprite.state.position.y + dim_l
 
-        # Resolve active stair tread bounds from blueprint hitboxes (fallback to dimensions)
+        # Resolve active tread bounds (decks key for differentials, blueprint for stairs)
         stair_hbs = self._stair_hitboxes(stairs)
         if not stair_hbs:
             return
@@ -228,7 +250,7 @@ class CollisionMechanics(SpatialMechanic):
         stair_l = max_y - min_y
 
         # -----------------------------------------------------------------
-        # VERTICAL STAIRS (UP)
+        # VERTICAL STAIRS / DIFFERENTIAL LEDGES (UP)
         # -----------------------------------------------------------------
         # NOTE: DOWN is impossible due to LPC perspective specification.
         if direction == Directions.UP:
@@ -282,7 +304,7 @@ class CollisionMechanics(SpatialMechanic):
         Delegates Asset vs Boundary interaction to the specialized Cython constraint solver,
         evaluating hitboxes specific to the active elevation tier.
         """
-        is_kinematic = asset.taxonomy.instance == AssetInstances.PLAYERS
+        is_kinematic = predicates.is_kinematic(asset)
         mass = asset.properties.mass
 
         # Static environment architecture (m == 0) cannot be shifted by boundary hulls
@@ -294,11 +316,7 @@ class CollisionMechanics(SpatialMechanic):
             if isinstance(asset.state, (SheetState, MotiveState))
             else None
         )
-        hitboxes = (
-            asset.hitbox.get(asset.properties, asset.state, elevation)
-            if elevation is not None
-            else asset.hitboxes
-        )
+        hitboxes = asset.hitbox.get(asset.properties, asset.state, elevation)
 
         intersection = geometry.bounded(
             int(asset.state.position.x),
@@ -314,7 +332,7 @@ class CollisionMechanics(SpatialMechanic):
             return
 
         hb = intersection[0]
-        physics.constrain(
+        collisions.constrain(
             asset.state.position,
             hb,
             vel,
@@ -334,8 +352,8 @@ class CollisionMechanics(SpatialMechanic):
         m1 = asset_a.properties.mass
         m2 = asset_b.properties.mass
 
-        is_kinematic1 = asset_a.taxonomy.instance == AssetInstances.PLAYERS
-        is_kinematic2 = asset_b.taxonomy.instance == AssetInstances.PLAYERS
+        is_kinematic1 = predicates.is_kinematic(asset_a)
+        is_kinematic2 = predicates.is_kinematic(asset_b)
 
         vel1 = (
             asset_a.state.velocity
@@ -348,16 +366,8 @@ class CollisionMechanics(SpatialMechanic):
             else None
         )
 
-        hitboxes_a = (
-            asset_a.hitbox.get(asset_a.properties, asset_a.state, elevation)
-            if elevation is not None
-            else asset_a.hitboxes
-        )
-        hitboxes_b = (
-            asset_b.hitbox.get(asset_b.properties, asset_b.state, elevation)
-            if elevation is not None
-            else asset_b.hitboxes
-        )
+        hitboxes_a = asset_a.hitbox.get(asset_a.properties, asset_a.state, elevation)
+        hitboxes_b = asset_b.hitbox.get(asset_b.properties, asset_b.state, elevation)
 
         pairs = geometry.intersections(
             asset_a.state.position,
@@ -395,7 +405,7 @@ class CollisionMechanics(SpatialMechanic):
             )
 
         for hb_a, hb_b in pairs:
-            physics.collide(
+            collisions.collide(
                 asset_a.state.position,
                 hb_a,
                 vel1,
@@ -435,20 +445,24 @@ class CollisionMechanics(SpatialMechanic):
             # -------------------------------------------------------------
             # PHASE 0: Incline Traversal & Elevation State Mutation
             # -------------------------------------------------------------
-            stairs = board.instances(AssetInstances.STAIRS, layer)
-            if stairs:
-                for stair in stairs:
-                    stair_hbs = self._stair_hitboxes(stair)
-                    if not stair_hbs:
+            inclines = list(board.instances(AssetInstances.STAIRS, layer))
+            inclines.extend(
+                strata for strata in board.instances(AssetInstances.STRATA, layer)
+                if strata.properties.family == Families.DIFFERENTIALS
+            )
+            if inclines:
+                for incline in inclines:
+                    incline_hbs = self._stair_hitboxes(incline)
+                    if not incline_hbs:
                         continue
                     for mover in dynamics:
                         if geometry.intersects(
                             mover.state.position,
                             mover.hitboxes,
-                            stair.state.position,
-                            stair_hbs,
+                            incline.state.position,
+                            incline_hbs,
                         ):
-                            self._traverse_stairs(mover, stair)
+                            self._traverse_stairs(mover, incline)
 
             # -------------------------------------------------------------
             # ACTIVE-TIER PARTITIONING (Dynamic Bodies Only)
@@ -463,6 +477,8 @@ class CollisionMechanics(SpatialMechanic):
                     for tier in {max(0, t) for t in elevs}:
                         dynamics_by_elevation[tier].append(dyn)
 
+            layer_perims = board.perimeters.get(layer)
+
             for elevation, tier_dynamics in dynamics_by_elevation.items():
                 tier_dyn_primitives = [
                     asset.primitive(
@@ -472,35 +488,33 @@ class CollisionMechanics(SpatialMechanic):
                     for i, asset in enumerate(tier_dynamics)
                 ]
 
-                # Phase 1: Boundary Constraints (restricted to base terrain elevation == 0)
-                if elevation == 0:
-                    layer_perims = board.perimeters.get(layer)
-                    perimeters = layer_perims.get(elevation) if layer_perims is not None else None
-                    if perimeters:
-                        bound_prims, bound_grid = self._perimeter_tier(layer, perimeters)
-                        bound_hits = physics.query_bounds(
-                            tier_dyn_primitives,
-                            bound_prims,
-                            bound_grid
-                        )
-                        if bound_hits:
-                            shifted = set()
-                            for dyn_idx, bound_idx in bound_hits:
-                                self._boundary(
-                                    tier_dynamics[dyn_idx],
-                                    perimeters[bound_idx],
-                                    elevation=elevation
-                                )
-                                shifted.add(dyn_idx)
-                            for dyn_idx in shifted:
-                                tier_dyn_primitives[dyn_idx] = tier_dynamics[dyn_idx].primitive(
-                                    dyn_idx,
-                                    tier_dyn_primitives[dyn_idx][5]
-                                )
+                # Phase 1: Solid Containment Perimeters (all E >= 0; uphill-only at E > 0)
+                perimeters = layer_perims.get(elevation) if layer_perims is not None else None
+                if perimeters:
+                    bound_prims, bound_grid = self._perimeter_tier(layer, elevation, perimeters)
+                    bound_hits = queries.query_bounds(
+                        tier_dyn_primitives,
+                        bound_prims,
+                        bound_grid
+                    )
+                    if bound_hits:
+                        shifted = set()
+                        for dyn_idx, bound_idx in bound_hits:
+                            self._boundary(
+                                tier_dynamics[dyn_idx],
+                                perimeters[bound_idx],
+                                elevation=elevation
+                            )
+                            shifted.add(dyn_idx)
+                        for dyn_idx in shifted:
+                            tier_dyn_primitives[dyn_idx] = tier_dynamics[dyn_idx].primitive(
+                                dyn_idx,
+                                tier_dyn_primitives[dyn_idx][5]
+                            )
 
                 # Phase 2A: Dynamic-vs-Dynamic Collisions
                 if len(tier_dynamics) > 1:
-                    dyn_hits = physics.collisions(tier_dyn_primitives, self.grid)
+                    dyn_hits = queries.pairs(tier_dyn_primitives, self.grid)
                     if dyn_hits:
                         shifted = set()
                         for id_a, id_b in dyn_hits:
@@ -524,7 +538,7 @@ class CollisionMechanics(SpatialMechanic):
                     elevation
                 )
                 if tier_statics:
-                    for dyn_idx, stat_idx in physics.query_statics(
+                    for dyn_idx, stat_idx in queries.query_statics(
                         tier_dyn_primitives,
                         static_primitives,
                         static_grid

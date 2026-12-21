@@ -11,59 +11,30 @@ Craft HitboxSchema implementations.
 """
 # Standard Libraries
 from typing import (
+    Dict,
     List,
     Optional,
+    Tuple,
+    Union
 )
 import logging
 
 # Application Libraries
+import app.game.logic.predicates as predicates
 from app.assets.base import HitboxSchema
 from app.game.logic.relations import MaterialIndex
+from app.models.state import CraftState
 from app.models.properties import CraftProperties
-from app.models.state import (
-    CraftState,
-)
 
 # Cython Libraries
 from libs.core.models import Hitbox
 
+# ------------------------------------------------------
+
 logger = logging.getLogger(__name__)
 
-
-class ElevatedHitbox(HitboxSchema):
-    """
-    Resolves relative tier-indexed hitboxes from CraftProperties.
-    """
-
-    def elevations(
-        self,
-        properties: CraftProperties,
-        state: CraftState
-    ) -> List[int]:
-        base_e = max(0, state.elevation if state.elevation is not None else 0)
-        if properties.hitboxes is None:
-            return [base_e] if properties.dimensions else []
-        if not properties.hitboxes:
-            return []
-        return [max(0, base_e + k) for k in properties.hitboxes.keys()]
-
-    def get(
-        self,
-        properties: CraftProperties,
-        state: CraftState,
-        elevation: int
-    ) -> List[Hitbox]:
-        base_e = max(0, state.elevation if state.elevation is not None else 0)
-        target_e = max(0, elevation)
-        if properties.hitboxes is None:
-            if target_e != base_e:
-                return []
-            return self._dimension_fallback(properties.dimensions)
-        if not properties.hitboxes:
-            return []
-        return properties.hitboxes.get(target_e - base_e, []) or []
-
-
+# ------------------------------------------------------
+    
 class MaterialHitbox(HitboxSchema):
     """
     Resolves blueprint-dependent hitboxes for Crafts via MaterialIndex.

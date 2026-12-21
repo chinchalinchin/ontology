@@ -58,6 +58,7 @@ class Menus(StrEnum):
     EQUIPMENT       = "equipment"
     LOAD            = "load"
     MAIN            = "main"
+    NEW             = "new"
     OPTIONS         = "options"
     PACK            = "pack"
     PAUSE           = "pause"

@@ -4,6 +4,7 @@ from app.models.menus.contexts import (
     MainContext,
     TextContext,
     LoadContext,
+    NewContext,
     DialogueContext,
     InventoryContext,
     PauseContext
@@ -13,6 +14,7 @@ from app.models.menus.events import (
     MenuEvent,
     UpdateEvent,
     StateEvent,
+    NewEvent,
     SeasonEvent,
     TerminalEvent
 )
@@ -23,6 +25,7 @@ __all__ = [
     'MainContext',
     'TextContext',
     'LoadContext',
+    'NewContext',
     'DialogueContext',
     'InventoryContext',
     'PauseContext',
@@ -31,6 +34,7 @@ __all__ = [
     'MenuEvent',
     'UpdateEvent',
     'StateEvent',
+    'NewEvent',
     'SeasonEvent',
     'TerminalEvent'
 ]

@@ -23,10 +23,18 @@ from app.game.menus.handlers.base import EventHandler
 
 logger = logging.getLogger(__name__)
 
+_SEASONAL_GEOGRAPHY = (
+    AssetInstances.SHORELINES,
+    AssetInstances.STRATA,
+    AssetInstances.LANDSCAPES,
+)
+
+
 class SeasonEventHandler(EventHandler):
     """
-    Handles macro-temporal SeasonEvents by synchronizing dynamic shoreline states,
-    invalidating frame key caches, and triggering static canvas reconstruction.
+    Handles macro-temporal SeasonEvents by synchronizing seasonal geography and
+    elevated Environ tile states, invalidating frame key caches, and triggering
+    static canvas reconstruction.
     """
 
     def handle(self, event: SeasonEvent, data: EventData) -> None:
@@ -42,7 +50,7 @@ class SeasonEventHandler(EventHandler):
             f"(Cycle='{cycle}', Period={period})"
         )
 
-        # 1. Screen Reconstruction: Re-bake seasonal tile canvases
+        # 1. Screen Reconstruction: Re-bake tier-0 seasonal tile canvases
         if data.screens:
             for layer, screen in data.screens.items():
                 tiles = data.board.categories(AssetCategories.TILES, layer)
@@ -52,22 +60,31 @@ class SeasonEventHandler(EventHandler):
                 )
                 screen.reconstruct(tiles, data.board.calendar)
 
-        # 2. Shoreline Frame Invalidation (Zero Geometry Regeneration)
-        shorelines = data.board.shorelines()
-        if not shorelines:
-            shorelines = data.board.instances(AssetInstances.SHORELINES)
+        # 2. Seasonal Geography Frame Invalidation (Shorelines, Strata/Cliffs, Landscapes)
+        updated_geo = 0
+        for instance in _SEASONAL_GEOGRAPHY:
+            for asset in data.board.instances(instance):
+                prev_season = asset.state.season
+                asset.state.season = active_season
+                asset.state._keys = None
+                updated_geo += 1
+                logger.debug(
+                    f"SeasonEventHandler: Updated {instance} '{asset.name}' "
+                    f"season '{prev_season}' -> '{active_season}' (_keys invalidated)."
+                )
 
-        updated_count = 0
-        for shore in shorelines:
-            prev_season = shore.state.season
-            shore.state.season = active_season
-            shore.state._keys = None
-            updated_count += 1
-            logger.debug(
-                f"SeasonEventHandler: Updated shoreline '{shore.name}' "
-                f"season '{prev_season}' -> '{active_season}' (_keys invalidated)."
-            )
+        # 3. Elevated Environ Tile Frame Invalidation (E > 0 renderables)
+        updated_tiles = 0
+        for tile in data.board.instances(AssetInstances.ENVIRON):
+            if tile.elevation <= 0:
+                continue
+            tile.state.season = active_season
+            tile.state.cycle = cycle
+            tile.state.period = period
+            tile.state._keys = None
+            updated_tiles += 1
 
         logger.info(
-            f"SeasonEventHandler: Synchronized {updated_count} shorelines to season='{active_season}'."
+            f"SeasonEventHandler: Synchronized {updated_geo} seasonal geography assets "
+            f"and {updated_tiles} elevated Environ tiles to season='{active_season}'."
         )

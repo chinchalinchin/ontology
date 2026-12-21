@@ -149,6 +149,80 @@ MD_MODIFIERS = {
 # -------------------------------------------- UTILITIES FUNCTIONS
 # ----------------------------------------------------------------
 
+def _value(raw_value: str) -> Any:
+    """
+    Parses an override value using YAML typing (bool, int, float, list, dict, null),
+    falling back to a raw string if YAML parsing fails.
+    """
+    if raw_value == "":
+        return ""
+    try:
+        return pyyaml.safe_load(raw_value)
+    except pyyaml.YAMLError:
+        return raw_value
+
+
+def _override(raw: str) -> tuple[List[str], Any]:
+    """
+    Splits a `path.to.key=value` string into key segments and a parsed value.
+    """
+    if "=" not in raw:
+        raise ValueError(f"Invalid override '{raw}': expected 'path.to.key=value'.")
+
+    key_path, raw_value = raw.split("=", 1)
+    keys = [segment.strip() for segment in key_path.split(".")]
+
+    if not key_path.strip() or any(not k for k in keys):
+        raise ValueError(f"Invalid override key path in '{raw}'.")
+
+    return keys, _value(raw_value)
+
+
+def _nest(data: Dict[str, Any], keys: List[str], value: Any) -> Dict[str, Any]:
+    """
+    Returns a new dictionary with `value` assigned at the nested `keys` path,
+    creating intermediate dictionaries as needed without mutating `data`.
+    """
+    head, *tail = keys
+    if not tail:
+        return {**data, head: value}
+
+    existing = data.get(head)
+    branch = existing if isinstance(existing, dict) else {}
+    return {**data, head: _nest(branch, tail, value)}
+
+
+def _overrides(data: Dict[str, Any], overrides: List[str]) -> Dict[str, Any]:
+    """
+    Applies a sequence of `path.to.key=value` overrides to `data`, returning a new dict.
+    Later overrides take precedence.
+    """
+    result = dict(data)
+    for raw in overrides:
+        keys, value = _override(raw)
+        result = _nest(result, keys, value)
+    return result
+
+
+def _resolve(
+    template_arg: str | None,
+    default_template: str,
+    positional: List[str],
+    flagged: List[str],
+) -> tuple[str, List[str]]:
+    """
+    Separates an optional positional template from `path.to.key=value` overrides.
+    If `template_arg` contains '=', it is treated as an override and `default_template` is used.
+    """
+    if template_arg is None:
+        return default_template, [*positional, *flagged]
+
+    if "=" in template_arg:
+        return default_template, [template_arg, *positional, *flagged]
+
+    return template_arg, [*positional, *flagged]
+
+
 def _asterisks(text: str) -> str:
     """
     Converts list bullet markers from '-' to '*' while preserving
@@ -471,118 +545,33 @@ def md(file_path: str, modifications: Union[dict, None] = None) -> str:
 
 
 @macro
-def dumps(path: str) -> str:
-    """
-    Scans the path for any state-dump files (yyyymmdd_hhmmss.state-dump.md),
-    orders them by date and time, and returns the content of the latest
-    markdown file as a string.
-
-    Args:
-        path (str): The directory path to inspect. Supports `~` expansion.
-
-    Returns:
-        str: The content of the latest state-dump file, or an error message.
-    """
-    full_path = os.path.expanduser(path)
-
-    if not os.path.exists(full_path) or not os.path.isdir(full_path):
-        return f"Error: Directory not found at {full_path}"
-
-    pattern = re.compile(r"^(\d{8}_\d{6})\.state-dump\.md$", re.IGNORECASE)
-    candidates = []
-
-    try:
-        for filename in os.listdir(full_path):
-            match = pattern.match(filename)
-            if match and os.path.isfile(os.path.join(full_path, filename)):
-                try:
-                    timestamp = datetime.strptime(match.group(1), "%Y%m%d_%H%M%S")
-                    candidates.append((timestamp, filename))
-                except ValueError:
-                    continue
-    except Exception as e:
-        return f"Error reading directory '{path}': {str(e)}"
-
-    if not candidates:
-        return f"Error: No state-dump files found at {full_path}"
-
-    candidates.sort(key=lambda item: item[0])
-    latest_filename = candidates[-1][1]
-
-    return file(os.path.join(full_path, latest_filename))
-
-
-@macro
-def logs(path: str) -> str:
-    """
-    Scans the path for any log files (ontology_yyyy-mm-dd-execution.log),
-    orders them chronologically by date and numerically by execution,
-    and returns the content of the latest log file as a string.
-
-    Args:
-        path (str): The directory path to inspect. Supports `~` expansion.
-
-    Returns:
-        str: The content of the latest log file, or an error message.
-    """
-    full_path = os.path.expanduser(path)
-
-    if not os.path.exists(full_path) or not os.path.isdir(full_path):
-        return f"Error: Directory not found at {full_path}"
-
-    pattern = re.compile(r"^ontology_(\d{4}-\d{2}-\d{2})-(\d+)\.log$", re.IGNORECASE)
-    candidates = []
-
-    try:
-        for filename in os.listdir(full_path):
-            match = pattern.match(filename)
-            if match and os.path.isfile(os.path.join(full_path, filename)):
-                date_str, execution_str = match.groups()
-                try:
-                    log_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-                    execution_num = int(execution_str)
-                    candidates.append(((log_date, execution_num), filename))
-                except ValueError:
-                    continue
-    except Exception as e:
-        return f"Error reading directory '{path}': {str(e)}"
-
-    if not candidates:
-        return f"Error: No log files found at {full_path}"
-
-    candidates.sort(key=lambda item: item[0])
-    latest_filename = candidates[-1][1]
-
-    return file(os.path.join(full_path, latest_filename))
-
-
-@macro
 def markdown(
-    path: str, 
-    exclude: list | tuple | str | None = None, 
+    path: str,
+    include: list | tuple | str | None = None,
     recursive: bool = False
 ) -> list:
     """
-    Returns an alphabetized list of all Markdown (.md) files contained in the 
-    specified path, excluding specified filenames.
+    Returns an alphabetized list of all Markdown (.md) files contained in the
+    specified path, optionally filtered to only specified filenames or relative paths.
 
     Args:
         path (str): The directory path to inspect. Supports `~` expansion.
-        exclude (list | tuple | str | None): File name(s) or relative paths to exclude. 
-                                             Defaults to ['index.md'].
+        include (list | tuple | str | None): File name(s) or relative paths to include.
+                                             If None, all Markdown files are returned.
         recursive (bool): Whether to traverse subdirectories. Defaults to False.
 
     Returns:
-        list: An alphabetized list of filenames (or relative paths if recursive=True) 
-              ending in '.md'. Returns an empty list if the path is invalid, 
+        list: An alphabetized list of filenames (or relative paths if recursive=True)
+              ending in '.md'. Returns an empty list if the path is invalid,
               not a directory, or unreadable.
     """
-    if exclude is None:
-        exclude = ['index.md']
-    elif isinstance(exclude, str):
-        exclude = [exclude]
+    if include is None:
+        include_set = None
+    else:
+        if isinstance(include, str):
+            include = [include]
+        include_set = {name.replace(os.sep, '/').lower() for name in include}
 
-    exclude_set = {name.lower() for name in exclude}
     full_path = os.path.expanduser(path)
 
     if not os.path.exists(full_path) or not os.path.isdir(full_path):
@@ -592,8 +581,8 @@ def markdown(
         if not recursive:
             md_files = [
                 f for f in os.listdir(full_path)
-                if f.lower().endswith('.md') 
-                and f.lower() not in exclude_set
+                if f.lower().endswith('.md')
+                and (include_set is None or f.lower() in include_set)
                 and os.path.isfile(os.path.join(full_path, f))
             ]
         else:
@@ -604,8 +593,9 @@ def markdown(
                         rel_path = os.path.relpath(os.path.join(root, f), full_path)
                         rel_path_norm = rel_path.replace(os.sep, '/')
                         if (
-                            f.lower() not in exclude_set 
-                            and rel_path_norm.lower() not in exclude_set
+                            include_set is None
+                            or f.lower() in include_set
+                            or rel_path_norm.lower() in include_set
                         ):
                             md_files.append(rel_path_norm)
         return sorted(md_files)
@@ -667,7 +657,13 @@ def now(kind: str = None) -> str:
 # --------------------------------------------- RENDERING PIPELINE
 # ----------------------------------------------------------------
 
-def render(template_path: str, output_path: str, vars_path: str, context: AppContext) -> None:
+def render(
+    template_path: str,
+    output_path: str,
+    vars_path: str,
+    context: AppContext,
+    overrides: List[str] | None = None,
+) -> None:
     """
     Orchestrates the Jinja2 rendering workflow.
 
@@ -703,10 +699,16 @@ def render(template_path: str, output_path: str, vars_path: str, context: AppCon
         # Automatically register all @macro decorated functions
         env.globals.update(_REGISTRY)
 
-        # Load context files
+        # Load context files and apply CLI overrides
         vars_data = _load(vars_path)
         vars_data.update(context.properties)
-        
+        if overrides:
+            try:
+                vars_data = _overrides(vars_data, overrides)
+            except ValueError as e:
+                print(f"Error: {e}")
+                sys.exit(1)
+
         template = env.get_template(template_path)
         rendered_output = template.render(**vars_data)
         output_dir = os.path.dirname(output_path)
@@ -743,7 +745,6 @@ def render(template_path: str, output_path: str, vars_path: str, context: AppCon
 # ----------------------------------------------------------------
 # ----------------------------------------------------- ENTRYPOINT
 # ----------------------------------------------------------------
-
 if __name__ == "__main__":
     script_dir = os.path.dirname(os.path.abspath(__file__))
     data_dir   = os.path.join(script_dir, DATA_DIR)
@@ -751,34 +752,57 @@ if __name__ == "__main__":
     # Load all YAMLs from data/ into AppContext
     context = AppContext(**_data(data_dir))
 
+    default_template = context.defaults.get('template', 'main.md.j2')
     vars_file = context.defaults.get('vars', 'main.yaml')
     output_file = context.defaults.get('output', 'prompt.md')
     default_output = os.path.join(script_dir, OUTPUT_DIR, output_file)
-    
+
     parser = argparse.ArgumentParser(
         description="Render Jinja2 templates into Markdown."
     )
 
     parser.add_argument(
         "template",
-        nargs="?", 
-        default=context.defaults.get('template', 'main.md.j2'),
-        help=f"The Jinja2 template file to render."
+        nargs="?",
+        default=None,
+        help="The Jinja2 template file to render."
     )
 
     parser.add_argument(
-        "-o", 
+        "positional_overrides",
+        nargs="*",
+        metavar="PATH=VALUE",
+        help="Variable overrides in path.to.key=value format."
+    )
+
+    parser.add_argument(
+        "-o",
         "--output",
-        help=f"The output filename."
+        help="The output filename."
     )
 
     parser.add_argument(
         "-v", "--vars",
-        help=f"Path to a YAML file containing variables.."
+        help="Path to a YAML file containing variables."
+    )
+
+    parser.add_argument(
+        "-s", "--set",
+        dest="flagged_overrides",
+        action="append",
+        default=[],
+        metavar="PATH=VALUE",
+        help="Override a Jinja2 variable (e.g., path.to.key=value). Repeatable."
     )
 
     args = parser.parse_args()
 
+    target_template, cli_overrides = _resolve(
+        args.template,
+        default_template,
+        args.positional_overrides,
+        args.flagged_overrides,
+    )
     target_output = args.output or default_output
 
     if args.vars:
@@ -789,4 +813,4 @@ if __name__ == "__main__":
     else:
         target_vars = os.path.join(script_dir, vars_file)
 
-    render(args.template, target_output, target_vars, context)
+    render(target_template, target_output, target_vars, context, cli_overrides)

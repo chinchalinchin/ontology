@@ -9,8 +9,9 @@
 
 Package for SwitchMechanics
 """
-# Standard Libraries
 from __future__ import annotations
+
+# Standard Libraries
 from typing import TYPE_CHECKING
 import collections
 
@@ -18,6 +19,7 @@ import collections
 if TYPE_CHECKING:
     from app.game.board import Board
 
+import app.game.logic.predicates as predicates
 from app.static.semantics import (
     AssetCategories, 
     AssetInstances
@@ -70,8 +72,7 @@ class SwitchMechanics(SpatialMechanic):
                     continue
 
                 # Validate the overlapping entity is a valid weight
-                if (weight.taxonomy.instance == AssetInstances.CRATES or 
-                    weight.taxonomy.category == AssetCategories.SHEETS):
+                if predicates.is_weight(weight):
                     pressed_plates.add(plate)
 
             # Apply State and Notify Gates

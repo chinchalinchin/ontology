@@ -7,7 +7,7 @@
 
 # Ontology: Source - app.services.orchestration.migrator
 
-State Hydration module.
+State hydration service.
 """
 from __future__ import annotations
 
