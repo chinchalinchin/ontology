@@ -3,8 +3,9 @@ context: true
 # ----------------------------------------------------
 task:
 # ----------------------------------------------------
+  template: iterate/groom.md.j2
   # template: iterate/implement.md.j2
-  template: iterate/review.md.j2
+  # template: iterate/review.md.j2
 # ----------------------------------------------------
 tools:
 # ----------------------------------------------------
@@ -42,9 +43,9 @@ tools:
           - 12-architecture
       templates:
         - template-bug
-        # - template-backlog
+        - template-backlog
         - template-docs
-        - template-review
+        # - template-review
     # --------------------------------------------
     source:
       filter:

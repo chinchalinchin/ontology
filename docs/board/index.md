@@ -107,7 +107,7 @@ This is the Task Board for the project. Below is a backlog of completed and pend
     * *Phase 11*
       * [ ]: [Phase 11.01: Parcels](./phases/refactor/refactor-11-01.md)
       * [x]: [Phase 11.02: Field Cache](./phases/refactor/refactor-11-02.md)
-      * [~]: [Phase 11.03: Physics Modularization](./phases/refactor/refactor-11-03.md)
+      * [x]: [Phase 11.03: Physics Modularization](./phases/refactor/refactor-11-03.md)
   * **Design:**
     * *Automaton*
       * [x]: [Intention Automata 000: Dialogue](./phases/design/design-automata-dialogue.md)

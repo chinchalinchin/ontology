@@ -1247,6 +1247,7 @@ Three concrete implementation gaps surfaced during the pre-Task-4 audit are fold
         - **NOTE**: `render.assemble` handles MultiplierState
     - 2. update `Migrator._build_generator` to pass `asset_id` and `part` into `MaterialIndex.substrate`, skip `derived` fluids, and compile `MoistureField` once per layer
     - 3.  verify non-south (`UP`, `LEFT`, `RIGHT`) `Actuator._detect_elevation_drop` continuation origins clear lower-tier uphill perimeters.
+        - **NOTE**: this sentence makes no sense. no clue what it means.
 
 **5. Task: Procedural World Synthesis (`Environator`, `Cartographer`, `Designer`)**
 

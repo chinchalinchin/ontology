@@ -167,6 +167,6 @@ flowchart TB
 
 *Objective*: Split Cython physics unit tests to mirror the new package layout and verify zero regressions across the full test suite.
 
-* [~] Subtask: Split `tests/unit/libs/` physics tests into per-module suites (`test_queries.py`, `test_collisions.py`, `test_motion.py`, `test_gravity.py`, `test_navigation.py`), adding coverage for `constrain` sub-pixel carry clearing, `motion.integrate` typed pairs, and `navigation.avoid` RVO parity.
+* [x] Subtask: Split `tests/unit/libs/` physics tests into per-module suites (`test_queries.py`, `test_collisions.py`, `test_motion.py`, `test_gravity.py`, `test_navigation.py`), adding coverage for `constrain` sub-pixel carry clearing, `motion.integrate` typed pairs, and `navigation.avoid` RVO parity.
 * [x] Subtask: Run full `pytest` suite and verify all `app` and `libs` tests pass cleanly.
 * [x] Subtask: Record `Phase 11.03` in `docs/board/index.md` and `docs/board/phases/refactor/refactor-11-03.md`.
